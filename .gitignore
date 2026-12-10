@@ -1,0 +1,7 @@
+*
+!.gitignore
+!portal-comuna-13/
+portal-comuna-13/node_modules/
+portal-comuna-13/.next/
+portal-comuna-13/.env*
+portal-comuna-13/*.tsbuildinfo
