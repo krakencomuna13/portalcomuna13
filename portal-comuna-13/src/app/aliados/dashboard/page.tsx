@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import { getProveedores } from '@/lib/firebase/firestore';
-import type { Proveedor } from '@/types/proveedor';
+import { InventarioItem } from '@/types/inventario';
 
 export default function DashboardPage() {
-  const [inventario, setInventario] = useState<Proveedor[]>([]);
+  const [inventario, setInventario] = useState<InventarioItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
