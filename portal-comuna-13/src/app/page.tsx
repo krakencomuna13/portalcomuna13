@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import DirectorioNodos from '@/components/portal/DirectorioNodos';
+import { DirectorioNodos } from '@/components/portal/DirectorioNodos';
 
 const DioramaEscaleras = dynamic(
   () => import('@/components/three/DioramaEscaleras'),
