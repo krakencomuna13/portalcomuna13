@@ -590,7 +590,7 @@ export function Diorama3D({
                 />
               </mesh>
 
-              <Html position={[0, 0.6, 0]} center distanceFactor={11}>
+              <Html position={[0, 0.6, 0]} center>
                 <button
                   type="button"
                   onClick={() => onSeleccionar?.(nodo)}
