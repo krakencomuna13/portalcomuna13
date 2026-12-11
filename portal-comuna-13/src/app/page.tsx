@@ -1,15 +1,30 @@
 'use client';
 
+import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { DirectorioNodos } from '@/components/portal/DirectorioNodos';
+import { NodoComuna13 } from '@/data/directorio33';
 
 const DioramaEscaleras = dynamic(
   () => import('@/components/three/DioramaEscaleras'),
-  { ssr: false }
+  {
+    ssr: false,
+    loading: () => (
+      <div className="flex h-full w-full items-center justify-center bg-slate-950 text-xs uppercase tracking-widest text-slate-400">
+        Cargando Diorama 3D Comuna 13...
+      </div>
+    ),
+  }
 );
 
 export default function HomePage() {
+  const [seleccionadoId, setSeleccionadoId] = useState<number | null>(19);
+
+  const handleSeleccionar = (nodo: NodoComuna13) => {
+    setSeleccionadoId((prev) => (prev === nodo.id ? null : nodo.id));
+  };
+
   return (
     <main className="min-h-screen bg-slate-950 text-white">
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 px-6 py-4">
@@ -36,11 +51,17 @@ export default function HomePage() {
       </header>
 
       <section className="h-[520px] w-full border-b border-slate-800">
-        <DioramaEscaleras />
+        <DioramaEscaleras
+          seleccionadoId={seleccionadoId}
+          onSeleccionar={handleSeleccionar}
+        />
       </section>
 
       <section className="mx-auto max-w-6xl px-6 py-8">
-        <DirectorioNodos />
+        <DirectorioNodos
+          seleccionadoId={seleccionadoId}
+          onSeleccionar={handleSeleccionar}
+        />
       </section>
     </main>
   );
