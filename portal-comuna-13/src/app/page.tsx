@@ -34,30 +34,18 @@ export default function HomePage() {
             Sector Escaleras Eléctricas y La Independencia · 33 nodos territoriales
           </p>
         </div>
-        <nav className="flex flex-wrap items-center gap-2.5 text-sm">
+        <nav className="flex flex-wrap items-center gap-3 text-sm">
           <Link
             href="/acceso"
-            className="rounded-lg bg-amber-500 px-3.5 py-2 font-semibold text-slate-950 hover:bg-amber-400"
+            className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-400"
           >
-            Acceso Turista / Comercio / Admin
+            Acceso Turista / Comercio
           </Link>
           <Link
             href="/aliados/dashboard"
-            className="rounded-lg border border-slate-700 px-3.5 py-2 hover:bg-slate-900"
+            className="rounded-lg border border-slate-700 px-4 py-2 hover:bg-slate-900"
           >
             Panel Aliados (90/10)
-          </Link>
-          <Link
-            href="/admin/parcelas"
-            className="rounded-lg border border-cyan-500/50 bg-cyan-950/40 px-3.5 py-2 font-semibold text-cyan-200 hover:bg-cyan-900/50"
-          >
-            Parcelas 3D (Admin)
-          </Link>
-          <Link
-            href="/admin/ciudadela"
-            className="rounded-lg border border-emerald-500/50 bg-emerald-950/40 px-3.5 py-2 font-semibold text-emerald-200 hover:bg-emerald-900/50"
-          >
-            Gobernanza Ciudadela
           </Link>
         </nav>
       </header>
