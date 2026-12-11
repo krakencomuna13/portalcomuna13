@@ -1,28 +1,19 @@
-import React, { useRef } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera } from '@react-three/drei';
-import { dioramaConfig } from '../../data/dioramaConfig';
+import React from 'react';
 
-const DioramaEscaleras: React.FC = () => {
+export default function DioramaEscaleras() {
   return (
-    <Canvas>
-      <PerspectiveCamera makeDefault position={[10, 10, 10]} />
-      <OrbitControls />
-      <ambientLight intensity={0.5} />
-      <directionalLight position={[5, 10, 5]} intensity={1} />
-      
-      {/* Representación conceptual */}
-      <mesh position={[0, 0, 0]}>
-        <boxGeometry args={[4, 1, 4]} />
-        <meshStandardMaterial color="#8b4513" />
-      </mesh>
-      {/* Mirador Mano Neón */}
-      <mesh position={[0, 5, 0]}>
-        <sphereGeometry args={[1]} />
-        <meshStandardMaterial color="#00ffff" emissive="#00ffff" />
-      </mesh>
-    </Canvas>
+    <div className="relative w-full h-full bg-slate-900 border-2 border-slate-700 rounded-lg shadow-2xl overflow-hidden">
+      <div className="absolute inset-0 flex items-center justify-center text-slate-400 font-mono">
+        {/* Maqueta Isométrica Conceptual */}
+        <div className="relative w-64 h-64 border-4 border-dashed border-slate-600 rotate-45 transform">
+          <div className="absolute top-10 left-10 w-8 h-8 bg-blue-500 rounded-full animate-pulse" title="Escaleras Eléctricas" />
+          <div className="absolute bottom-10 right-10 w-6 h-6 bg-amber-400 rotate-45" title="Mirador Mano Neón" />
+          <div className="absolute top-5 right-5 w-4 h-12 bg-red-500" title="Metrocable" />
+        </div>
+        <p className="absolute bottom-4 text-xs tracking-widest text-slate-500 uppercase">
+          Portal Comuna 13: Diorama Urbano en Vivo
+        </p>
+      </div>
+    </div>
   );
-};
-
-export default DioramaEscaleras;
+}
