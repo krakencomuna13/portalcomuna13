@@ -1,11 +1,10 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { DirectorioNodos } from '@/components/portal/DirectorioNodos';
 import { NodoComuna13 } from '@/data/directorio33';
-import { ParcelaPropiedad, useParcelas3D } from '@/data/parcelas3D';
 
 const DioramaEscaleras = dynamic(
   () => import('@/components/three/DioramaEscaleras'),
@@ -20,29 +19,10 @@ const DioramaEscaleras = dynamic(
 );
 
 export default function HomePage() {
-  const { parcelas } = useParcelas3D();
   const [seleccionadoId, setSeleccionadoId] = useState<number | null>(19);
-  const [parcelaManualId, setParcelaManualId] = useState<string | null>(null);
-
-  const parcelaVinculada = useMemo(() => {
-    if (parcelaManualId) {
-      const encontrada = parcelas.find((p) => p.id === parcelaManualId);
-      if (encontrada) return encontrada.id;
-    }
-    if (seleccionadoId === null) return null;
-    return parcelas.find((p) => p.nodoId === seleccionadoId)?.id ?? null;
-  }, [parcelas, parcelaManualId, seleccionadoId]);
 
   const handleSeleccionar = (nodo: NodoComuna13) => {
-    setParcelaManualId(null);
     setSeleccionadoId((prev) => (prev === nodo.id ? null : nodo.id));
-  };
-
-  const handleSeleccionarParcela = (parcela: ParcelaPropiedad) => {
-    setParcelaManualId((prev) => (prev === parcela.id ? null : parcela.id));
-    if (parcela.nodoId !== null) {
-      setSeleccionadoId(parcela.nodoId);
-    }
   };
 
   return (
@@ -54,24 +34,30 @@ export default function HomePage() {
             Sector Escaleras Eléctricas y La Independencia · 33 nodos territoriales
           </p>
         </div>
-        <nav className="flex flex-wrap items-center gap-3 text-sm">
+        <nav className="flex flex-wrap items-center gap-2.5 text-sm">
           <Link
             href="/acceso"
-            className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-400"
+            className="rounded-lg bg-amber-500 px-3.5 py-2 font-semibold text-slate-950 hover:bg-amber-400"
           >
             Acceso Turista / Comercio / Admin
           </Link>
           <Link
             href="/aliados/dashboard"
-            className="rounded-lg border border-slate-700 px-4 py-2 hover:bg-slate-900"
+            className="rounded-lg border border-slate-700 px-3.5 py-2 hover:bg-slate-900"
           >
             Panel Aliados (90/10)
           </Link>
           <Link
             href="/admin/parcelas"
-            className="rounded-lg border border-cyan-500/50 bg-cyan-950/40 px-4 py-2 font-semibold text-cyan-200 hover:bg-cyan-900/50"
+            className="rounded-lg border border-cyan-500/50 bg-cyan-950/40 px-3.5 py-2 font-semibold text-cyan-200 hover:bg-cyan-900/50"
           >
             Parcelas 3D (Admin)
+          </Link>
+          <Link
+            href="/admin/ciudadela"
+            className="rounded-lg border border-emerald-500/50 bg-emerald-950/40 px-3.5 py-2 font-semibold text-emerald-200 hover:bg-emerald-900/50"
+          >
+            Gobernanza Ciudadela
           </Link>
         </nav>
       </header>
@@ -80,8 +66,6 @@ export default function HomePage() {
         <DioramaEscaleras
           seleccionadoId={seleccionadoId}
           onSeleccionar={handleSeleccionar}
-          parcelaSeleccionadaId={parcelaVinculada}
-          onSeleccionarParcela={handleSeleccionarParcela}
         />
       </section>
 

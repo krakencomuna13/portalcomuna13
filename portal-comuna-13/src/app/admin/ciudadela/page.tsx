@@ -1,0 +1,826 @@
+'use client';
+
+import React, { useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  EstadoInfraestructura,
+  EstadoServicioLote,
+  PerfilAfiliadoCiudadela,
+  useGobernanzaCiudadela,
+} from '@/data/gobernanzaCiudadela';
+import { useParcelas3D } from '@/data/parcelas3D';
+import { DIRECTORIO_33 } from '@/data/directorio33';
+
+type TabCiudadela = 'infraestructura' | 'perfiles' | 'membresias' | 'catalogo';
+
+export default function AdminCiudadelaPage() {
+  const { parcelas } = useParcelas3D();
+  const {
+    estado,
+    actualizarInfraestructura,
+    actualizarPerfil,
+    agregarMembresia,
+    actualizarMembresia,
+    agregarServicioCatalogo,
+    restaurarGobernanza,
+  } = useGobernanzaCiudadela();
+
+  const [tab, setTab] = useState<TabCiudadela>('perfiles');
+  const [parcelaId, setParcelaId] = useState<string>('P-01');
+  const [busqueda, setBusqueda] = useState<string>('');
+  const [alerta, setAlerta] = useState<string>('');
+
+  // Estados para nuevo plan de membresía
+  const [nuevoPlanNombre, setNuevoPlanNombre] = useState('');
+  const [nuevoPlanPrecio, setNuevoPlanPrecio] = useState(99000);
+  const [nuevoPlanComision, setNuevoPlanComision] = useState(10);
+  const [nuevoPlanIncluye, setNuevoPlanIncluye] = useState('');
+
+  // Estados para nuevo servicio de catálogo
+  const [nuevoSrvNombre, setNuevoSrvNombre] = useState('');
+  const [nuevoSrvCat, setNuevoSrvCat] = useState<'Conectividad' | 'Saneamiento' | 'Visibilidad' | 'Logistica'>('Conectividad');
+  const [nuevoSrvPrecio, setNuevoSrvPrecio] = useState(40000);
+  const [nuevoSrvDesc, setNuevoSrvDesc] = useState('');
+
+  const avisar = (msg: string) => {
+    setAlerta(msg);
+    setTimeout(() => setAlerta(''), 2600);
+  };
+
+  const parcelasFiltradas = useMemo(() => {
+    const q = busqueda.trim().toLowerCase();
+    if (!q) return parcelas;
+    return parcelas.filter((p) => {
+      const perfil = estado.perfiles.find((x) => x.parcelaId === p.id);
+      return (
+        p.id.toLowerCase().includes(q) ||
+        p.nombreLote.toLowerCase().includes(q) ||
+        (perfil?.titularNombre.toLowerCase().includes(q) ?? false)
+      );
+    });
+  }, [parcelas, estado.perfiles, busqueda]);
+
+  const perfilActivo = useMemo(() => {
+    return (
+      estado.perfiles.find((p) => p.parcelaId === parcelaId) ??
+      estado.perfiles[0] ??
+      null
+    );
+  }, [estado.perfiles, parcelaId]);
+
+  const parcelaActual = useMemo(
+    () => parcelas.find((p) => p.id === perfilActivo?.parcelaId) ?? null,
+    [parcelas, perfilActivo]
+  );
+
+  // Cálculo de facturación mensual del perfil seleccionado
+  const totalMensualPerfil = useMemo(() => {
+    if (!perfilActivo) return 0;
+    const plan = estado.membresias.find((m) => m.id === perfilActivo.membresiaId);
+    let total = plan ? plan.precioMensual : 0;
+
+    (Object.keys(perfilActivo.serviciosPublicos) as Array<keyof PerfilAfiliadoCiudadela['serviciosPublicos']>).forEach(
+      (srvKey) => {
+        if (perfilActivo.serviciosPublicos[srvKey] === 'activo') {
+          const infra = estado.infraestructura.find((i) => i.id === srvKey);
+          if (infra) total += infra.tarifaBaseMensual;
+        }
+      }
+    );
+
+    perfilActivo.catalogoContratadoIds.forEach((catId) => {
+      const extra = estado.catalogoExtras.find((e) => e.id === catId);
+      if (extra) total += extra.precioMensual;
+    });
+
+    return total;
+  }, [perfilActivo, estado]);
+
+  const toggleServicioPublico = (
+    key: keyof PerfilAfiliadoCiudadela['serviciosPublicos'],
+    valor: EstadoServicioLote
+  ) => {
+    if (!perfilActivo) return;
+    actualizarPerfil(perfilActivo.parcelaId, (prev) => ({
+      ...prev,
+      serviciosPublicos: {
+        ...prev.serviciosPublicos,
+        [key]: valor,
+      },
+    }));
+    avisar(`Servicio ${key.replace('_', ' ')} actualizado a ${valor.toUpperCase()}`);
+  };
+
+  const toggleExtraCatalogo = (extraId: string) => {
+    if (!perfilActivo) return;
+    actualizarPerfil(perfilActivo.parcelaId, (prev) => {
+      const yaTiene = prev.catalogoContratadoIds.includes(extraId);
+      return {
+        ...prev,
+        catalogoContratadoIds: yaTiene
+          ? prev.catalogoContratadoIds.filter((id) => id !== extraId)
+          : [...prev.catalogoContratadoIds, extraId],
+      };
+    });
+    avisar('Catálogo de servicios del afiliado actualizado');
+  };
+
+  const handleCrearMembresia = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nuevoPlanNombre.trim()) return;
+    agregarMembresia({
+      id: `mem-${Date.now()}`,
+      nombre: nuevoPlanNombre.trim(),
+      nivel: 'Comercio',
+      precioMensual: Number(nuevoPlanPrecio) || 0,
+      comisionPortalPorcentaje: Number(nuevoPlanComision) || 10,
+      incluye: nuevoPlanIncluye
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean),
+      activo: true,
+    });
+    setNuevoPlanNombre('');
+    setNuevoPlanIncluye('');
+    avisar('Nueva membresía agregada al catálogo');
+  };
+
+  const handleCrearServicioCatalogo = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!nuevoSrvNombre.trim()) return;
+    agregarServicioCatalogo({
+      id: `ext-${Date.now()}`,
+      nombre: nuevoSrvNombre.trim(),
+      categoria: nuevoSrvCat,
+      precioMensual: Number(nuevoSrvPrecio) || 0,
+      descripcion: nuevoSrvDesc.trim() || 'Servicio provisionado por Superadmin Ciudadela.',
+    });
+    setNuevoSrvNombre('');
+    setNuevoSrvDesc('');
+    avisar('Nuevo servicio agregado al catálogo');
+  };
+
+  const formatCOP = (valor: number) =>
+    new Intl.NumberFormat('es-CO', {
+      style: 'currency',
+      currency: 'COP',
+      maximumFractionDigits: 0,
+    }).format(valor);
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      {/* Header Principal Superadmin */}
+      <header className="border-b border-slate-800 bg-slate-950/95 px-6 py-4">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="rounded bg-emerald-500 px-2 py-0.5 text-xs font-extrabold text-slate-950">
+                GOBERNANZA CIUDADELA
+              </span>
+              <h1 className="text-xl font-bold text-white">
+                Superadmin · Servicios Públicos, Membresías y Perfiles Vinculados
+              </h1>
+            </div>
+            <p className="mt-0.5 text-xs text-slate-400">
+              Control maestro de Energía, Agua/Acueducto, Internet Fibra, Cable TV, Basuras y provisión de servicios por afiliado.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {alerta && (
+              <span className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+                {alerta}
+              </span>
+            )}
+            <Link
+              href="/perfil/servicios"
+              className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
+            >
+              Vista Perfil Afiliado
+            </Link>
+            <Link
+              href="/admin/parcelas"
+              className="rounded-lg border border-cyan-500/40 bg-cyan-950/40 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/50"
+            >
+              Estudio Parcelas 3D
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                restaurarGobernanza();
+                avisar('Valores de gobernanza restaurados');
+              }}
+              className="rounded-lg border border-rose-500/40 bg-rose-950/30 px-3 py-1.5 text-xs text-rose-300 hover:bg-rose-900/50"
+            >
+              Restaurar
+            </button>
+            <Link
+              href="/"
+              className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+            >
+              Portal Principal
+            </Link>
+          </div>
+        </div>
+
+        {/* Navegación de módulos de gobernanza */}
+        <div className="mx-auto mt-4 flex max-w-7xl flex-wrap gap-2">
+          {[
+            { id: 'perfiles', label: '1. Perfiles y Provisión por Lote (P-01..P-25)' },
+            { id: 'infraestructura', label: '2. Redes Maestras (Energía, Agua, Internet, Cable, Basuras)' },
+            { id: 'membresias', label: '3. Membresías para Vinculados' },
+            { id: 'catalogo', label: '4. Catálogo de Servicios Extra' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => setTab(item.id as TabCiudadela)}
+              className={`rounded-lg px-4 py-2 text-xs font-bold transition ${
+                tab === item.id
+                  ? 'bg-emerald-500 text-slate-950'
+                  : 'border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-7xl p-6">
+        {/* TAB 1: PERFILES Y PROVISIÓN DE SERVICIOS POR PROPIEDAD */}
+        {tab === 'perfiles' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            {/* Lista de propiedades y comercios vinculados */}
+            <aside className="rounded-xl border border-slate-800 bg-slate-900/50 p-4 lg:col-span-4">
+              <div className="mb-3">
+                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                  Propiedades y Afiliados ({parcelasFiltradas.length})
+                </label>
+                <input
+                  type="text"
+                  value={busqueda}
+                  onChange={(e) => setBusqueda(e.target.value)}
+                  placeholder="Buscar P-01, comercio o titular..."
+                  className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+                />
+              </div>
+
+              <div className="max-h-[640px] space-y-2 overflow-y-auto pr-1">
+                {parcelasFiltradas.map((p) => {
+                  const perf = estado.perfiles.find((x) => x.parcelaId === p.id);
+                  const seleccionada = perfilActivo?.parcelaId === p.id;
+                  const activosCount = perf
+                    ? Object.values(perf.serviciosPublicos).filter((v) => v === 'activo').length
+                    : 0;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setParcelaId(p.id)}
+                      className={`w-full rounded-xl border p-3 text-left transition ${
+                        seleccionada
+                          ? 'border-emerald-400 bg-emerald-950/30'
+                          : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="rounded bg-slate-800 px-2 py-0.5 text-xs font-bold text-cyan-300">
+                          {p.id}
+                        </span>
+                        <span className="text-[11px] font-semibold text-emerald-400">
+                          {activosCount}/5 servicios ON
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-sm font-bold text-white">
+                        {perf?.titularNombre || p.nombreLote}
+                      </p>
+                      <p className="text-[11px] text-slate-400">{p.sector}</p>
+                    </button>
+                  );
+                })}
+              </div>
+            </aside>
+
+            {/* Perfil detallado y panel de provisión Superadmin */}
+            {perfilActivo && (
+              <section className="space-y-6 lg:col-span-8">
+                {/* Tarjeta de identidad del perfil */}
+                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+                  <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-800 pb-4">
+                    <div>
+                      <span className="rounded bg-cyan-500/20 px-2.5 py-0.5 text-xs font-bold text-cyan-300">
+                        PERFIL DE AFILIADO · {perfilActivo.parcelaId}
+                      </span>
+                      <h2 className="mt-2 text-lg font-bold text-white">
+                        {perfilActivo.titularNombre}
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        {parcelaActual?.sector} · NIT/CC: {perfilActivo.documentoONit} · Tel: {perfilActivo.telefono}
+                      </p>
+                    </div>
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-4 py-2 text-right">
+                      <span className="block text-[11px] text-emerald-300">
+                        Facturación Mensual Provisionada
+                      </span>
+                      <span className="text-lg font-extrabold text-white">
+                        {formatCOP(totalMensualPerfil)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Datos editables del titular y membresía */}
+                  <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div>
+                      <label className="text-[11px] text-slate-400">Nombre Titular / Comercio</label>
+                      <input
+                        type="text"
+                        value={perfilActivo.titularNombre}
+                        onChange={(e) =>
+                          actualizarPerfil(perfilActivo.parcelaId, (prev) => ({
+                            ...prev,
+                            titularNombre: e.target.value,
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400">Membresía Asignada</label>
+                      <select
+                        value={perfilActivo.membresiaId}
+                        onChange={(e) =>
+                          actualizarPerfil(perfilActivo.parcelaId, (prev) => ({
+                            ...prev,
+                            membresiaId: e.target.value,
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs"
+                      >
+                        {estado.membresias.map((m) => (
+                          <option key={m.id} value={m.id}>
+                            {m.nombre} ({formatCOP(m.precioMensual)})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-[11px] text-slate-400">Estado de Cuenta</label>
+                      <select
+                        value={perfilActivo.estadoCuenta}
+                        onChange={(e) =>
+                          actualizarPerfil(perfilActivo.parcelaId, (prev) => ({
+                            ...prev,
+                            estadoCuenta: e.target.value as PerfilAfiliadoCiudadela['estadoCuenta'],
+                          }))
+                        }
+                        className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs"
+                      >
+                        <option value="al_dia">Al Día</option>
+                        <option value="cortesia">Cortesía / Fundador</option>
+                        <option value="mora">En Mora</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Interruptores de Servicios Públicos y Telecomunicaciones */}
+                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+                  <h3 className="text-sm font-bold text-emerald-400">
+                    Provisión de Servicios Públicos, Conectividad y Saneamiento
+                  </h3>
+                  <p className="text-xs text-slate-400">
+                    Activa, suspende o ajusta la capacidad técnica suministrada directamente a {perfilActivo.parcelaId}.
+                  </p>
+
+                  <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2">
+                    {estado.infraestructura.map((srv) => {
+                      const estadoActual = perfilActivo.serviciosPublicos[srv.id];
+                      return (
+                        <div
+                          key={srv.id}
+                          className="rounded-xl border border-slate-800 bg-slate-950/80 p-3.5"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div>
+                              <p className="text-xs font-bold text-white">{srv.nombre}</p>
+                              <p className="text-[11px] text-slate-400">
+                                Tarifa: {formatCOP(srv.tarifaBaseMensual)}/mes
+                              </p>
+                            </div>
+                            <select
+                              value={estadoActual}
+                              onChange={(e) =>
+                                toggleServicioPublico(
+                                  srv.id,
+                                  e.target.value as EstadoServicioLote
+                                )
+                              }
+                              className={`rounded-lg border px-2.5 py-1 text-xs font-bold ${
+                                estadoActual === 'activo'
+                                  ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
+                                  : estadoActual === 'pendiente'
+                                    ? 'border-amber-500/50 bg-amber-500/20 text-amber-300'
+                                    : 'border-rose-500/50 bg-rose-500/20 text-rose-300'
+                              }`}
+                            >
+                              <option value="activo">ACTIVO</option>
+                              <option value="pendiente">PENDIENTE</option>
+                              <option value="suspendido">SUSPENDIDO</option>
+                            </select>
+                          </div>
+
+                          {/* Parámetros técnicos específicos */}
+                          {srv.id === 'internet' && (
+                            <div className="mt-2.5 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px]">
+                              <span className="text-slate-400">Ancho de banda Fibra:</span>
+                              <select
+                                value={perfilActivo.velocidadInternetMbps}
+                                onChange={(e) =>
+                                  actualizarPerfil(perfilActivo.parcelaId, (prev) => ({
+                                    ...prev,
+                                    velocidadInternetMbps: Number(e.target.value),
+                                  }))
+                                }
+                                className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-cyan-300"
+                              >
+                                <option value={100}>100 Mbps Simétricos</option>
+                                <option value={300}>300 Mbps Simétricos</option>
+                                <option value={600}>600 Mbps Dedicado</option>
+                                <option value={1000}>1 Gbps Empresarial</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {srv.id === 'cable_tv' && (
+                            <div className="mt-2.5 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px]">
+                              <span className="text-slate-400">Paquete Televisión:</span>
+                              <select
+                                value={perfilActivo.planCable}
+                                onChange={(e) =>
+                                  actualizarPerfil(perfilActivo.parcelaId, (prev) => ({
+                                    ...prev,
+                                    planCable: e.target.value as PerfilAfiliadoCiudadela['planCable'],
+                                  }))
+                                }
+                                className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-cyan-300"
+                              >
+                                <option value="Sin TV">Sin TV</option>
+                                <option value="Básico HD">Básico HD (85 canales)</option>
+                                <option value="Comercial Deportes & Turismo">Comercial Deportes & Turismo</option>
+                              </select>
+                            </div>
+                          )}
+
+                          {srv.id === 'basuras' && (
+                            <div className="mt-2.5 flex items-center justify-between border-t border-slate-800 pt-2 text-[11px]">
+                              <span className="text-slate-400">Frecuencia Aseo:</span>
+                              <select
+                                value={perfilActivo.frecuenciaBasuras}
+                                onChange={(e) =>
+                                  actualizarPerfil(perfilActivo.parcelaId, (prev) => ({
+                                    ...prev,
+                                    frecuenciaBasuras: e.target.value as PerfilAfiliadoCiudadela['frecuenciaBasuras'],
+                                  }))
+                                }
+                                className="rounded border border-slate-700 bg-slate-900 px-2 py-0.5 text-cyan-300"
+                              >
+                                <option value="3 veces/semana">3 veces / semana</option>
+                                <option value="Diaria">Diaria Nocturna</option>
+                                <option value="Especial Gastronomía">Especial Gastronomía</option>
+                              </select>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Servicios del Catálogo Provisionados al Perfil */}
+                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+                  <h3 className="text-sm font-bold text-amber-400">
+                    Servicios Adicionales del Catálogo Asignados al Perfil
+                  </h3>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {estado.catalogoExtras.map((extra) => {
+                      const asignado = perfilActivo.catalogoContratadoIds.includes(extra.id);
+                      return (
+                        <button
+                          key={extra.id}
+                          type="button"
+                          onClick={() => toggleExtraCatalogo(extra.id)}
+                          className={`rounded-xl border p-3 text-left transition ${
+                            asignado
+                              ? 'border-amber-400 bg-amber-500/15'
+                              : 'border-slate-800 bg-slate-950/70 hover:border-slate-700'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="text-[10px] font-bold uppercase text-cyan-300">
+                              {extra.categoria}
+                            </span>
+                            <span className="text-xs font-bold text-white">
+                              {formatCOP(extra.precioMensual)}
+                            </span>
+                          </div>
+                          <p className="mt-1 text-xs font-bold text-white">{extra.nombre}</p>
+                          <p className="mt-0.5 text-[11px] text-slate-400">{extra.descripcion}</p>
+                          <span
+                            className={`mt-2 inline-block rounded px-2 py-0.5 text-[10px] font-bold ${
+                              asignado
+                                ? 'bg-amber-500 text-slate-950'
+                                : 'bg-slate-800 text-slate-300'
+                            }`}
+                          >
+                            {asignado ? 'PROVISIONADO EN PERFIL' : '+ ASIGNAR AL PERFIL'}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              </section>
+            )}
+          </div>
+        )}
+
+        {/* TAB 2: REDES MAESTRAS DE LA CIUDADELA */}
+        {tab === 'infraestructura' && (
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+            {estado.infraestructura.map((srv) => (
+              <div
+                key={srv.id}
+                className="rounded-xl border border-slate-800 bg-slate-900/70 p-5"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold uppercase text-cyan-400">
+                    {srv.proveedor}
+                  </span>
+                  <select
+                    value={srv.estado}
+                    onChange={(e) =>
+                      actualizarInfraestructura(srv.id, {
+                        estado: e.target.value as EstadoInfraestructura,
+                      })
+                    }
+                    className={`rounded-lg px-2.5 py-1 text-xs font-bold ${
+                      srv.estado === 'operativo'
+                        ? 'bg-emerald-500/20 text-emerald-300'
+                        : srv.estado === 'mantenimiento'
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-rose-500/20 text-rose-300'
+                    }`}
+                  >
+                    <option value="operativo">OPERATIVO</option>
+                    <option value="mantenimiento">MANTENIMIENTO</option>
+                    <option value="alerta">ALERTA</option>
+                  </select>
+                </div>
+
+                <h3 className="mt-2 text-base font-bold text-white">{srv.nombre}</h3>
+
+                <div className="mt-4 space-y-3 text-xs">
+                  <div>
+                    <label className="flex justify-between text-slate-400">
+                      <span>Cobertura en Ciudadela</span>
+                      <span className="font-bold text-white">{srv.coberturaPorcentaje}%</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={100}
+                      value={srv.coberturaPorcentaje}
+                      onChange={(e) =>
+                        actualizarInfraestructura(srv.id, {
+                          coberturaPorcentaje: Number(e.target.value),
+                        })
+                      }
+                      className="mt-1 w-full accent-emerald-400"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-400">Tarifa Base Mensual (COP)</label>
+                    <input
+                      type="number"
+                      value={srv.tarifaBaseMensual}
+                      onChange={(e) =>
+                        actualizarInfraestructura(srv.id, {
+                          tarifaBaseMensual: Number(e.target.value),
+                        })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="text-slate-400">Bitácora Operativa</label>
+                    <textarea
+                      rows={2}
+                      value={srv.observacion}
+                      onChange={(e) =>
+                        actualizarInfraestructura(srv.id, {
+                          observacion: e.target.value,
+                        })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 text-white"
+                    />
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* TAB 3: MEMBRESÍAS PARA VINCULADOS */}
+        {tab === 'membresias' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-8">
+              {estado.membresias.map((plan) => (
+                <div
+                  key={plan.id}
+                  className="rounded-xl border border-slate-800 bg-slate-900/70 p-5"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
+                      {plan.nivel}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        actualizarMembresia(plan.id, { activo: !plan.activo })
+                      }
+                      className={`rounded px-2.5 py-0.5 text-xs font-bold ${
+                        plan.activo
+                          ? 'bg-emerald-500/20 text-emerald-300'
+                          : 'bg-slate-800 text-slate-400'
+                      }`}
+                    >
+                      {plan.activo ? 'Activa' : 'Pausada'}
+                    </button>
+                  </div>
+                  <h3 className="mt-2 text-base font-bold text-white">{plan.nombre}</h3>
+                  <p className="mt-1 text-xl font-extrabold text-emerald-400">
+                    {formatCOP(plan.precioMensual)}
+                    <span className="text-xs font-normal text-slate-400"> / mes</span>
+                  </p>
+                  <p className="text-xs text-slate-400">
+                    Split Portal: {plan.comisionPortalPorcentaje}% · Aliado:{' '}
+                    {100 - plan.comisionPortalPorcentaje}%
+                  </p>
+                  <ul className="mt-3 space-y-1 text-xs text-slate-300">
+                    {plan.incluye.map((inc, i) => (
+                      <li key={i}>• {inc}</li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+
+            <form
+              onSubmit={handleCrearMembresia}
+              className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-4"
+            >
+              <h3 className="text-sm font-bold text-amber-400">
+                Crear Nueva Membresía
+              </h3>
+              <div className="mt-3 space-y-3 text-xs">
+                <div>
+                  <label className="text-slate-400">Nombre del Plan</label>
+                  <input
+                    type="text"
+                    required
+                    value={nuevoPlanNombre}
+                    onChange={(e) => setNuevoPlanNombre(e.target.value)}
+                    placeholder="Ej. Membresía Galería & Café"
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400">Precio Mensual (COP)</label>
+                  <input
+                    type="number"
+                    value={nuevoPlanPrecio}
+                    onChange={(e) => setNuevoPlanPrecio(Number(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400">Comisión Portal (%)</label>
+                  <input
+                    type="number"
+                    min={0}
+                    max={50}
+                    value={nuevoPlanComision}
+                    onChange={(e) => setNuevoPlanComision(Number(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400">Beneficios (separados por coma)</label>
+                  <textarea
+                    rows={3}
+                    value={nuevoPlanIncluye}
+                    onChange={(e) => setNuevoPlanIncluye(e.target.value)}
+                    placeholder="Fibra 300 Mbps, Pin 3D, Cobros NFC"
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-lg bg-emerald-500 py-2 font-bold text-slate-950 hover:bg-emerald-400"
+                >
+                  Publicar Membresía
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+
+        {/* TAB 4: CATÁLOGO DE SERVICIOS */}
+        {tab === 'catalogo' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:col-span-8">
+              {estado.catalogoExtras.map((srv) => (
+                <div
+                  key={srv.id}
+                  className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"
+                >
+                  <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">
+                    {srv.categoria}
+                  </span>
+                  <h3 className="mt-2 text-sm font-bold text-white">{srv.nombre}</h3>
+                  <p className="mt-1 text-xs text-slate-400">{srv.descripcion}</p>
+                  <p className="mt-3 text-sm font-extrabold text-amber-400">
+                    {formatCOP(srv.precioMensual)} / mes
+                  </p>
+                </div>
+              ))}
+            </div>
+
+            <form
+              onSubmit={handleCrearServicioCatalogo}
+              className="rounded-xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-4"
+            >
+              <h3 className="text-sm font-bold text-cyan-400">
+                Agregar Servicio al Catálogo
+              </h3>
+              <div className="mt-3 space-y-3 text-xs">
+                <div>
+                  <label className="text-slate-400">Nombre del Servicio</label>
+                  <input
+                    type="text"
+                    required
+                    value={nuevoSrvNombre}
+                    onChange={(e) => setNuevoSrvNombre(e.target.value)}
+                    placeholder="Ej. Seguridad Monitoreo CCTV 24/7"
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400">Categoría</label>
+                  <select
+                    value={nuevoSrvCat}
+                    onChange={(e) => setNuevoSrvCat(e.target.value as typeof nuevoSrvCat)}
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  >
+                    <option value="Conectividad">Conectividad</option>
+                    <option value="Saneamiento">Saneamiento</option>
+                    <option value="Visibilidad">Visibilidad</option>
+                    <option value="Logistica">Logística</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="text-slate-400">Tarifa Mensual (COP)</label>
+                  <input
+                    type="number"
+                    value={nuevoSrvPrecio}
+                    onChange={(e) => setNuevoSrvPrecio(Number(e.target.value))}
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </div>
+                <div>
+                  <label className="text-slate-400">Descripción</label>
+                  <textarea
+                    rows={3}
+                    value={nuevoSrvDesc}
+                    onChange={(e) => setNuevoSrvDesc(e.target.value)}
+                    placeholder="Detalle del servicio provisionado..."
+                    className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="w-full rounded-lg bg-cyan-500 py-2 font-bold text-slate-950 hover:bg-cyan-400"
+                >
+                  Agregar al Catálogo
+                </button>
+              </div>
+            </form>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
