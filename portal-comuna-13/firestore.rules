@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper para verificar si es usuario autenticado
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Colección: comercios
+    match /comercios/{comercioId} {
+      allow read: if true; // Público
+      allow write: if isAuthenticated(); // Solo registrados
+    }
+
+    // Colección: inventario
+    match /inventario/{itemId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
+    }
+
+    // Colección: transacciones
+    match /transacciones/{transaccionId} {
+      allow read: if isAuthenticated();
+      allow write: if isAuthenticated();
+    }
+  }
+}
