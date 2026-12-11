@@ -72,10 +72,10 @@ export default function PerfilServiciosAfiliadoPage() {
               ))}
             </select>
             <Link
-              href="/admin/ciudadela"
+              href="/"
               className="rounded-lg border border-emerald-500/40 bg-emerald-950/40 px-3 py-1.5 text-xs font-semibold text-emerald-300 hover:bg-emerald-900/50"
             >
-              Ir a Superadmin Ciudadela
+              Volver al Directorio
             </Link>
             <Link
               href="/"

@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { SuperadminGuard } from '@/components/auth/SuperadminGuard';
 import {
   EstadoInfraestructura,
   EstadoServicioLote,
@@ -168,6 +169,7 @@ export default function AdminCiudadelaPage() {
     }).format(valor);
 
   return (
+    <SuperadminGuard>
     <div className="min-h-screen bg-slate-950 text-slate-100">
       {/* Header Principal Superadmin */}
       <header className="border-b border-slate-800 bg-slate-950/95 px-6 py-4">
@@ -822,5 +824,6 @@ export default function AdminCiudadelaPage() {
         )}
       </main>
     </div>
+    </SuperadminGuard>
   );
 }

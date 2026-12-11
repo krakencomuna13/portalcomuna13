@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
+import { SuperadminGuard } from '@/components/auth/SuperadminGuard';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 import {
   esParcelaValida,
@@ -176,6 +177,7 @@ export default function AdminParcelasPage() {
   };
 
   return (
+    <SuperadminGuard>
     <div className="min-h-screen bg-slate-950 text-slate-100">
       {/* Barra superior Superadmin */}
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/95 px-6 py-4">
@@ -695,5 +697,6 @@ export default function AdminParcelasPage() {
         </aside>
       </div>
     </div>
+    </SuperadminGuard>
   );
 }
