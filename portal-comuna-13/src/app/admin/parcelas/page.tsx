@@ -1,0 +1,699 @@
+'use client';
+
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import Link from 'next/link';
+import { DIRECTORIO_33 } from '@/data/directorio33';
+import {
+  esParcelaValida,
+  getSectorPorZ,
+  ParcelaDiseno,
+  ParcelaPropiedad,
+  TipoTecho,
+  TipoTextura,
+  useParcelas3D,
+} from '@/data/parcelas3D';
+
+const Diorama3D = dynamic(() => import('@/components/Diorama3D'), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full w-full items-center justify-center bg-slate-950 text-xs uppercase tracking-widest text-slate-400">
+      Cargando Estudio 3D...
+    </div>
+  ),
+});
+
+export default function AdminParcelasPage() {
+  const {
+    parcelas,
+    actualizarParcela,
+    agregarParcela,
+    eliminarParcela,
+    reemplazarTodas,
+    restaurarFabrica,
+  } = useParcelas3D();
+
+  const [seleccionadaId, setSeleccionadaId] = useState<string>('P-01');
+  const [copiarDesdeId, setCopiarDesdeId] = useState<string>('P-01');
+  const [mensaje, setMensaje] = useState<string>('');
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const parcelaActiva = useMemo(
+    () => parcelas.find((p) => p.id === seleccionadaId) ?? parcelas[0] ?? null,
+    [parcelas, seleccionadaId]
+  );
+
+  const notificar = (txt: string) => {
+    setMensaje(txt);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setMensaje(''), 2800);
+  };
+
+  const patchDiseno = (campo: Partial<ParcelaDiseno>) => {
+    if (!parcelaActiva) return;
+    actualizarParcela(parcelaActiva.id, (prev) => ({
+      ...prev,
+      diseno: { ...prev.diseno, ...campo },
+    }));
+  };
+
+  const patchPropiedad = (campo: Partial<ParcelaPropiedad>) => {
+    if (!parcelaActiva) return;
+    actualizarParcela(parcelaActiva.id, (prev) => ({
+      ...prev,
+      ...campo,
+    }));
+  };
+
+  const handleCrearParcela = () => {
+    const maxNum = parcelas.reduce((acc, p) => Math.max(acc, p.numero), 0);
+    const nuevoNum = maxNum + 1;
+    const nuevoId = `P-${String(nuevoNum).padStart(2, '0')}`;
+    const base = parcelaActiva?.diseno;
+    const offsetIdx = (nuevoNum - 26) % 5;
+    const xNuevo = Number((-2.2 + offsetIdx * 1.1).toFixed(2));
+    const zNuevo = Number((2.1 - Math.floor((nuevoNum - 26) / 5) * 0.9).toFixed(2));
+    const zClamped = Math.max(-2.5, Math.min(2.3, zNuevo));
+
+    const nueva: ParcelaPropiedad = {
+      id: nuevoId,
+      numero: nuevoNum,
+      nombreLote: `Propiedad ${nuevoId}`,
+      sector: getSectorPorZ(zClamped),
+      x: xNuevo,
+      z: zClamped,
+      nodoId: null,
+      estado: 'disponible',
+      diseno: base
+        ? { ...base, textoMural: `C13 · ${nuevoId}`, textoNeon: nuevoId }
+        : {
+            ancho: 0.85,
+            profundidad: 0.85,
+            altura: 0.75,
+            pisos: 2,
+            rotacionY: 0,
+            colorFachada: '#0ea5e9',
+            colorTecho: '#1e293b',
+            colorDetalles: '#f8fafc',
+            colorVentanas: '#fde68a',
+            rugosidad: 0.65,
+            metalicidad: 0.15,
+            tipoTecho: 'terraza_mirador',
+            textura: 'graffiti_mural',
+            textoMural: `C13 · ${nuevoId}`,
+            textoNeon: nuevoId,
+            colorNeon: '#22d3ee',
+            intensidadNeon: 1.6,
+            luzPropia: true,
+            colorLuzPropia: '#38bdf8',
+            toldo: true,
+            colorToldo: '#f97316',
+            antena: false,
+            vegetacion: true,
+            mesasTerraza: true,
+          },
+    };
+
+    agregarParcela(nueva);
+    setSeleccionadaId(nuevoId);
+    notificar(`Lote ${nuevoId} creado en el catastro 3D`);
+  };
+
+  const handleClonarDiseno = () => {
+    if (!parcelaActiva) return;
+    const origen = parcelas.find((p) => p.id === copiarDesdeId);
+    if (!origen) return;
+    patchDiseno({ ...origen.diseno });
+    notificar(`Diseño copiado de ${origen.id} a ${parcelaActiva.id}`);
+  };
+
+  const handleExportarJSON = () => {
+    const blob = new Blob([JSON.stringify(parcelas, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'catastro-parcelas-comuna13.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    notificar('Catastro JSON descargado');
+  };
+
+  const handleImportarJSON = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const input = e.target;
+    const file = input.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed: unknown = JSON.parse(String(reader.result));
+        if (!Array.isArray(parsed)) {
+          notificar('Archivo JSON inválido');
+          return;
+        }
+        const validas = parsed.filter(esParcelaValida);
+        if (validas.length > 0) {
+          reemplazarTodas(validas);
+          setSeleccionadaId(validas[0].id);
+          notificar(`Importadas ${validas.length} parcelas`);
+        } else {
+          notificar('No se encontraron parcelas válidas en el JSON');
+        }
+      } catch {
+        notificar('Archivo JSON inválido');
+      } finally {
+        input.value = '';
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-950 text-slate-100">
+      {/* Barra superior Superadmin */}
+      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 bg-slate-950/95 px-6 py-4">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="rounded bg-amber-500 px-2 py-0.5 text-xs font-bold text-slate-950">
+              SUPERADMIN STUDIO
+            </span>
+            <h1 className="text-lg font-bold text-white">
+              Catastro y Diseño Ilimitado de Parcelas 3D ({parcelas.length} lotes)
+            </h1>
+          </div>
+          <p className="text-xs text-slate-400">
+            Haz clic sobre cualquier propiedad en la maqueta o en la lista numerada para personalizar su arquitectura en vivo.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {mensaje && (
+            <span className="rounded-lg border border-emerald-400/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-300">
+              {mensaje}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleCrearParcela}
+            className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400"
+          >
+            + Nueva Parcela
+          </button>
+          <button
+            type="button"
+            onClick={handleExportarJSON}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium hover:bg-slate-800"
+          >
+            Exportar JSON
+          </button>
+          <label className="cursor-pointer rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium hover:bg-slate-800">
+            Importar JSON
+            <input
+              type="file"
+              accept="application/json"
+              onChange={handleImportarJSON}
+              className="hidden"
+            />
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              restaurarFabrica();
+              notificar('Catastro restaurado a valores iniciales');
+            }}
+            className="rounded-lg border border-rose-500/40 bg-rose-950/40 px-3 py-1.5 text-xs font-medium text-rose-300 hover:bg-rose-900/50"
+          >
+            Restaurar
+          </button>
+          <Link
+            href="/"
+            className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400"
+          >
+            Volver al Portal
+          </Link>
+        </div>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Visor 3D en vivo */}
+        <div className="h-[520px] border-b border-slate-800 lg:col-span-7 lg:h-[calc(100vh-77px)] lg:border-b-0 lg:border-r">
+          <Diorama3D
+            parcelaSeleccionadaId={parcelaActiva?.id ?? null}
+            onSeleccionarParcela={(p) => setSeleccionadaId(p.id)}
+            forzarMostrarParcelas
+            ocultarPinesNegocio
+          />
+        </div>
+
+        {/* Panel de personalización ilimitada */}
+        <aside className="max-h-[calc(100vh-77px)] overflow-y-auto p-5 lg:col-span-5">
+          {/* Selector numerado P-01 .. P-NN */}
+          <div className="mb-5">
+            <label className="mb-2 block text-xs font-semibold uppercase tracking-wider text-slate-400">
+              Propiedades Parceladas Numeradas
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {parcelas.map((p) => {
+                const active = parcelaActiva?.id === p.id;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSeleccionadaId(p.id)}
+                    className={`rounded-md border px-2.5 py-1 text-xs font-bold transition ${
+                      active
+                        ? 'border-amber-300 bg-amber-500 text-slate-950'
+                        : p.nodoId
+                          ? 'border-cyan-500/40 bg-cyan-950/40 text-cyan-200 hover:border-cyan-400'
+                          : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600'
+                    }`}
+                  >
+                    {p.id}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {parcelaActiva && (
+            <div className="space-y-5">
+              {/* Identidad y vinculación comercial */}
+              <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                <div className="flex items-center justify-between">
+                  <h2 className="text-sm font-bold text-amber-400">
+                    {parcelaActiva.id} · {parcelaActiva.sector}
+                  </h2>
+                  {parcelaActiva.numero > 25 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        eliminarParcela(parcelaActiva.id);
+                        setSeleccionadaId('P-01');
+                      }}
+                      className="text-xs text-rose-400 hover:underline"
+                    >
+                      Eliminar lote
+                    </button>
+                  )}
+                </div>
+
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <div>
+                    <label className="text-[11px] text-slate-400">Nombre de Propiedad</label>
+                    <input
+                      type="text"
+                      value={parcelaActiva.nombreLote}
+                      onChange={(e) => patchPropiedad({ nombreLote: e.target.value })}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400">Negocio Asignado (33 nodos)</label>
+                    <select
+                      value={parcelaActiva.nodoId ?? ''}
+                      onChange={(e) => {
+                        const val = e.target.value ? Number(e.target.value) : null;
+                        patchPropiedad({
+                          nodoId: val,
+                          estado: val ? 'asignada' : 'disponible',
+                        });
+                      }}
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
+                    >
+                      <option value="">-- Lote disponible sin asignar --</option>
+                      {DIRECTORIO_33.map((n) => (
+                        <option key={n.id} value={n.id}>
+                          #{n.id} · {n.nombre} ({n.categoria})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Posición X / Z en la ladera */}
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Coordenada X</span>
+                      <span>{parcelaActiva.x}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={-3.6}
+                      max={3.6}
+                      step={0.05}
+                      value={parcelaActiva.x}
+                      onChange={(e) => patchPropiedad({ x: Number(e.target.value) })}
+                      className="w-full accent-amber-500"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Coordenada Z (Terraza)</span>
+                      <span>{parcelaActiva.z}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={-2.6}
+                      max={2.4}
+                      step={0.05}
+                      value={parcelaActiva.z}
+                      onChange={(e) => {
+                        const nuevoZ = Number(e.target.value);
+                        patchPropiedad({
+                          z: nuevoZ,
+                          sector: getSectorPorZ(nuevoZ),
+                        });
+                      }}
+                      className="w-full accent-amber-500"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Arquitectura y dimensiones sin límite */}
+              <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                  Arquitectura y Volumetría
+                </h3>
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Ancho</span>
+                      <span>{parcelaActiva.diseno.ancho.toFixed(2)}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={0.45}
+                      max={1.8}
+                      step={0.05}
+                      value={parcelaActiva.diseno.ancho}
+                      onChange={(e) => patchDiseno({ ancho: Number(e.target.value) })}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Profundidad</span>
+                      <span>{parcelaActiva.diseno.profundidad.toFixed(2)}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={0.45}
+                      max={1.8}
+                      step={0.05}
+                      value={parcelaActiva.diseno.profundidad}
+                      onChange={(e) => patchDiseno({ profundidad: Number(e.target.value) })}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Altura Base</span>
+                      <span>{parcelaActiva.diseno.altura.toFixed(2)}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={0.35}
+                      max={2.2}
+                      step={0.05}
+                      value={parcelaActiva.diseno.altura}
+                      onChange={(e) => patchDiseno({ altura: Number(e.target.value) })}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Niveles / Pisos</span>
+                      <span>{parcelaActiva.diseno.pisos}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={1}
+                      max={6}
+                      step={1}
+                      value={parcelaActiva.diseno.pisos}
+                      onChange={(e) => patchDiseno({ pisos: Number(e.target.value) })}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Rotación (°)</span>
+                      <span>{parcelaActiva.diseno.rotacionY}°</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={-180}
+                      max={180}
+                      step={5}
+                      value={parcelaActiva.diseno.rotacionY}
+                      onChange={(e) => patchDiseno({ rotacionY: Number(e.target.value) })}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400">Tipo de Cubierta</label>
+                    <select
+                      value={parcelaActiva.diseno.tipoTecho}
+                      onChange={(e) =>
+                        patchDiseno({ tipoTecho: e.target.value as TipoTecho })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+                    >
+                      <option value="plano">Placa Plana Urbana</option>
+                      <option value="dos_aguas">Techo a Dos Aguas</option>
+                      <option value="terraza_mirador">Terraza Mirador Neón</option>
+                      <option value="pergola">Pérgola Abierta</option>
+                    </select>
+                  </div>
+                </div>
+              </section>
+
+              {/* Materiales, colores y mural procedural */}
+              <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                  Fachada, Colores Libres y Arte Urbano
+                </h3>
+                <div className="mt-3 grid grid-cols-4 gap-2">
+                  <div>
+                    <label className="block text-[10px] text-slate-400">Fachada</label>
+                    <input
+                      type="color"
+                      value={parcelaActiva.diseno.colorFachada}
+                      onChange={(e) => patchDiseno({ colorFachada: e.target.value })}
+                      className="mt-1 h-8 w-full cursor-pointer rounded bg-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400">Techo</label>
+                    <input
+                      type="color"
+                      value={parcelaActiva.diseno.colorTecho}
+                      onChange={(e) => patchDiseno({ colorTecho: e.target.value })}
+                      className="mt-1 h-8 w-full cursor-pointer rounded bg-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400">Ventanas</label>
+                    <input
+                      type="color"
+                      value={parcelaActiva.diseno.colorVentanas}
+                      onChange={(e) => patchDiseno({ colorVentanas: e.target.value })}
+                      className="mt-1 h-8 w-full cursor-pointer rounded bg-transparent"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] text-slate-400">Detalles</label>
+                    <input
+                      type="color"
+                      value={parcelaActiva.diseno.colorDetalles}
+                      onChange={(e) => patchDiseno({ colorDetalles: e.target.value })}
+                      className="mt-1 h-8 w-full cursor-pointer rounded bg-transparent"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-[11px] text-slate-400">Acabado / Textura</label>
+                    <select
+                      value={parcelaActiva.diseno.textura}
+                      onChange={(e) =>
+                        patchDiseno({ textura: e.target.value as TipoTextura })
+                      }
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2 py-1 text-xs"
+                    >
+                      <option value="lisa">Estuco Liso</option>
+                      <option value="ladrillo">Ladrillo a la Vista</option>
+                      <option value="graffiti_mural">Mural Graffiti Comuna 13</option>
+                      <option value="madera">Listones de Madera</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="text-[11px] text-slate-400">Texto del Mural</label>
+                    <input
+                      type="text"
+                      maxLength={16}
+                      value={parcelaActiva.diseno.textoMural}
+                      onChange={(e) => patchDiseno({ textoMural: e.target.value })}
+                      placeholder="Ej. ARTE 13"
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Rugosidad</span>
+                      <span>{parcelaActiva.diseno.rugosidad.toFixed(2)}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={0.05}
+                      max={1}
+                      step={0.05}
+                      value={parcelaActiva.diseno.rugosidad}
+                      onChange={(e) => patchDiseno({ rugosidad: Number(e.target.value) })}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="flex justify-between text-[11px] text-slate-400">
+                      <span>Metalicidad</span>
+                      <span>{parcelaActiva.diseno.metalicidad.toFixed(2)}</span>
+                    </label>
+                    <input
+                      type="range"
+                      min={0}
+                      max={1}
+                      step={0.05}
+                      value={parcelaActiva.diseno.metalicidad}
+                      onChange={(e) => patchDiseno({ metalicidad: Number(e.target.value) })}
+                      className="w-full accent-cyan-400"
+                    />
+                  </div>
+                </div>
+              </section>
+
+              {/* Neón, iluminación y equipamiento */}
+              <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-4">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-cyan-300">
+                  Neón 3D, Iluminación y Mobiliario
+                </h3>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  <div className="col-span-2">
+                    <label className="text-[11px] text-slate-400">Etiqueta Letrero Neón</label>
+                    <input
+                      type="text"
+                      maxLength={18}
+                      value={parcelaActiva.diseno.textoNeon}
+                      onChange={(e) => patchDiseno({ textoNeon: e.target.value })}
+                      placeholder="Ej. CAFÉ MIRADOR"
+                      className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-white"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] text-slate-400">Color Neón</label>
+                    <input
+                      type="color"
+                      value={parcelaActiva.diseno.colorNeon}
+                      onChange={(e) => patchDiseno({ colorNeon: e.target.value })}
+                      className="mt-1 h-8 w-full cursor-pointer rounded bg-transparent"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+                  <label className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+                    <input
+                      type="checkbox"
+                      checked={parcelaActiva.diseno.toldo}
+                      onChange={(e) => patchDiseno({ toldo: e.target.checked })}
+                    />
+                    <span>Toldo comercial</span>
+                    <input
+                      type="color"
+                      value={parcelaActiva.diseno.colorToldo}
+                      onChange={(e) => patchDiseno({ colorToldo: e.target.value })}
+                      className="ml-auto h-5 w-6 cursor-pointer bg-transparent"
+                    />
+                  </label>
+
+                  <label className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+                    <input
+                      type="checkbox"
+                      checked={parcelaActiva.diseno.luzPropia}
+                      onChange={(e) => patchDiseno({ luzPropia: e.target.checked })}
+                    />
+                    <span>Foco puntual</span>
+                    <input
+                      type="color"
+                      value={parcelaActiva.diseno.colorLuzPropia}
+                      onChange={(e) => patchDiseno({ colorLuzPropia: e.target.value })}
+                      className="ml-auto h-5 w-6 cursor-pointer bg-transparent"
+                    />
+                  </label>
+
+                  <label className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+                    <input
+                      type="checkbox"
+                      checked={parcelaActiva.diseno.vegetacion}
+                      onChange={(e) => patchDiseno({ vegetacion: e.target.checked })}
+                    />
+                    <span>Jardín / Vegetación</span>
+                  </label>
+
+                  <label className="flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+                    <input
+                      type="checkbox"
+                      checked={parcelaActiva.diseno.antena}
+                      onChange={(e) => patchDiseno({ antena: e.target.checked })}
+                    />
+                    <span>Antena / Mástil</span>
+                  </label>
+
+                  <label className="col-span-2 flex items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/70 p-2">
+                    <input
+                      type="checkbox"
+                      checked={parcelaActiva.diseno.mesasTerraza}
+                      onChange={(e) => patchDiseno({ mesasTerraza: e.target.checked })}
+                    />
+                    <span>Mobiliario en terraza mirador</span>
+                  </label>
+                </div>
+
+                {/* Clonar diseño desde otra parcela */}
+                <div className="mt-4 flex items-center gap-2 border-t border-slate-800 pt-3">
+                  <select
+                    value={copiarDesdeId}
+                    onChange={(e) => setCopiarDesdeId(e.target.value)}
+                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs"
+                  >
+                    {parcelas.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        Copiar desde {p.id}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    type="button"
+                    onClick={handleClonarDiseno}
+                    className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
+                  >
+                    Aplicar diseño a {parcelaActiva.id}
+                  </button>
+                </div>
+              </section>
+            </div>
+          )}
+        </aside>
+      </div>
+    </div>
+  );
+}
