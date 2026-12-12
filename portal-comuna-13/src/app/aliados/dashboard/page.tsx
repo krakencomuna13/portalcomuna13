@@ -1,71 +1,212 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import { getProveedores } from '@/lib/firebase/firestore';
-import { InventarioItem } from '@/types/inventario';
+import React, { useState } from 'react';
+import Link from 'next/link';
+import { DIRECTORIO_33 } from '@/data/directorio33';
 
-export default function DashboardPage() {
-  const [inventario, setInventario] = useState<InventarioItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+interface ProductoAliado {
+  id: string;
+  nombre: string;
+  precio: number;
+  stock: number;
+}
 
-  useEffect(() => {
-    let isMounted = true;
+const INICIALES: ProductoAliado[] = [
+  { id: 'prod-1', nombre: 'Crema de Mango Biche Artesanal', precio: 12000, stock: 45 },
+  { id: 'prod-2', nombre: 'Tour Guiado Escaleras & Murales (2h)', precio: 60000, stock: 12 },
+];
 
-    const loadInventario = async () => {
-      try {
-        const data = await getProveedores();
-        if (isMounted) {
-          setInventario(data);
-        }
-      } catch (err) {
-        if (isMounted) {
-          const message = err instanceof Error ? err.message : 'Error al cargar el inventario';
-          setError(message);
-        }
-      } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
-      }
-    };
+export default function AliadosDashboardPage() {
+  const [nodoId, setNodoId] = useState<number>(8);
+  const [items, setItems] = useState<ProductoAliado[]>(INICIALES);
+  const [nombre, setNombre] = useState('');
+  const [precio, setPrecio] = useState('');
+  const [stock, setStock] = useState('');
 
-    void loadInventario();
+  const nodoActual = DIRECTORIO_33.find((n) => n.id === nodoId) ?? DIRECTORIO_33[0];
+  const ventasBrutasMes = 2450000;
+  const netoComercio90 = Math.round(ventasBrutasMes * 0.9);
+  const comisionPortal10 = Math.round(ventasBrutasMes * 0.1);
 
-    return () => {
-      isMounted = false;
-    };
-  }, []);
+  const agregarItem = (e: React.FormEvent) => {
+    e.preventDefault();
+    const precioNum = Number(precio);
+    const stockNum = Number(stock);
+    if (!nombre.trim() || precioNum <= 0) return;
+    setItems((prev) => [
+      ...prev,
+      {
+        id: `prod-${Date.now()}`,
+        nombre: nombre.trim(),
+        precio: precioNum,
+        stock: stockNum > 0 ? stockNum : 1,
+      },
+    ]);
+    setNombre('');
+    setPrecio('');
+    setStock('');
+  };
 
-  if (loading) return <div className="p-8">Cargando dashboard...</div>;
-
-  if (error) {
-    return (
-      <div className="p-8 max-w-4xl mx-auto">
-        <div className="bg-red-50 text-red-700 p-4 rounded border border-red-200" role="alert">
-          No se pudo cargar el inventario: {error}
-        </div>
-      </div>
-    );
-  }
+  const eliminarItem = (id: string) => {
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Dashboard de Aliado</h1>
-      <div className="bg-white text-gray-900 p-6 rounded shadow">
-        <h2 className="text-xl mb-4">Inventario Actual</h2>
-        {inventario.length === 0 ? (
-          <p className="text-gray-500">No hay elementos registrados en el inventario.</p>
-        ) : (
-          <ul className="space-y-2">
-            {inventario.map((item) => (
-              <li key={item.id} className="border-b py-2">
-                {item.nombre} - {item.stock ?? 0} unidades
-              </li>
+    <main className="min-h-screen bg-slate-950 text-white">
+      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 px-6 py-4">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight">Panel Comercio Aliado · 90 / 10</h1>
+          <p className="text-xs text-slate-400">
+            Gestión de vitrina, inventario y liquidación directa · {nodoActual.nombre}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm">
+          <Link
+            href="/perfil/servicios"
+            className="rounded-lg border border-cyan-500/40 bg-cyan-950/40 px-3.5 py-2 font-semibold text-cyan-200 hover:bg-cyan-900/50"
+          >
+            Mis Servicios y Membresía
+          </Link>
+          <Link
+            href="/"
+            className="rounded-lg border border-slate-700 px-3.5 py-2 text-slate-200 hover:bg-slate-900"
+          >
+            Portal 3D
+          </Link>
+          <Link
+            href="/acceso"
+            className="rounded-lg bg-amber-500 px-3.5 py-2 font-semibold text-slate-950 hover:bg-amber-400"
+          >
+            Cambiar Rol
+          </Link>
+        </div>
+      </header>
+
+      <section className="mx-auto max-w-6xl px-6 py-6">
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+          <div>
+            <p className="text-xs text-slate-400">Nodo Territorial Vinculado</p>
+            <p className="text-sm font-semibold text-white">
+              #{nodoActual.id} · {nodoActual.nombre} ({nodoActual.barrio})
+            </p>
+          </div>
+          <select
+            value={nodoId}
+            onChange={(e) => setNodoId(Number(e.target.value))}
+            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
+          >
+            {DIRECTORIO_33.map((n) => (
+              <option key={n.id} value={n.id}>
+                #{n.id} · {n.nombre}
+              </option>
             ))}
-          </ul>
-        )}
-      </div>
-    </div>
+          </select>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-3">
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/80 p-5">
+            <p className="text-xs uppercase tracking-wider text-slate-400">Ventas Procesadas (Mes)</p>
+            <p className="mt-2 text-2xl font-bold text-white">
+              ${ventasBrutasMes.toLocaleString('es-CO')} COP
+            </p>
+            <p className="mt-1 text-xs text-slate-400">Pagos en línea, billetera digital y NFC</p>
+          </div>
+
+          <div className="rounded-2xl border border-emerald-500/30 bg-emerald-950/20 p-5">
+            <p className="text-xs uppercase tracking-wider text-emerald-400">
+              Ingreso Neto Comercio (90%)
+            </p>
+            <p className="mt-2 text-2xl font-bold text-emerald-300">
+              ${netoComercio90.toLocaleString('es-CO')} COP
+            </p>
+            <p className="mt-1 text-xs text-slate-400">Dispersión directa a cuenta del aliado</p>
+          </div>
+
+          <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-5">
+            <p className="text-xs uppercase tracking-wider text-amber-400">
+              Comisión Portal Comuna 13 (10%)
+            </p>
+            <p className="mt-2 text-2xl font-bold text-amber-300">
+              ${comisionPortal10.toLocaleString('es-CO')} COP
+            </p>
+            <p className="mt-1 text-xs text-slate-400">Soporte 3D, visibilidad y pasarela</p>
+          </div>
+        </div>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-3">
+          <form
+            onSubmit={agregarItem}
+            className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5"
+          >
+            <h2 className="text-base font-semibold">Agregar Producto o Experiencia</h2>
+            <p className="mt-1 text-xs text-slate-400">
+              Se publica en tu vitrina exterior del mapa 3D.
+            </p>
+            <div className="mt-4 space-y-3">
+              <input
+                type="text"
+                placeholder="Nombre del producto o tour"
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="number"
+                placeholder="Precio (COP)"
+                value={precio}
+                onChange={(e) => setPrecio(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+              <input
+                type="number"
+                placeholder="Cupos / Stock disponible"
+                value={stock}
+                onChange={(e) => setStock(e.target.value)}
+                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-white"
+              />
+              <button
+                type="submit"
+                className="w-full rounded-lg bg-amber-500 py-2.5 text-sm font-bold text-slate-950 hover:bg-amber-400"
+              >
+                Publicar en Vitrina
+              </button>
+            </div>
+          </form>
+
+          <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-2">
+            <h2 className="text-base font-semibold">Inventario y Ofertas Activas ({items.length})</h2>
+            <div className="mt-4 space-y-3">
+              {items.map((item) => {
+                const netoItem = Math.round(item.precio * 0.9);
+                return (
+                  <div
+                    key={item.id}
+                    className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-sm"
+                  >
+                    <div>
+                      <p className="font-semibold text-white">{item.nombre}</p>
+                      <p className="text-xs text-slate-400">
+                        PVP: ${item.precio.toLocaleString('es-CO')} · Recibes (90%):{' '}
+                        <span className="text-emerald-400">
+                          ${netoItem.toLocaleString('es-CO')}
+                        </span>{' '}
+                        · Stock: {item.stock}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => eliminarItem(item.id)}
+                      className="rounded-lg border border-rose-500/40 px-3 py-1 text-xs text-rose-300 hover:bg-rose-950/40"
+                    >
+                      Quitar
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
   );
 }
