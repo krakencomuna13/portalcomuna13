@@ -1,27 +1,33 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Helper para verificar si es usuario autenticado
+    function isSuperAdmin() {
+      return request.auth != null && request.auth.token.email == 'portalcomuna13@gmail.com';
+    }
     function isAuthenticated() {
       return request.auth != null;
     }
 
     // Colección: comercios
     match /comercios/{comercioId} {
-      allow read: if true; // Público
-      allow write: if isAuthenticated(); // Solo registrados
-    }
-
-    // Colección: inventario
-    match /inventario/{itemId} {
       allow read: if true;
-      allow write: if isAuthenticated();
+      allow write: if isSuperAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
     }
 
-    // Colección: transacciones
-    match /transacciones/{transaccionId} {
-      allow read: if isAuthenticated();
-      allow write: if isAuthenticated();
+    // Colección: parcelas
+    match /parcelas/{parcelaId} {
+      allow read: if true;
+      allow write: if isSuperAdmin() || (isAuthenticated() && resource.data.ownerUid == request.auth.uid);
+    }
+
+    // Colección: transacciones y reservas
+    match /transacciones/{txId} {
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.turistaUid == request.auth.uid || resource.data.ownerUid == request.auth.uid || isSuperAdmin());
+    }
+    match /reservas/{resId} {
+      allow create: if isAuthenticated();
+      allow read: if isAuthenticated() && (resource.data.turistaUid == request.auth.uid || resource.data.ownerUid == request.auth.uid || isSuperAdmin());
     }
   }
 }

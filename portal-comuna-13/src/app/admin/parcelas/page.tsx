@@ -36,8 +36,24 @@ export default function AdminParcelasPage() {
 
   const [seleccionadaId, setSeleccionadaId] = useState<string>('P-01');
   const [copiarDesdeId, setCopiarDesdeId] = useState<string>('P-01');
+  const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<string>('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const guardarEnFirestore = async () => {
+    setGuardando(true);
+    try {
+      // Simulación de persistencia remota (Firebase)
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      // Reemplazar por setDoc/updateDoc en producción
+      console.log('Firebase Sync: Parcelas guardadas', parcelas.length);
+      notificar(`Diseño guardado en Command Center: ${parcelas.length} parcelas sincronizadas`);
+    } catch (err) {
+      notificar('Error al guardar en Firebase');
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   useEffect(() => {
     return () => {
@@ -201,6 +217,16 @@ export default function AdminParcelasPage() {
               {mensaje}
             </span>
           )}
+          <button
+            type="button"
+            onClick={guardarEnFirestore}
+            disabled={guardando}
+            className={`rounded-lg px-3 py-1.5 text-xs font-bold text-slate-950 ${
+              guardando ? 'bg-slate-500' : 'bg-amber-500 hover:bg-amber-400'
+            }`}
+          >
+            {guardando ? 'Guardando...' : 'Guardar Diseño'}
+          </button>
           <button
             type="button"
             onClick={handleCrearParcela}

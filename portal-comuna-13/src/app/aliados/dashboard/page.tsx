@@ -1,7 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { getAuth, onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { useRouter } from 'next/navigation';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 
 interface ProductoAliado {
@@ -17,6 +19,23 @@ const INICIALES: ProductoAliado[] = [
 ];
 
 export default function AliadosDashboardPage() {
+  const [usuario, setUsuario] = useState<User | null>(null);
+  const [verificandoSesion, setVerificandoSesion] = useState(true);
+  const router = useRouter();
+
+  useEffect(() => {
+    const auth = getAuth();
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        router.replace('/acceso');
+        return;
+      }
+      setUsuario(user);
+      setVerificandoSesion(false);
+    });
+    return () => unsub();
+  }, [router]);
+
   const [nodoId, setNodoId] = useState<number>(8);
   const [items, setItems] = useState<ProductoAliado[]>(INICIALES);
   const [nombre, setNombre] = useState('');
@@ -27,6 +46,9 @@ export default function AliadosDashboardPage() {
   const ventasBrutasMes = 2450000;
   const netoComercio90 = Math.round(ventasBrutasMes * 0.9);
   const comisionPortal10 = Math.round(ventasBrutasMes * 0.1);
+
+  // Pestañas (mock)
+  const [activeTab, setActiveTab] = useState('vitrina');
 
   const agregarItem = (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,23 +106,19 @@ export default function AliadosDashboardPage() {
 
       <section className="mx-auto max-w-6xl px-6 py-6">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-          <div>
-            <p className="text-xs text-slate-400">Nodo Territorial Vinculado</p>
-            <p className="text-sm font-semibold text-white">
-              #{nodoActual.id} · {nodoActual.nombre} ({nodoActual.barrio})
-            </p>
-          </div>
-          <select
-            value={nodoId}
-            onChange={(e) => setNodoId(Number(e.target.value))}
-            className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-          >
-            {DIRECTORIO_33.map((n) => (
-              <option key={n.id} value={n.id}>
-                #{n.id} · {n.nombre}
-              </option>
+          <div className="flex gap-2">
+            {['vitrina', 'inventario', 'finanzas', 'pedidos', 'configuracion'].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-3 py-1.5 text-xs font-semibold rounded-lg ${
+                  activeTab === tab ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              </button>
             ))}
-          </select>
+          </div>
         </div>
 
         <div className="grid gap-4 md:grid-cols-3">
