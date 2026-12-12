@@ -32,11 +32,10 @@ export default function TuristaPanelPage() {
     const auth = getAuth();
     const unsub = onAuthStateChanged(auth, (user) => {
       if (!user) {
-        setUsuario(null);
-        setVerificandoSesion(false);
-        router.replace('/acceso?redirect=/turista/panel');
+        router.replace('/acceso');
         return;
       }
+      // Opcional: validar rol aquí si es necesario
       setUsuario(user);
       setVerificandoSesion(false);
     });
