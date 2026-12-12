@@ -20,7 +20,7 @@ export default function AccesoPage() {
     try {
       const cred = await signInWithPopup(auth, provider);
       const email = (cred.user.email || '').trim().toLowerCase();
-      if (email === SUPERADMIN_EMAIL) {
+      if (email === 'portalcomuna13@gmail.com' || email === SUPERADMIN_EMAIL) {
         localStorage.setItem('pc13_rol', 'superadmin');
         router.push('/superadmin-c13');
         return;
