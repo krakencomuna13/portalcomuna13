@@ -86,9 +86,17 @@ function AccesoContent() {
           ? safeRedirect
           : '/aliados/dashboard';
       router.push(destinoComercio);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Login error', error);
-      setErrorMsg('No se pudo completar el inicio de sesión con Google.');
+      if (error.code === 'auth/api-key-not-valid') {
+        setErrorMsg('Error de configuración: la clave de API de Firebase no es válida.');
+      } else if (error.code === 'auth/unauthorized-domain') {
+        setErrorMsg('Error de configuración: este dominio no está autorizado para autenticación.');
+      } else if (error.code === 'auth/popup-blocked') {
+        setErrorMsg('El navegador bloqueó la ventana emergente de inicio de sesión. Por favor, habilite las ventanas emergentes e intente de nuevo.');
+      } else {
+        setErrorMsg('No se pudo completar el inicio de sesión con Google. Por favor, intente nuevamente.');
+      }
     } finally {
       setCargando(false);
     }
