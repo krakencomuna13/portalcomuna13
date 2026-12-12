@@ -99,7 +99,7 @@ export function DirectorioNodos({
                 Ver en Maps
               </a>
               <span className="rounded-lg bg-emerald-500/15 px-3 py-2 font-semibold text-emerald-300">
-                Split 90% Aliado / 10% Portal
+                Aliado Verificado C13
               </span>
             </div>
           </div>

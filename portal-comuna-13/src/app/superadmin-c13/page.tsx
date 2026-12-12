@@ -1,20 +1,30 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { SuperadminGuard } from '@/components/auth/SuperadminGuard';
+import { useRouter } from 'next/navigation';
+import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
+import '@/lib/firebase/config';
+import { SUPERADMIN_EMAIL, SuperadminGuard } from '@/components/auth/SuperadminGuard';
 import {
   EstadoInfraestructura,
   EstadoServicioLote,
+  FUNCIONALIDADES_INICIALES,
   PerfilAfiliadoCiudadela,
   useGobernanzaCiudadela,
 } from '@/data/gobernanzaCiudadela';
 import { useParcelas3D } from '@/data/parcelas3D';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 
-type TabCiudadela = 'infraestructura' | 'perfiles' | 'membresias' | 'catalogo';
+type TabCiudadela =
+  | 'infraestructura'
+  | 'perfiles'
+  | 'membresias'
+  | 'catalogo'
+  | 'funcionalidades';
 
 export default function AdminCiudadelaPage() {
+  const router = useRouter();
   const { parcelas } = useParcelas3D();
   const {
     estado,
@@ -23,8 +33,31 @@ export default function AdminCiudadelaPage() {
     agregarMembresia,
     actualizarMembresia,
     agregarServicioCatalogo,
+    toggleFuncionalidad,
     restaurarGobernanza,
   } = useGobernanzaCiudadela();
+
+  const [correoAutenticado, setCorreoAutenticado] = useState<string>(SUPERADMIN_EMAIL);
+
+  useEffect(() => {
+    const auth = getAuth();
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user?.email) {
+        setCorreoAutenticado(user.email);
+      }
+    });
+    return () => unsub();
+  }, []);
+
+  const handleCerrarSesion = async () => {
+    await signOut(getAuth());
+    try {
+      localStorage.removeItem('pc13_rol');
+    } catch {
+      // Ignorar errores de almacenamiento local
+    }
+    router.replace('/acceso?redirect=/superadmin-c13');
+  };
 
   const [tab, setTab] = useState<TabCiudadela>('perfiles');
   const [parcelaId, setParcelaId] = useState<string>('P-01');
@@ -175,9 +208,12 @@ export default function AdminCiudadelaPage() {
       <header className="border-b border-slate-800 bg-slate-950/95 px-6 py-4">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="rounded bg-emerald-500 px-2 py-0.5 text-xs font-extrabold text-slate-950">
                 GOBERNANZA CIUDADELA
+              </span>
+              <span className="rounded border border-emerald-500/40 bg-emerald-950/50 px-2.5 py-0.5 text-xs font-semibold text-emerald-300">
+                Autenticado: {correoAutenticado}
               </span>
               <h1 className="text-xl font-bold text-white">
                 Superadmin · Servicios Públicos, Membresías y Perfiles Vinculados
@@ -204,7 +240,7 @@ export default function AdminCiudadelaPage() {
               href="/admin/parcelas"
               className="rounded-lg border border-cyan-500/40 bg-cyan-950/40 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-900/50"
             >
-              Estudio Parcelas 3D
+              Estudio 3D de Parcelas
             </Link>
             <button
               type="button"
@@ -222,6 +258,13 @@ export default function AdminCiudadelaPage() {
             >
               Portal Principal
             </Link>
+            <button
+              type="button"
+              onClick={handleCerrarSesion}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+            >
+              Cerrar Sesión
+            </button>
           </div>
         </div>
 
@@ -232,6 +275,7 @@ export default function AdminCiudadelaPage() {
             { id: 'infraestructura', label: '2. Redes Maestras (Energía, Agua, Internet, Cable, Basuras)' },
             { id: 'membresias', label: '3. Membresías para Vinculados' },
             { id: 'catalogo', label: '4. Catálogo de Servicios Extra' },
+            { id: 'funcionalidades', label: '5. Funcionalidades Comercios y Turistas' },
           ].map((item) => (
             <button
               key={item.id}
@@ -820,6 +864,71 @@ export default function AdminCiudadelaPage() {
                 </button>
               </div>
             </form>
+          </div>
+        )}
+
+        {/* TAB 5: ACTIVAR / DESACTIVAR FUNCIONALIDADES PARA COMERCIOS Y TURISTAS */}
+        {tab === 'funcionalidades' && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {(['comercios', 'turistas'] as const).map((audiencia) => {
+              const lista = (estado.funcionalidades ?? FUNCIONALIDADES_INICIALES).filter(
+                (f) => f.audiencia === audiencia
+              );
+              return (
+                <section
+                  key={audiencia}
+                  className="rounded-xl border border-slate-800 bg-slate-900/60 p-5"
+                >
+                  <div className="mb-4 flex items-center justify-between border-b border-slate-800 pb-3">
+                    <div>
+                      <h2 className="text-base font-bold text-white">
+                        {audiencia === 'comercios'
+                          ? 'Servicios y Funcionalidades · Comercios Aliados'
+                          : 'Servicios y Funcionalidades · Turistas'}
+                      </h2>
+                      <p className="text-xs text-slate-400">
+                        {audiencia === 'comercios'
+                          ? 'Habilita o pausa módulos operativos para los comercios aliados.'
+                          : 'Habilita o pausa herramientas de experiencia para visitantes en el portal.'}
+                      </p>
+                    </div>
+                    <span className="rounded bg-slate-800 px-2.5 py-1 text-xs font-bold text-amber-300">
+                      {lista.filter((f) => f.activo).length}/{lista.length} ON
+                    </span>
+                  </div>
+
+                  <div className="space-y-3">
+                    {lista.map((func) => (
+                      <div
+                        key={func.id}
+                        className="flex items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950/75 p-4"
+                      >
+                        <div>
+                          <p className="text-sm font-bold text-white">{func.nombre}</p>
+                          <p className="mt-0.5 text-xs text-slate-400">{func.descripcion}</p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleFuncionalidad(func.id);
+                            avisar(
+                              `${func.nombre}: ${func.activo ? 'DESACTIVADA' : 'ACTIVADA'}`
+                            );
+                          }}
+                          className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-bold transition ${
+                            func.activo
+                              ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+                              : 'border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                          }`}
+                        >
+                          {func.activo ? 'Activo' : 'Desactivado'}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
           </div>
         )}
       </main>

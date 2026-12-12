@@ -1,46 +1,102 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { getAuth, signInWithPopup, GoogleAuthProvider } from 'firebase/auth';
+import { useRouter, useSearchParams } from 'next/navigation';
+import {
+  getAuth,
+  GoogleAuthProvider,
+  signInWithPopup,
+  signOut,
+} from 'firebase/auth';
 import '@/lib/firebase/config';
 import { SUPERADMIN_EMAIL } from '@/components/auth/SuperadminGuard';
 
-export default function AccesoPage() {
-  const [tab, setTab] = useState<'turista' | 'comercio'>('turista');
-  const [errorMsg, setErrorMsg] = useState('');
+type TabAcceso = 'turista' | 'comercio' | 'superadmin';
+
+function getSafeRedirect(raw: string | null): string | null {
+  if (!raw) return null;
+  if (!raw.startsWith('/') || raw.startsWith('//')) return null;
+  return raw;
+}
+
+function AccesoContent() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const safeRedirect = getSafeRedirect(searchParams.get('redirect'));
+
+  const [tab, setTab] = useState<TabAcceso>('turista');
+  const [errorMsg, setErrorMsg] = useState('');
+  const [cargando, setCargando] = useState(false);
+
+  useEffect(() => {
+    if (!safeRedirect) return;
+    if (safeRedirect.startsWith('/superadmin-c13') || safeRedirect.startsWith('/admin')) {
+      setTab('superadmin');
+    } else if (safeRedirect.startsWith('/aliados') || safeRedirect.startsWith('/perfil')) {
+      setTab('comercio');
+    } else if (safeRedirect.startsWith('/turista')) {
+      setTab('turista');
+    }
+  }, [safeRedirect]);
 
   const handleGoogleLogin = async () => {
     setErrorMsg('');
+    setCargando(true);
     const auth = getAuth();
     const provider = new GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
+
     try {
       const cred = await signInWithPopup(auth, provider);
       const email = (cred.user.email || '').trim().toLowerCase();
-      if (email === 'portalcomuna13@gmail.com' || email === SUPERADMIN_EMAIL) {
+
+      if (email === SUPERADMIN_EMAIL) {
         localStorage.setItem('pc13_rol', 'superadmin');
-        router.push('/superadmin-c13');
+        const destinoAdmin =
+          tab === 'superadmin' && safeRedirect?.startsWith('/admin')
+            ? safeRedirect
+            : '/superadmin-c13';
+        router.push(destinoAdmin);
         return;
       }
+
+      if (tab === 'superadmin') {
+        await signOut(auth);
+        localStorage.removeItem('pc13_rol');
+        setErrorMsg(
+          `Acceso denegado: la cuenta ${email || 'seleccionada'} no tiene permisos. El panel Superadmin es exclusivo para ${SUPERADMIN_EMAIL}.`
+        );
+        return;
+      }
+
       if (tab === 'turista') {
         localStorage.setItem('pc13_rol', 'turista');
-        router.push('/turista/panel');
-      } else {
-        localStorage.setItem('pc13_rol', 'comercio');
-        router.push('/aliados/dashboard');
+        const destinoTurista = safeRedirect?.startsWith('/turista')
+          ? safeRedirect
+          : '/turista/panel';
+        router.push(destinoTurista);
+        return;
       }
+
+      localStorage.setItem('pc13_rol', 'comercio');
+      const destinoComercio =
+        safeRedirect &&
+        (safeRedirect.startsWith('/aliados') || safeRedirect.startsWith('/perfil'))
+          ? safeRedirect
+          : '/aliados/dashboard';
+      router.push(destinoComercio);
     } catch (error) {
       console.error('Login error', error);
       setErrorMsg('No se pudo completar el inicio de sesión con Google.');
+    } finally {
+      setCargando(false);
     }
   };
 
   return (
     <div className="min-h-screen bg-slate-950 px-4 pt-16 text-slate-100">
-      <div className="mx-auto max-w-md rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
+      <div className="mx-auto max-w-lg rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-xl">
         <div className="mb-4 flex items-center justify-between">
           <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
             Portal Comuna 13
@@ -50,53 +106,122 @@ export default function AccesoPage() {
           </Link>
         </div>
 
-        <div className="mb-6 flex border-b border-slate-800">
+        <div className="mb-6 grid grid-cols-3 border-b border-slate-800">
           <button
             type="button"
-            className={`flex-1 py-2.5 text-sm font-semibold transition ${
+            className={`py-2.5 text-xs font-semibold transition sm:text-sm ${
               tab === 'turista'
                 ? 'border-b-2 border-amber-500 text-amber-400'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
-            onClick={() => setTab('turista')}
+            onClick={() => {
+              setTab('turista');
+              setErrorMsg('');
+            }}
           >
             Turista
           </button>
           <button
             type="button"
-            className={`flex-1 py-2.5 text-sm font-semibold transition ${
+            className={`py-2.5 text-xs font-semibold transition sm:text-sm ${
               tab === 'comercio'
                 ? 'border-b-2 border-amber-500 text-amber-400'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
-            onClick={() => setTab('comercio')}
+            onClick={() => {
+              setTab('comercio');
+              setErrorMsg('');
+            }}
           >
-            Comercio (90/10)
+            Comercio Aliado
+          </button>
+          <button
+            type="button"
+            className={`py-2.5 text-xs font-semibold transition sm:text-sm ${
+              tab === 'superadmin'
+                ? 'border-b-2 border-emerald-400 text-emerald-400'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+            onClick={() => {
+              setTab('superadmin');
+              setErrorMsg('');
+            }}
+          >
+            Superadmin
           </button>
         </div>
 
-        <p className="mb-5 text-xs text-slate-400">
-          {tab === 'turista'
-            ? 'Accede a tu pase QR/NFC de visitante, nodos favoritos del directorio y rutas en la Comuna 13.'
-            : 'Gestiona tu vitrina local, inventario y liquidaciones con 90% neto para tu comercio y 10% comisión de plataforma.'}
-        </p>
+        {tab === 'turista' && (
+          <p className="mb-5 text-xs leading-relaxed text-slate-300">
+            Accede a tu pase QR/NFC de visitante, nodos favoritos del directorio y rutas verificadas en la Comuna 13.
+          </p>
+        )}
+
+        {tab === 'comercio' && (
+          <p className="mb-5 text-xs leading-relaxed text-slate-300">
+            Gestiona tu vitrina local, inventario, perfil de aliado y liquidaciones de tu comercio en el sector Escaleras Eléctricas.
+          </p>
+        )}
+
+        {tab === 'superadmin' && (
+          <div className="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3 text-xs text-emerald-200">
+            <p className="font-semibold text-emerald-300">
+              Acceso exclusivo para {SUPERADMIN_EMAIL}
+            </p>
+            <p className="mt-1 text-emerald-200/80">
+              Panel de Gobernanza Ciudadela, Estudio 3D de Parcelas y control maestro de servicios para comercios y turistas.
+            </p>
+          </div>
+        )}
+
+        {safeRedirect && (
+          <p className="mb-4 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-[11px] text-slate-400">
+            Destino solicitado: <span className="font-mono text-slate-200">{safeRedirect}</span>
+          </p>
+        )}
 
         {errorMsg && (
-          <p className="mb-4 rounded-lg border border-rose-500/40 bg-rose-950/40 p-2.5 text-xs text-rose-300">
+          <div
+            role="alert"
+            className="mb-4 rounded-lg border border-rose-500/40 bg-rose-950/40 p-3 text-xs text-rose-300"
+          >
             {errorMsg}
-          </p>
+          </div>
         )}
 
         <button
           type="button"
+          disabled={cargando}
           onClick={handleGoogleLogin}
-          className="w-full rounded-xl bg-amber-500 py-3 text-sm font-bold text-slate-950 transition hover:bg-amber-400"
+          className={`w-full rounded-xl py-3 text-sm font-bold transition disabled:opacity-60 ${
+            tab === 'superadmin'
+              ? 'bg-emerald-500 text-slate-950 hover:bg-emerald-400'
+              : 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+          }`}
         >
-          {tab === 'turista'
-            ? 'Ingresar como Turista con Google'
-            : 'Ingresar como Comercio con Google'}
+          {cargando
+            ? 'Autenticando con Google...'
+            : tab === 'turista'
+              ? 'Ingresar como Turista con Google'
+              : tab === 'comercio'
+                ? 'Ingresar como Comercio Aliado con Google'
+                : 'Ingresar como Superadmin con Google'}
         </button>
       </div>
     </div>
+  );
+}
+
+export default function AccesoPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="flex min-h-screen items-center justify-center bg-slate-950 text-xs uppercase tracking-widest text-slate-400">
+          Cargando acceso...
+        </div>
+      }
+    >
+      <AccesoContent />
+    </Suspense>
   );
 }

@@ -58,11 +58,20 @@ export interface PerfilAfiliadoCiudadela {
   notasSuperadmin: string;
 }
 
+export interface FuncionalidadPortal {
+  id: string;
+  nombre: string;
+  audiencia: 'comercios' | 'turistas';
+  activo: boolean;
+  descripcion: string;
+}
+
 export interface EstadoGobernanzaCiudadela {
   infraestructura: ServicioCiudadelaGlobal[];
   membresias: PlanMembresiaCatalogo[];
   catalogoExtras: ServicioCatalogoExtra[];
   perfiles: PerfilAfiliadoCiudadela[];
+  funcionalidades?: FuncionalidadPortal[];
 }
 
 const STORAGE_KEY = 'portal_c13_gobernanza_v1';
@@ -199,6 +208,65 @@ export const CATALOGO_EXTRAS_INICIAL: ServicioCatalogoExtra[] = [
   },
 ];
 
+export const FUNCIONALIDADES_INICIALES: FuncionalidadPortal[] = [
+  {
+    id: 'com_vitrina_3d',
+    nombre: 'Vitrina 3D y Pines Comerciales',
+    audiencia: 'comercios',
+    activo: true,
+    descripcion: 'Visibilidad de fachadas personalizadas y pines en el diorama 3D.',
+  },
+  {
+    id: 'com_cobros_nfc',
+    nombre: 'Cobros QR / NFC y Liquidación Directa',
+    audiencia: 'comercios',
+    activo: true,
+    descripcion: 'Recepción de pagos digitales y dispersión automática al comercio.',
+  },
+  {
+    id: 'com_inventario',
+    nombre: 'Gestión de Catálogo e Inventario',
+    audiencia: 'comercios',
+    activo: true,
+    descripcion: 'Publicación de productos, tours y stock desde el panel de aliados.',
+  },
+  {
+    id: 'com_servicios_ciudadela',
+    nombre: 'Provisión de Servicios Públicos y Fibra',
+    audiencia: 'comercios',
+    activo: true,
+    descripcion: 'Solicitudes y autogestión de energía, agua, internet, TV y aseo.',
+  },
+  {
+    id: 'tur_pase_qr',
+    nombre: 'Pase QR / NFC de Visitante',
+    audiencia: 'turistas',
+    activo: true,
+    descripcion: 'Credencial digital de turista para redimir beneficios en locales aliados.',
+  },
+  {
+    id: 'tur_rutas_verificadas',
+    nombre: 'Rutas Verificadas Comuna 13',
+    audiencia: 'turistas',
+    activo: true,
+    descripcion: 'Recorridos curados de Escaleras Eléctricas, Arte Neón y Gastronomía.',
+  },
+  {
+    id: 'tur_nodos_favoritos',
+    nombre: 'Nodos Guardados y Favoritos',
+    audiencia: 'turistas',
+    activo: true,
+    descripcion: 'Lista personalizada de paradas del directorio de 33 nodos.',
+  },
+  {
+    id: 'tur_guias_directorio',
+    nombre: 'Acceso a Guías y Directorio 33 Nodos',
+    audiencia: 'turistas',
+    activo: true,
+    descripcion: 'Ubicación en mapa 3D, horarios y enlace directo a Google Maps.',
+  },
+];
+
 export function generarEstadoGobernanzaInicial(): EstadoGobernanzaCiudadela {
   const parcelas = cargarParcelas();
   const perfiles: PerfilAfiliadoCiudadela[] = parcelas.map((p, idx) => {
@@ -233,6 +301,7 @@ export function generarEstadoGobernanzaInicial(): EstadoGobernanzaCiudadela {
     membresias: MEMBRESIAS_INICIALES,
     catalogoExtras: CATALOGO_EXTRAS_INICIAL,
     perfiles,
+    funcionalidades: FUNCIONALIDADES_INICIALES,
   };
 }
 
@@ -249,7 +318,13 @@ export function cargarGobernanza(): EstadoGobernanzaCiudadela {
     if (!parsed?.infraestructura || !parsed?.perfiles) {
       return generarEstadoGobernanzaInicial();
     }
-    return parsed;
+    return {
+      ...parsed,
+      funcionalidades:
+        Array.isArray(parsed.funcionalidades) && parsed.funcionalidades.length > 0
+          ? parsed.funcionalidades
+          : FUNCIONALIDADES_INICIALES,
+    };
   } catch {
     return generarEstadoGobernanzaInicial();
   }
@@ -366,6 +441,20 @@ export function useGobernanzaCiudadela() {
     });
   };
 
+  const toggleFuncionalidad = (id: string) => {
+    setEstado((prev) => {
+      const base = prev.funcionalidades ?? FUNCIONALIDADES_INICIALES;
+      const next: EstadoGobernanzaCiudadela = {
+        ...prev,
+        funcionalidades: base.map((f) =>
+          f.id === id ? { ...f, activo: !f.activo } : f
+        ),
+      };
+      guardarGobernanza(next);
+      return next;
+    });
+  };
+
   const restaurarGobernanza = () => {
     const init = generarEstadoGobernanzaInicial();
     guardarGobernanza(init);
@@ -379,6 +468,7 @@ export function useGobernanzaCiudadela() {
     agregarMembresia,
     actualizarMembresia,
     agregarServicioCatalogo,
+    toggleFuncionalidad,
     restaurarGobernanza,
   };
 }
