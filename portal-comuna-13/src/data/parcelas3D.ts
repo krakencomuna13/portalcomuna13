@@ -182,6 +182,11 @@ export function guardarParcelas(parcelas: ParcelaPropiedad[]): void {
   if (typeof window === 'undefined') return;
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(parcelas));
   window.dispatchEvent(new Event(EVENT_NAME));
+  setDoc(
+    doc(db, 'configuracion_3d', 'parcelas_comuna13'),
+    { parcelas, updatedAt: new Date().toISOString() },
+    { merge: true }
+  ).catch(() => {});
 }
 
 export function useParcelas3D() {
@@ -194,7 +199,19 @@ export function useParcelas3D() {
     const sync = () => setParcelas(cargarParcelas());
     window.addEventListener(EVENT_NAME, sync);
     window.addEventListener('storage', sync);
+    const unsubCloud = onSnapshot(
+      doc(db, 'configuracion_3d', 'parcelas_comuna13'),
+      (snap) => {
+        if (snap.exists() && Array.isArray(snap.data()?.parcelas) && snap.data().parcelas.length > 0) {
+          const cloud = snap.data().parcelas as ParcelaPropiedad[];
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(cloud));
+          setParcelas(cloud);
+        }
+      },
+      () => {}
+    );
     return () => {
+      unsubCloud();
       window.removeEventListener(EVENT_NAME, sync);
       window.removeEventListener('storage', sync);
     };
