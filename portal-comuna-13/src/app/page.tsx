@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { DirectorioNodos } from '@/components/portal/DirectorioNodos';
-import { NodoComuna13 } from '@/data/directorio33';
+import FichaComercioDrawer from '@/components/portal/FichaComercioDrawer';
+import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
 
 const DioramaEscaleras = dynamic(
   () => import('@/components/three/DioramaEscaleras'),
@@ -19,11 +20,18 @@ const DioramaEscaleras = dynamic(
 );
 
 export default function HomePage() {
-  const [seleccionadoId, setSeleccionadoId] = useState<number | null>(19);
+  const [seleccionadoId, setSeleccionadoId] = useState<number | null>(null);
+  const [fichaAbierta, setFichaAbierta] = useState<boolean>(false);
 
   const handleSeleccionar = (nodo: NodoComuna13) => {
-    setSeleccionadoId((prev) => (prev === nodo.id ? null : nodo.id));
+    setSeleccionadoId(nodo.id);
+    setFichaAbierta(true);
   };
+
+  const nodoActivo = useMemo(
+    () => DIRECTORIO_33.find((n) => n.id === seleccionadoId) ?? null,
+    [seleccionadoId]
+  );
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
@@ -31,7 +39,7 @@ export default function HomePage() {
         <div>
           <h1 className="text-xl font-bold tracking-tight">Portal Comuna 13</h1>
           <p className="text-xs text-slate-400">
-            Sector Escaleras Eléctricas y La Independencia · 33 nodos territoriales
+            Sector Escaleras El\u00e9ctricas y La Independencia \u00b7 33 nodos interactivos
           </p>
         </div>
         <nav className="flex flex-wrap items-center gap-3 text-sm">
@@ -45,7 +53,7 @@ export default function HomePage() {
             href="/aliados/dashboard"
             className="rounded-lg border border-slate-700 px-4 py-2 hover:bg-slate-900"
           >
-            Aliado Verificado C13
+            Panel Aliados (90/10)
           </Link>
         </nav>
       </header>
@@ -63,6 +71,13 @@ export default function HomePage() {
           onSeleccionar={handleSeleccionar}
         />
       </section>
+
+      {fichaAbierta && (
+        <FichaComercioDrawer
+          nodo={nodoActivo}
+          onClose={() => setFichaAbierta(false)}
+        />
+      )}
     </main>
   );
 }
