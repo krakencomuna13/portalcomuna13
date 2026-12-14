@@ -5,42 +5,42 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
 import '@/lib/firebase/config';
-import { useAuth } from '@/context/AuthContext';
 
 const SUPERADMIN_EMAIL = 'portalcomuna13@gmail.com';
 
 export default function GlobalSessionBar() {
-  const { currentUser } = useAuth();
-  const [firebaseEmail, setFirebaseEmail] = useState<string>('');
+  const [email, setEmail] = useState<string>('');
+  const [rol, setRol] = useState<string>('');
+  const [listo, setListo] = useState(false);
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
     const auth = getAuth();
     const unsub = onAuthStateChanged(auth, (fbUser) => {
-      setFirebaseEmail((fbUser?.email || '').trim().toLowerCase());
+      const mail = (fbUser?.email || '').trim().toLowerCase();
+      setEmail(mail);
+      if (typeof window !== 'undefined') {
+        const savedRole = (
+          window.localStorage.getItem('portal_c13_rol') ||
+          window.localStorage.getItem('userRole') ||
+          ''
+        ).toLowerCase();
+        setRol(savedRole);
+      }
+      setListo(true);
     });
     return () => unsub();
   }, []);
 
-  const email =
-    firebaseEmail ||
-    String((currentUser as Record<string, unknown> | null)?.email ?? '')
-      .trim()
-      .toLowerCase();
-
-  const rawRole = String(
-    (currentUser as Record<string, unknown> | null)?.role ??
-      (currentUser as Record<string, unknown> | null)?.rol ??
-      ''
-  ).toLowerCase();
-
-  const estaLogueado = Boolean(currentUser || email);
-  const esSuperadmin = email === SUPERADMIN_EMAIL || rawRole === 'superadmin';
-  const esComercio = rawRole === 'comercio';
+  const esSuperadmin = email === SUPERADMIN_EMAIL || rol === 'superadmin';
+  const esComercio = rol === 'comercio';
 
   const handleLogout = async () => {
     await signOut(getAuth());
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem('portal_c13_rol');
+    }
     router.push('/');
   };
 
@@ -60,20 +60,15 @@ export default function GlobalSessionBar() {
           </span>
         </div>
 
-        {estaLogueado ? (
+        {!listo ? null : email ? (
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-full border border-slate-700 bg-slate-900 px-2.5 py-0.5 text-[11px] text-slate-300">
               {esSuperadmin
                 ? 'Superadmin'
                 : esComercio
                   ? 'Comercio Aliado'
-                  : 'Turista'}
-              {email ? (
-                <>
-                  {' '}
-                  · <strong className="text-white">{email}</strong>
-                </>
-              ) : null}
+                  : 'Turista'}{' '}
+              · <strong className="text-white">{email}</strong>
             </span>
 
             {pathname !== '/' && (
