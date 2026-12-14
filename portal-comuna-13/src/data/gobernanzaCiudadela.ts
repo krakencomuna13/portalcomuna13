@@ -37,7 +37,7 @@ export interface ServicioCatalogoExtra {
 }
 
 export interface PerfilAfiliadoCiudadela {
-  parcelaId: string; // P-01 .. P-25
+  parcelaId: string;
   nodoId: number | null;
   titularNombre: string;
   documentoONit: string;
@@ -61,17 +61,41 @@ export interface PerfilAfiliadoCiudadela {
 export interface FuncionalidadPortal {
   id: string;
   nombre: string;
-  audiencia: 'comercios' | 'turistas';
-  activo: boolean;
   descripcion: string;
+  audiencia: string;
+  activo: boolean;
 }
+
+export const FUNCIONALIDADES_INICIALES: FuncionalidadPortal[] = [
+  {
+    id: 'func-diorama-3d',
+    nombre: 'Diorama 3D Escaleras & Nodos',
+    descripcion: 'Visualización interactiva 3D del territorio y los 33 nodos.',
+    audiencia: 'turistas',
+    activo: true,
+  },
+  {
+    id: 'func-split-90-10',
+    nombre: 'Liquidación Split 90/10',
+    descripcion: 'Reparto automático 90% aliado y 10% ciudadela.',
+    audiencia: 'comercios',
+    activo: true,
+  },
+  {
+    id: 'func-gobernanza-c13',
+    nombre: 'Gobernanza de Ciudadela',
+    descripcion: 'Control de servicios públicos, membresías y catálogo.',
+    audiencia: 'comercios',
+    activo: true,
+  },
+];
 
 export interface EstadoGobernanzaCiudadela {
   infraestructura: ServicioCiudadelaGlobal[];
   membresias: PlanMembresiaCatalogo[];
   catalogoExtras: ServicioCatalogoExtra[];
   perfiles: PerfilAfiliadoCiudadela[];
-  funcionalidades?: FuncionalidadPortal[];
+  funcionalidades: FuncionalidadPortal[];
 }
 
 const STORAGE_KEY = 'portal_c13_gobernanza_v1';
@@ -208,65 +232,6 @@ export const CATALOGO_EXTRAS_INICIAL: ServicioCatalogoExtra[] = [
   },
 ];
 
-export const FUNCIONALIDADES_INICIALES: FuncionalidadPortal[] = [
-  {
-    id: 'com_vitrina_3d',
-    nombre: 'Vitrina 3D y Pines Comerciales',
-    audiencia: 'comercios',
-    activo: true,
-    descripcion: 'Visibilidad de fachadas personalizadas y pines en el diorama 3D.',
-  },
-  {
-    id: 'com_cobros_nfc',
-    nombre: 'Cobros QR / NFC y Liquidación Directa',
-    audiencia: 'comercios',
-    activo: true,
-    descripcion: 'Recepción de pagos digitales y dispersión automática al comercio.',
-  },
-  {
-    id: 'com_inventario',
-    nombre: 'Gestión de Catálogo e Inventario',
-    audiencia: 'comercios',
-    activo: true,
-    descripcion: 'Publicación de productos, tours y stock desde el panel de aliados.',
-  },
-  {
-    id: 'com_servicios_ciudadela',
-    nombre: 'Provisión de Servicios Públicos y Fibra',
-    audiencia: 'comercios',
-    activo: true,
-    descripcion: 'Solicitudes y autogestión de energía, agua, internet, TV y aseo.',
-  },
-  {
-    id: 'tur_pase_qr',
-    nombre: 'Pase QR / NFC de Visitante',
-    audiencia: 'turistas',
-    activo: true,
-    descripcion: 'Credencial digital de turista para redimir beneficios en locales aliados.',
-  },
-  {
-    id: 'tur_rutas_verificadas',
-    nombre: 'Rutas Verificadas Comuna 13',
-    audiencia: 'turistas',
-    activo: true,
-    descripcion: 'Recorridos curados de Escaleras Eléctricas, Arte Neón y Gastronomía.',
-  },
-  {
-    id: 'tur_nodos_favoritos',
-    nombre: 'Nodos Guardados y Favoritos',
-    audiencia: 'turistas',
-    activo: true,
-    descripcion: 'Lista personalizada de paradas del directorio de 33 nodos.',
-  },
-  {
-    id: 'tur_guias_directorio',
-    nombre: 'Acceso a Guías y Directorio 33 Nodos',
-    audiencia: 'turistas',
-    activo: true,
-    descripcion: 'Ubicación en mapa 3D, horarios y enlace directo a Google Maps.',
-  },
-];
-
 export function generarEstadoGobernanzaInicial(): EstadoGobernanzaCiudadela {
   const parcelas = cargarParcelas();
   const perfiles: PerfilAfiliadoCiudadela[] = parcelas.map((p, idx) => {
@@ -318,13 +283,7 @@ export function cargarGobernanza(): EstadoGobernanzaCiudadela {
     if (!parsed?.infraestructura || !parsed?.perfiles) {
       return generarEstadoGobernanzaInicial();
     }
-    return {
-      ...parsed,
-      funcionalidades:
-        Array.isArray(parsed.funcionalidades) && parsed.funcionalidades.length > 0
-          ? parsed.funcionalidades
-          : FUNCIONALIDADES_INICIALES,
-    };
+    return parsed;
   } catch {
     return generarEstadoGobernanzaInicial();
   }
@@ -390,7 +349,7 @@ export function useGobernanzaCiudadela() {
                 energia: 'activo',
                 agua_acueducto: 'activo',
                 internet: 'activo',
-                cable_tv: 'Sin TV' as unknown as EstadoServicioLote,
+                cable_tv: 'suspendido',
                 basuras: 'activo',
               },
               velocidadInternetMbps: 100,
