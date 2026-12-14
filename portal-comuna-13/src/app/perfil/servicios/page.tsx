@@ -93,7 +93,7 @@ export default function PerfilServiciosAfiliadoPage() {
   const nombreNegocio =
     pExtra.nombreNegocio ||
     pExtra.titular ||
-    parcela?.nombre ||
+    parcela?.diseno?.textoNeon || parcela?.id ||
     user?.displayName ||
     "Comercio Aliado Comuna 13";
   const rutNegocio = pExtra.rut || pExtra.nit || "901.413.013-8";
