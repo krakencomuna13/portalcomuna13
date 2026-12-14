@@ -22,9 +22,17 @@ const RUTAS_VERIFICADAS = [
 
 export default function TuristaPanelPage() {
   const router = useRouter();
-  const { estado } = useGobernanzaCiudadela();
+  useEffect(() => {
+    const auth = getAuth();
+    const unsubscribe = onAuthStateChanged(auth, (user: any) => {
+        if (!user) router.push('/acceso');
+    });
+    return () => unsubscribe();
+  }, [router]);
+
   const [usuario, setUsuario] = useState<User | null>(null);
   const [verificandoSesion, setVerificandoSesion] = useState(true);
+  const [estado, setEstado] = useState<any>(null);
   const [favoritosIds, setFavoritosIds] = useState<number[]>([1, 8, 19]);
   const [codigoPase, setCodigoPase] = useState<string>('PC13-TUR-9013');
 
@@ -103,11 +111,11 @@ export default function TuristaPanelPage() {
   }
 
   const funcionalidades = estado.funcionalidades ?? FUNCIONALIDADES_INICIALES;
-  const paseActivo = funcionalidades.find((f) => f.id === 'tur_pase_qr')?.activo ?? true;
+  const paseActivo = funcionalidades.find((f: { id: string; activo: boolean }) => f.id === 'tur_pase_qr')?.activo ?? true;
   const rutasActivas =
-    funcionalidades.find((f) => f.id === 'tur_rutas_verificadas')?.activo ?? true;
+    funcionalidades.find((f: { id: string; activo: boolean }) => f.id === 'tur_rutas_verificadas')?.activo ?? true;
   const favoritosActivos =
-    funcionalidades.find((f) => f.id === 'tur_nodos_favoritos')?.activo ?? true;
+    funcionalidades.find((f: { id: string; activo: boolean }) => f.id === 'tur_nodos_favoritos')?.activo ?? true;
 
   const nodosFavoritos: NodoComuna13[] = DIRECTORIO_33.filter((n) =>
     favoritosIds.includes(n.id)
