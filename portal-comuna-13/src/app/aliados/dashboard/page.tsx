@@ -22,6 +22,13 @@ export default function AliadosDashboardPage() {
   const [usuario, setUsuario] = useState<User | null>(null);
   const [verificandoSesion, setVerificandoSesion] = useState(true);
   const router = useRouter();
+  useEffect(() => {
+    const auth = getAuth();
+    const unsubscribe = onAuthStateChanged(auth, (user) => {
+        if (!user) router.push('/acceso');
+    });
+    return () => unsubscribe();
+  }, [router]);
 
   useEffect(() => {
     const auth = getAuth();

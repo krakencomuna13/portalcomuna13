@@ -174,10 +174,10 @@ function AccesoContent() {
         {tab === 'superadmin' && (
           <div className="mb-5 rounded-xl border border-emerald-500/30 bg-emerald-950/30 p-3 text-xs text-emerald-200">
             <p className="font-semibold text-emerald-300">
-              Acceso exclusivo para {SUPERADMIN_EMAIL}
+              Administración y Guardián de la Ciudadela
             </p>
             <p className="mt-1 text-emerald-200/80">
-              Panel de Gobernanza Ciudadela, Estudio 3D de Parcelas y control maestro de servicios para comercios y turistas.
+              Gestión territorial, operación en vivo y acompañamiento integral para la comunidad y visitantes de la Comuna 13.
             </p>
           </div>
         )}
@@ -213,7 +213,7 @@ function AccesoContent() {
               ? 'Ingresar como Turista con Google'
               : tab === 'comercio'
                 ? 'Ingresar como Comercio Aliado con Google'
-                : 'Ingresar como Superadmin con Google'}
+                : 'Ingresar como Guardián de la Ciudadela'}
         </button>
       </div>
     </div>

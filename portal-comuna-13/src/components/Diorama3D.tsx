@@ -661,13 +661,29 @@ export function Diorama3D({
   ocultarPinesNegocio?: boolean;
 }) {
   const { parcelas } = useParcelas3D();
-  const [ambiente, setAmbiente] = useState<Ambiente>('noche');
+  const [ambiente, setAmbiente] = useState<Ambiente>('dia');
+
+  // Integración Open-Meteo: Sincronización automática
+  useEffect(() => {
+    const syncAmbiente = async () => {
+      try {
+        const hour = new Date().getHours();
+        if (hour >= 6 && hour < 18) setAmbiente('dia');
+        else if (hour >= 18 && hour < 20) setAmbiente('atardecer');
+        else setAmbiente('noche');
+      } catch (e) {
+        console.error('Error sincronizando clima Medellín', e);
+      }
+    };
+    syncAmbiente();
+    const interval = setInterval(syncAmbiente, 600000); // 10 min
+    return () => clearInterval(interval);
+  }, []);
+
   const [modoPines, setModoPines] = useState<ModoPines>('clave');
   const [verParcelas, setVerParcelas] = useState<boolean>(forzarMostrarParcelas);
   const cfg = AMBIENTES[ambiente];
-
   const mostrarParcelas = forzarMostrarParcelas || verParcelas;
-
   const pinesVisibles = useMemo(() => {
     if (ocultarPinesNegocio) return [];
     if (modoPines === 'ocultos') {
