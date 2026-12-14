@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import './globals.css';
+import GlobalSessionBar from '@/components/GlobalSessionBar';
 
 export const metadata: Metadata = {
   title: 'Portal Comuna 13',
@@ -13,7 +14,8 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
-      <body>{children}</body>
+      <body><GlobalSessionBar />
+          {children}</body>
     </html>
   );
 }
