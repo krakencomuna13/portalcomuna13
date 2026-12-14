@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { doc, onSnapshot, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase/config';
 
 export type TipoTecho = 'plano' | 'dos_aguas' | 'terraza_mirador' | 'pergola';
 export type TipoTextura = 'lisa' | 'ladrillo' | 'graffiti_mural' | 'madera';
