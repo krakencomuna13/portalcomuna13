@@ -8,7 +8,7 @@ import { db } from '@/lib/firebase/config';
 import { NodoComuna13 } from '@/data/directorio33';
 import { getFichaEnriquecida } from '@/data/fichasComercios';
 
-type TabFicha = 'catalogo' | 'reservar' | 'horarios';
+type TabFicha = 'catalogo' | 'reservar' | 'horarios' | 'resenas';
 
 export default function FichaComercioDrawer({
   nodo,
@@ -167,12 +167,13 @@ export default function FichaComercioDrawer({
             </button>
           </div>
 
-          <div className="mt-4 grid grid-cols-3 gap-2">
+          <div className="mt-4 grid grid-cols-4 gap-1.5">
             {(
               [
-                { id: 'catalogo', label: 'Men\u00fa / Cat\u00e1logo' },
+                { id: 'catalogo', label: 'Men\u00fa' },
                 { id: 'reservar', label: 'Reservar' },
-                { id: 'horarios', label: 'Horarios y Mapa' },
+                { id: 'horarios', label: 'Horarios' },
+                { id: 'resenas', label: 'Rese\u00f1as \u2605' },
               ] as Array<{ id: TabFicha; label: string }>
             ).map((t) => (
               <button
@@ -183,7 +184,7 @@ export default function FichaComercioDrawer({
                   setFeedback('');
                 }}
                 className={
-                  'rounded-lg py-2 text-xs font-bold transition ' +
+                  'rounded-lg py-2 text-[11px] font-bold transition ' +
                   (tab === t.id
                     ? 'bg-amber-500 text-slate-950'
                     : 'border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800')
@@ -388,13 +389,19 @@ export default function FichaComercioDrawer({
               </a>
             </div>
           )}
+
+          {tab === 'resenas' && (
+            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-xs">
+              <ModuloResenasVisitantes nodoIdInicial={nodo.id} tituloSeccion={`Opiniones Verificadas · ${nodo.nombre}`} />
+            </div>
+          )}
         </div>
 
         <div className="border-t border-slate-800 bg-slate-950 p-4">
           <div className="flex gap-2">
             <a
               href={buildWhatsapp(
-                'Hola ' + nodo.nombre + ', te contacto desde Portal Comuna 13. Quisiera reservar o consultar tu cat\u00e1logo de ' + nodo.categoria + '.'
+                'Hola ' + nodo.nombre + ', te contacto desde Portal Comuna 13. Quisiera reservar o consultar tu catálogo de ' + nodo.categoria + '.'
               )}
               target="_blank"
               rel="noopener noreferrer"
@@ -412,11 +419,7 @@ export default function FichaComercioDrawer({
             )}
           </div>
         </div>
-      
-        <div className="mt-5 px-4 pb-6">
-          <ModuloResenasVisitantes nodoIdInicial={nodo?.id || 1} tituloSeccion={`Calificaciones y Reseñas · ${nodo?.nombre || 'este comercio'}`} />
-        </div>
-</aside>
+      </aside>
     </div>
   );
 }
