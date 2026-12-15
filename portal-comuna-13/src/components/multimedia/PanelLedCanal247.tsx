@@ -79,6 +79,7 @@ export default function PanelLedCanal247({
   const [alto3D, setAlto3D] = useState<number>(0.24);
   const [tarifa3D, setTarifa3D] = useState<number>(180000);
   const [pagadoInicial3D, setPagadoInicial3D] = useState<boolean>(true);
+  const [unidadEditandoId, setUnidadEditandoId] = useState<string | null>(null);
 
   const letreroInicialId = useMemo(() => {
     if (nodoIdSugerido) {
@@ -360,6 +361,16 @@ export default function PanelLedCanal247({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
+                  onClick={() =>
+                    setUnidadEditandoId(unidadEditandoId === u.id ? null : u.id)
+                  }
+                  className="rounded border border-cyan-500/40 bg-cyan-950/70 px-2 py-0.5 text-[10px] font-bold text-cyan-200 hover:bg-cyan-900"
+                >
+                  {unidadEditandoId === u.id ? 'Cerrar Mover' : 'Mover / Editar'}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => {
                     const nextPagado = !u.planActivo;
                     actualizarUnidad3D(u.id, {
@@ -394,6 +405,135 @@ export default function PanelLedCanal247({
                   Eliminar
                 </button>
               </div>
+
+              {unidadEditandoId === u.id && (
+                <div className="mt-2 w-full rounded-lg border border-cyan-500/30 bg-slate-950 p-2.5">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <input
+                      type="text"
+                      value={u.textoMarquesina || ''}
+                      onChange={(e) =>
+                        actualizarUnidad3D(u.id, { textoMarquesina: e.target.value })
+                      }
+                      placeholder="Texto LED / Pantalla"
+                      className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                    />
+                    <input
+                      type="text"
+                      value={u.parcelaId}
+                      onChange={(e) =>
+                        actualizarUnidad3D(u.id, { parcelaId: e.target.value.toUpperCase() })
+                      }
+                      placeholder="Parcela (P-01..P-25)"
+                      className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-amber-300"
+                    />
+                    <select
+                      value={u.anclaje}
+                      onChange={(e) =>
+                        actualizarUnidad3D(u.id, { anclaje: e.target.value as Anclaje3D })
+                      }
+                      className="rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+                    >
+                      <option value="fachada_frontal">Fachada Frontal</option>
+                      <option value="azotea_techo">Azotea / Techo</option>
+                      <option value="lateral_izquierdo">Lateral Izquierdo</option>
+                      <option value="lateral_derecho">Lateral Derecho</option>
+                      <option value="voladizo_calle">Voladizo hacia Calle</option>
+                      <option value="totem_suelo">Tótem en Suelo</option>
+                    </select>
+                  </div>
+                  <div className="mt-2 grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+                    <label className="text-[9px] text-slate-400">
+                      X
+                      <input
+                        type="number"
+                        step="0.05"
+                        value={u.posicion3D.x}
+                        onChange={(e) =>
+                          actualizarUnidad3D(u.id, {
+                            posicion3D: { ...u.posicion3D, x: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-white"
+                      />
+                    </label>
+                    <label className="text-[9px] text-slate-400">
+                      Y
+                      <input
+                        type="number"
+                        step="0.05"
+                        value={u.posicion3D.y}
+                        onChange={(e) =>
+                          actualizarUnidad3D(u.id, {
+                            posicion3D: { ...u.posicion3D, y: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-white"
+                      />
+                    </label>
+                    <label className="text-[9px] text-slate-400">
+                      Z
+                      <input
+                        type="number"
+                        step="0.05"
+                        value={u.posicion3D.z}
+                        onChange={(e) =>
+                          actualizarUnidad3D(u.id, {
+                            posicion3D: { ...u.posicion3D, z: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-white"
+                      />
+                    </label>
+                    <label className="text-[9px] text-slate-400">
+                      Giro °
+                      <input
+                        type="number"
+                        step="15"
+                        value={u.rotacion.y}
+                        onChange={(e) =>
+                          actualizarUnidad3D(u.id, {
+                            rotacion: { ...u.rotacion, y: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-white"
+                      />
+                    </label>
+                    <label className="text-[9px] text-slate-400">
+                      Ancho
+                      <input
+                        type="number"
+                        step="0.05"
+                        min="0.2"
+                        max="2.5"
+                        value={u.escala.ancho}
+                        onChange={(e) =>
+                          actualizarUnidad3D(u.id, {
+                            escala: { ...u.escala, ancho: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-white"
+                      />
+                    </label>
+                    <label className="text-[9px] text-slate-400">
+                      Alto
+                      <input
+                        type="number"
+                        step="0.05"
+                        min="0.1"
+                        max="1.5"
+                        value={u.escala.alto}
+                        onChange={(e) =>
+                          actualizarUnidad3D(u.id, {
+                            escala: { ...u.escala, alto: Number(e.target.value) },
+                          })
+                        }
+                        className="w-full rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[11px] text-white"
+                      />
+                    </label>
+                  </div>
+                </div>
+              )}
             </div>
           ))}
         </div>

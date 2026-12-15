@@ -345,6 +345,215 @@ function Metrocable({ windowGlow }: { windowGlow: number }) {
   );
 }
 
+
+function PantallaLedTokioMesh({
+  unidad,
+  alturaTotal,
+  anchoEdificio,
+  profundidadEdificio,
+  neonInt,
+  onSelectUnidad,
+}: {
+  unidad: UnidadMultimediaCiudadela;
+  alturaTotal: number;
+  anchoEdificio: number;
+  profundidadEdificio: number;
+  neonInt: number;
+  onSelectUnidad: (u: UnidadMultimediaCiudadela) => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+
+  const texturaHD = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const esPantalla = unidad.tipo === 'pantalla_247';
+    // Fondo oscuro con gradiente estilo Tokio
+    const grad = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    if (esPantalla) {
+      grad.addColorStop(0, '#041226');
+      grad.addColorStop(0.5, '#0b2545');
+      grad.addColorStop(1, '#041226');
+    } else {
+      grad.addColorStop(0, '#12071d');
+      grad.addColorStop(0.5, '#240b36');
+      grad.addColorStop(1, '#12071d');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Rejilla de píxeles LED sutil
+    ctx.fillStyle = 'rgba(255,255,255,0.04)';
+    for (let x = 0; x < canvas.width; x += 12) {
+      ctx.fillRect(x, 0, 2, canvas.height);
+    }
+    for (let y = 0; y < canvas.height; y += 12) {
+      ctx.fillRect(0, y, canvas.width, 2);
+    }
+
+    // Marco neón exterior doble
+    const colorPrincipal = esPantalla ? '#22d3ee' : '#fbbf24';
+    const colorSecundario = esPantalla ? '#f43f5e' : '#38bdf8';
+    ctx.strokeStyle = colorPrincipal;
+    ctx.lineWidth = 14;
+    ctx.strokeRect(8, 8, canvas.width - 16, canvas.height - 16);
+
+    ctx.strokeStyle = colorSecundario;
+    ctx.lineWidth = 4;
+    ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
+
+    // Badge superior (24/7 EN VIVO o LED NEON + Parcela)
+    ctx.fillStyle = esPantalla ? '#06b6d4' : '#f59e0b';
+    ctx.fillRect(42, 38, 290, 46);
+    ctx.fillStyle = '#020617';
+    ctx.font = '900 26px monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(
+      esPantalla ? `��� 24/7 LIVE · ${unidad.parcelaId}` : `⚡ LED NEÓN · ${unidad.parcelaId}`,
+      56,
+      62
+    );
+
+    // Nombre del comercio en la parte superior derecha
+    ctx.fillStyle = '#e2e8f0';
+    ctx.font = 'bold 26px sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText((unidad.comercioNombre || '').slice(0, 32), canvas.width - 44, 62);
+
+    // Texto principal ultra nítido con resplandor neón
+    const texto = (unidad.textoMarquesina || unidad.comercioNombre || 'COMUNA 13').toUpperCase();
+    ctx.save();
+    ctx.shadowColor = colorPrincipal;
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = '#ffffff';
+    const fontSize = texto.length > 34 ? 46 : texto.length > 22 ? 56 : 68;
+    ctx.font = `900 ${fontSize}px sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(texto.slice(0, 42), canvas.width / 2, 178);
+    ctx.restore();
+
+    // Pie de interacción
+    ctx.fillStyle = colorPrincipal;
+    ctx.font = 'bold 22px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText('▶ CLIC PARA VER EN PANTALLA COMPLETA HD', canvas.width / 2, 268);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  }, [unidad.tipo, unidad.parcelaId, unidad.comercioNombre, unidad.textoMarquesina]);
+
+  useEffect(() => {
+    return () => {
+      texturaHD?.dispose();
+    };
+  }, [texturaHD]);
+
+  useFrame(({ clock }) => {
+    if (!texturaHD) return;
+    const t = clock.getElapsedTime();
+    // Desplazamiento horizontal suave continuo tipo valla de Tokio
+    texturaHD.offset.x = (t * 0.08) % 1;
+  });
+
+  if (texturaHD) {
+    texturaHD.wrapS = THREE.RepeatWrapping;
+    texturaHD.wrapT = THREE.ClampToEdgeWrapping;
+  }
+
+  // Coordenadas exactas pegadas al edificio según el anclaje elegido
+  const halfW = anchoEdificio / 2;
+  const halfH = alturaTotal / 2;
+  const halfD = profundidadEdificio / 2;
+
+  const offsetAnclaje: [number, number, number] =
+    unidad.anclaje === 'azotea_techo'
+      ? [0, halfH + unidad.escala.alto / 2 + 0.03, halfD * 0.65]
+      : unidad.anclaje === 'lateral_izquierdo'
+      ? [-halfW - 0.03, 0.02, 0]
+      : unidad.anclaje === 'lateral_derecho'
+      ? [halfW + 0.03, 0.02, 0]
+      : unidad.anclaje === 'voladizo_calle'
+      ? [halfW + unidad.escala.ancho * 0.36, 0.06, halfD + 0.02]
+      : unidad.anclaje === 'totem_suelo'
+      ? [halfW + 0.28, -halfH + unidad.escala.alto / 2 + 0.02, halfD + 0.16]
+      : [0, 0.04, halfD + 0.03];
+
+  const rotAnclajeY =
+    unidad.anclaje === 'lateral_izquierdo'
+      ? -Math.PI / 2
+      : unidad.anclaje === 'lateral_derecho'
+      ? Math.PI / 2
+      : 0;
+
+  const posFinal: [number, number, number] = [
+    offsetAnclaje[0] + (unidad.posicion3D?.x || 0),
+    offsetAnclaje[1] + (unidad.posicion3D?.y || 0),
+    offsetAnclaje[2] + (unidad.posicion3D?.z || 0),
+  ];
+
+  const rotFinal: [number, number, number] = [
+    ((unidad.rotacion?.x || 0) * Math.PI) / 180,
+    rotAnclajeY + ((unidad.rotacion?.y || 0) * Math.PI) / 180,
+    ((unidad.rotacion?.z || 0) * Math.PI) / 180,
+  ];
+
+  const colorMarco = unidad.tipo === 'pantalla_247' ? '#22d3ee' : '#f59e0b';
+
+  return (
+    <group
+      position={posFinal}
+      rotation={rotFinal}
+      scale={hovered ? 1.06 : 1}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelectUnidad(unidad);
+      }}
+      onPointerOver={(e) => {
+        e.stopPropagation();
+        setHovered(true);
+        if (typeof document !== 'undefined') document.body.style.cursor = 'pointer';
+      }}
+      onPointerOut={() => {
+        setHovered(false);
+        if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
+      }}
+    >
+      {/* Carcasa metálica negra de la pantalla/letrero */}
+      <mesh castShadow>
+        <boxGeometry args={[unidad.escala.ancho + 0.04, unidad.escala.alto + 0.04, 0.035]} />
+        <meshStandardMaterial
+          color="#050811"
+          emissive={colorMarco}
+          emissiveIntensity={hovered ? 1.1 * neonInt : 0.45 * neonInt}
+          metalness={0.75}
+          roughness={0.25}
+        />
+      </mesh>
+
+      {/* Cara frontal LED HD ultra nítida */}
+      <mesh position={[0, 0, 0.02]}>
+        <planeGeometry args={[unidad.escala.ancho, unidad.escala.alto]} />
+        <meshStandardMaterial
+          map={texturaHD || undefined}
+          emissive="#ffffff"
+          emissiveMap={texturaHD || undefined}
+          emissiveIntensity={hovered ? 1.45 : Math.max(0.95, neonInt * 0.72)}
+          roughness={0.2}
+          toneMapped={false}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 function ParcelaMesh({
   parcela,
   seleccionada,
@@ -352,6 +561,7 @@ function ParcelaMesh({
   neonInt,
   windowGlow,
   unidadesMultimedia = [],
+  onSelectUnidad,
   onSelectParcela,
 }: {
   parcela: ParcelaPropiedad;
@@ -360,6 +570,7 @@ function ParcelaMesh({
   neonInt: number;
   windowGlow: number;
   unidadesMultimedia?: UnidadMultimediaCiudadela[];
+  onSelectUnidad: (u: UnidadMultimediaCiudadela) => void;
   onSelectParcela?: (p: ParcelaPropiedad) => void;
 }) {
   const { diseno, x, z } = parcela;
@@ -549,79 +760,20 @@ function ParcelaMesh({
         />
       )}
 
-      {/* Unidades Multimedia 3D (Letreros LED y Pantallas 24/7) — Solo activas si encendido && planActivo */}
+      {/* Letreros LED y Pantallas 24/7 estilo Tokio pegados a la propiedad (clic para ampliar HD) */}
       {unidadesMultimedia
         .filter((u) => u.encendido && u.planActivo)
-        .map((u) => {
-          const offsetAnclaje: [number, number, number] =
-            u.anclaje === 'azotea_techo'
-              ? [0, alturaTotal / 2 + 0.25, 0]
-              : u.anclaje === 'lateral_izquierdo'
-              ? [-diseno.ancho / 2 - 0.05, 0.05, 0]
-              : u.anclaje === 'lateral_derecho'
-              ? [diseno.ancho / 2 + 0.05, 0.05, 0]
-              : u.anclaje === 'voladizo_calle'
-              ? [diseno.ancho / 2 + 0.28, 0.12, diseno.profundidad / 2 + 0.12]
-              : u.anclaje === 'totem_suelo'
-              ? [diseno.ancho / 2 + 0.35, -alturaTotal / 2 + 0.35, diseno.profundidad / 2 + 0.25]
-              : [0, 0.06, diseno.profundidad / 2 + 0.05];
-
-          const rotAnclajeY =
-            u.anclaje === 'lateral_izquierdo'
-              ? -Math.PI / 2
-              : u.anclaje === 'lateral_derecho'
-              ? Math.PI / 2
-              : 0;
-
-          const posFinal: [number, number, number] = [
-            offsetAnclaje[0] + (u.posicion3D?.x || 0),
-            offsetAnclaje[1] + (u.posicion3D?.y || 0),
-            offsetAnclaje[2] + (u.posicion3D?.z || 0),
-          ];
-          const rotFinal: [number, number, number] = [
-            ((u.rotacion?.x || 0) * Math.PI) / 180,
-            rotAnclajeY + ((u.rotacion?.y || 0) * Math.PI) / 180,
-            ((u.rotacion?.z || 0) * Math.PI) / 180,
-          ];
-          const colorLed = u.tipo === 'pantalla_247' ? '#22d3ee' : '#f59e0b';
-
-          return (
-            <group key={u.id} position={posFinal} rotation={rotFinal}>
-              <mesh castShadow>
-                <boxGeometry args={[u.escala.ancho, u.escala.alto, 0.04]} />
-                <meshStandardMaterial
-                  color="#090d16"
-                  emissive={colorLed}
-                  emissiveIntensity={0.85 * neonInt}
-                  roughness={0.25}
-                />
-              </mesh>
-              <Html
-                transform
-                distanceFactor={2.6}
-                position={[0, 0, 0.026]}
-                zIndexRange={[4, 0]}
-              >
-                <div
-                  className={`pointer-events-none flex items-center justify-center overflow-hidden rounded border px-1.5 py-0.5 text-center font-mono text-[8px] font-bold tracking-wider shadow-lg ${
-                    u.tipo === 'pantalla_247'
-                      ? 'border-cyan-400 bg-slate-950/95 text-cyan-200'
-                      : 'border-amber-400 bg-black/95 text-amber-300'
-                  }`}
-                  style={{
-                    width: `${Math.max(72, Math.round(u.escala.ancho * 120))}px`,
-                    height: `${Math.max(22, Math.round(u.escala.alto * 90))}px`,
-                  }}
-                >
-                  <span className="truncate">
-                    {u.tipo === 'pantalla_247' ? '��� 24/7 · ' : '⚡ LED · '}
-                    {u.textoMarquesina || u.comercioNombre}
-                  </span>
-                </div>
-              </Html>
-            </group>
-          );
-        })}
+        .map((u) => (
+          <PantallaLedTokioMesh
+            key={u.id}
+            unidad={u}
+            alturaTotal={alturaTotal}
+            anchoEdificio={diseno.ancho}
+            profundidadEdificio={diseno.profundidad}
+            neonInt={neonInt}
+            onSelectUnidad={onSelectUnidad}
+          />
+        ))}
 
       {/* Placa numerada de parcela P-01..P-25 */}
       {(mostrarEtiqueta || seleccionada) && (
@@ -647,6 +799,7 @@ function ParcelaMesh({
 function LaderaYCasas({
   parcelas,
   unidades3D = [],
+  onSelectUnidad,
   parcelaSeleccionadaId,
   mostrarParcelas,
   neonInt,
@@ -655,6 +808,7 @@ function LaderaYCasas({
 }: {
   parcelas: ParcelaPropiedad[];
   unidades3D?: UnidadMultimediaCiudadela[];
+  onSelectUnidad: (u: UnidadMultimediaCiudadela) => void;
   parcelaSeleccionadaId?: string | null;
   mostrarParcelas: boolean;
   neonInt: number;
@@ -713,6 +867,7 @@ function LaderaYCasas({
           key={parcela.id}
           parcela={parcela}
           unidadesMultimedia={unidades3D.filter((u) => u.parcelaId === parcela.id)}
+          onSelectUnidad={onSelectUnidad}
           seleccionada={parcelaSeleccionadaId === parcela.id}
           mostrarEtiqueta={mostrarParcelas}
           neonInt={neonInt}
@@ -744,7 +899,12 @@ export function Diorama3D({
   ocultarPinesNegocio?: boolean;
 }) {
   const { parcelas } = useParcelas3D();
-  const { estado: estadoMultimedia } = useMultimediaLedCiudadela();
+  const { estado: estadoMultimedia, actualizarUnidad3D } = useMultimediaLedCiudadela();
+  const [unidadAmpliadaId, setUnidadAmpliadaId] = useState<string | null>(null);
+  const unidadAmpliada = useMemo(
+    () => (estadoMultimedia.unidades3D || []).find((u) => u.id === unidadAmpliadaId) || null,
+    [estadoMultimedia.unidades3D, unidadAmpliadaId]
+  );
   const [ambiente, setAmbiente] = useState<Ambiente>('dia');
 
   // Integración Open-Meteo: Sincronización automática
@@ -877,6 +1037,145 @@ export function Diorama3D({
         </div>
       )}
 
+      {/* VISOR MODAL HD GIGANTE AL HACER CLIC SOBRE UN LETRERO O PANTALLA EN EL 3D */}
+      {unidadAmpliada && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-md"
+          onClick={() => setUnidadAmpliadaId(null)}
+        >
+          <div
+            className="w-full max-w-2xl overflow-hidden rounded-2xl border-2 border-cyan-400/70 bg-slate-950 shadow-[0_0_60px_rgba(34,211,238,0.35)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/90 px-5 py-3">
+              <div className="flex items-center gap-2">
+                <span className="rounded bg-cyan-500 px-2 py-0.5 text-xs font-black text-slate-950">
+                  {unidadAmpliada.tipo === 'pantalla_247' ? '��� PANTALLA 24/7 HD' : '⚡ LETRERO LED NEÓN'}
+                </span>
+                <span className="text-xs font-bold text-amber-300">{unidadAmpliada.parcelaId}</span>
+                <span className="text-sm font-extrabold text-white">{unidadAmpliada.comercioNombre}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setUnidadAmpliadaId(null)}
+                className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1 text-xs font-bold text-slate-200 hover:bg-slate-700"
+              >
+                ✕ Cerrar
+              </button>
+            </div>
+
+            {/* Pantalla gigante súper nítida */}
+            <div className="relative overflow-hidden bg-gradient-to-br from-slate-950 via-indigo-950 to-slate-950 px-6 py-10 text-center">
+              <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-emerald-400/40 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-300">
+                <span className="h-2 w-2 animate-ping rounded-full bg-emerald-400" />
+                EMISIÓN ACTIVA · ANCLAJE {unidadAmpliada.anclaje.toUpperCase()}
+              </div>
+
+              <h3 className="text-2xl font-black tracking-wide text-white drop-shadow-[0_0_18px_rgba(34,211,238,0.85)] sm:text-4xl">
+                {unidadAmpliada.textoMarquesina || unidadAmpliada.comercioNombre}
+              </h3>
+
+              <p className="mt-3 text-xs text-cyan-200/90 sm:text-sm">
+                {unidadAmpliada.comercioNombre} · Propiedad {unidadAmpliada.parcelaId} · Plan{' '}
+                {unidadAmpliada.estadoPago.toUpperCase()}
+              </p>
+
+              {/* Controles rápidos de posición en vivo desde el visor */}
+              <div className="mt-6 grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-left sm:grid-cols-6">
+                <label className="text-[10px] text-slate-400">
+                  Eje X
+                  <input
+                    type="number"
+                    step="0.05"
+                    value={unidadAmpliada.posicion3D.x}
+                    onChange={(e) =>
+                      actualizarUnidad3D(unidadAmpliada.id, {
+                        posicion3D: { ...unidadAmpliada.posicion3D, x: Number(e.target.value) },
+                      })
+                    }
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                  />
+                </label>
+                <label className="text-[10px] text-slate-400">
+                  Altura Y
+                  <input
+                    type="number"
+                    step="0.05"
+                    value={unidadAmpliada.posicion3D.y}
+                    onChange={(e) =>
+                      actualizarUnidad3D(unidadAmpliada.id, {
+                        posicion3D: { ...unidadAmpliada.posicion3D, y: Number(e.target.value) },
+                      })
+                    }
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                  />
+                </label>
+                <label className="text-[10px] text-slate-400">
+                  Prof. Z
+                  <input
+                    type="number"
+                    step="0.05"
+                    value={unidadAmpliada.posicion3D.z}
+                    onChange={(e) =>
+                      actualizarUnidad3D(unidadAmpliada.id, {
+                        posicion3D: { ...unidadAmpliada.posicion3D, z: Number(e.target.value) },
+                      })
+                    }
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                  />
+                </label>
+                <label className="text-[10px] text-slate-400">
+                  Giro Y (°)
+                  <input
+                    type="number"
+                    step="15"
+                    value={unidadAmpliada.rotacion.y}
+                    onChange={(e) =>
+                      actualizarUnidad3D(unidadAmpliada.id, {
+                        rotacion: { ...unidadAmpliada.rotacion, y: Number(e.target.value) },
+                      })
+                    }
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                  />
+                </label>
+                <label className="text-[10px] text-slate-400">
+                  Ancho
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0.2"
+                    max="2.5"
+                    value={unidadAmpliada.escala.ancho}
+                    onChange={(e) =>
+                      actualizarUnidad3D(unidadAmpliada.id, {
+                        escala: { ...unidadAmpliada.escala, ancho: Number(e.target.value) },
+                      })
+                    }
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                  />
+                </label>
+                <label className="text-[10px] text-slate-400">
+                  Alto
+                  <input
+                    type="number"
+                    step="0.05"
+                    min="0.1"
+                    max="1.5"
+                    value={unidadAmpliada.escala.alto}
+                    onChange={(e) =>
+                      actualizarUnidad3D(unidadAmpliada.id, {
+                        escala: { ...unidadAmpliada.escala, alto: Number(e.target.value) },
+                      })
+                    }
+                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -909,6 +1208,7 @@ export function Diorama3D({
         <LaderaYCasas
           parcelas={parcelas}
           unidades3D={estadoMultimedia.unidades3D || []}
+          onSelectUnidad={(u) => setUnidadAmpliadaId(u.id)}
           parcelaSeleccionadaId={parcelaSeleccionadaId}
           mostrarParcelas={mostrarParcelas}
           neonInt={cfg.neonInt}
