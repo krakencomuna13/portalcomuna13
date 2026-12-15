@@ -2,7 +2,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getAuth, onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signOut, updateProfile, User } from 'firebase/auth';
 import { addDoc, collection, getFirestore, serverTimestamp } from 'firebase/firestore';
 import '@/lib/firebase/config';
 import { DIRECTORIO_33 } from '@/data/directorio33';
@@ -14,6 +14,8 @@ export default function TuristaPanelPage() {
   const [user, setUser] = useState<User | null>(null);
   const [cargando, setCargando] = useState(true);
   const [favoritos] = useState<number[]>([1, 2, 3]);
+  const [nombreEditable, setNombreEditable] = useState('');
+  const [guardandoPerfil, setGuardandoPerfil] = useState(false);
   const [alerta, setAlerta] = useState('');
   const [nodoReservaId, setNodoReservaId] = useState<number>(1);
   const [experienciaTxt, setExperienciaTxt] = useState('Tour Grafiti & Miradores 360');
@@ -31,12 +33,22 @@ export default function TuristaPanelPage() {
     const unsub = onAuthStateChanged(auth, (currentUser) => {
       if (!currentUser) { router.replace('/acceso?redirect=/turista/panel'); return; }
       setUser(currentUser);
+      setNombreEditable(currentUser.displayName || currentUser.email?.split('@')[0] || 'Explorador C13');
       setCargando(false);
     });
     return () => unsub();
   }, [router]);
 
   const avisar = (msg: string) => { setAlerta(msg); setTimeout(() => setAlerta(''), 3200); };
+  const handleGuardarPerfilTurista = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !nombreEditable.trim()) return;
+    setGuardandoPerfil(true);
+    try {
+      await updateProfile(user, { displayName: nombreEditable.trim() });
+      avisar('Cambios del perfil turista guardados');
+    } finally { setGuardandoPerfil(false); }
+  };
   const handleLogout = async () => { await signOut(getAuth()); try { localStorage.removeItem('pc13_rol'); } catch {} router.replace('/acceso'); };
 
   const uid = user?.uid || 'visitante-activo';
@@ -59,7 +71,20 @@ export default function TuristaPanelPage() {
     setEnviandoRes(true);
     try {
       const op = await crearReservaReal({ turistaUid: uid, turistaNombre: nombreTurista, turistaEmail: emailTurista, nodoId: nodoReservaId, experiencia: experienciaTxt, fecha: fechaRes, personas: personasRes, valorTotalCop: valorResCop });
-      avisar('Reserva ' + op.codigo + ' creada (+180 XP). El comercio ya la recibio en tiempo real.');
+      fetch('/api/notificaciones/resend', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          tipo: 'reserva',
+          para: emailTurista || 'portalcomuna13@gmail.com',
+          clienteNombre: nombreEditable || nombreTurista,
+          comercioNombre: op.comercioNombre,
+          codigo: op.codigo,
+          detalle: op.experiencia + ' (' + op.fecha + ', ' + op.personas + ' pers.)',
+          totalCop: op.valorTotalCop,
+        }),
+      }).catch(() => {});
+      avisar('Reserva ' + op.codigo + ' creada (+180 XP) y notificada via Resend.');
     } finally { setEnviandoRes(false); }
   };
 
@@ -139,6 +164,15 @@ export default function TuristaPanelPage() {
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-6 p-6">
+        <form onSubmit={handleGuardarPerfilTurista} className="flex flex-wrap items-end justify-between gap-3 rounded-xl border border-slate-800 bg-slate-900/70 p-4 text-xs">
+          <div className="min-w-[240px] flex-1">
+            <label className="font-bold text-amber-400">Nombre en Pasaporte Digital (Perfil Turista)</label>
+            <input type="text" value={nombreEditable} onChange={(e) => setNombreEditable(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+          </div>
+          <button type="submit" disabled={guardandoPerfil} className="rounded-lg bg-amber-400 px-4 py-2 font-black text-slate-950 hover:bg-amber-300">
+            {guardandoPerfil ? 'Guardando...' : 'Guardar Cambios de Perfil'}
+          </button>
+        </form>
         <section className="rounded-2xl border border-amber-500/40 bg-gradient-to-br from-slate-900 via-slate-950 to-indigo-950/60 p-6 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>

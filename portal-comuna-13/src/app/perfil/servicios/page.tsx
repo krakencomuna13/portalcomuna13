@@ -1,4 +1,5 @@
 "use client";
+import EstudioPlanoPropiedad from '@/components/planos/EstudioPlanoPropiedad';
 
 import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -229,6 +230,7 @@ export default function PerfilServiciosAfiliadoPage() {
             ))}
           </div>
         </section>
+        <EstudioPlanoPropiedad propiedadId="P-01" tituloPropiedad="Propiedad & Local Comuna 13" />
       </main>
     </div>
   );
