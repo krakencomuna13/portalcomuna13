@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     if (pasarela === 'wompi' && wompiPubKey && wompiIntegritySecret) {
       const cadenaFirma = referencia + montoCentavos + 'COP' + wompiIntegritySecret;
       const firmaIntegridad = crypto.createHash('sha256').update(cadenaFirma).digest('hex');
-      const redirectUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://portalcomuna13.vercel.app') + '/turista/panel?pago=ok&ref=' + encodeURIComponent(referencia);
+      const redirectUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://portalcomuna13.krakendigitalabs.com') + '/turista/panel?pago=ok&ref=' + encodeURIComponent(referencia);
       const checkoutUrl = 'https://checkout.wompi.co/p/?public-key=' + encodeURIComponent(wompiPubKey) +
         '&currency=COP&amount-in-cents=' + montoCentavos +
         '&reference=' + encodeURIComponent(referencia) +
@@ -52,7 +52,7 @@ export async function POST(req: NextRequest) {
     // 2. Integracion Stripe (Tarjetas Internacionales)
     const stripeKey = process.env.STRIPE_SECRET_KEY;
     if (pasarela === 'stripe' && stripeKey) {
-      const origin = process.env.NEXT_PUBLIC_APP_URL || 'https://portalcomuna13.vercel.app';
+      const origin = process.env.NEXT_PUBLIC_APP_URL || 'https://portalcomuna13.krakendigitalabs.com';
       const params = new URLSearchParams();
       params.append('mode', 'payment');
       params.append('success_url', origin + '/turista/panel?pago=ok&ref=' + encodeURIComponent(referencia));
