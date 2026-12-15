@@ -3,7 +3,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getAuth, onAuthStateChanged, signOut } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signOut, updateProfile } from 'firebase/auth';
+import EstudioPlanoPropiedad from '@/components/planos/EstudioPlanoPropiedad';
+import { useComercioYPlanoStore } from '@/data/comercioPlanoStore';
 import '@/lib/firebase/config';
 import { SUPERADMIN_EMAIL, SuperadminGuard } from '@/components/auth/SuperadminGuard';
 import {
@@ -41,13 +43,22 @@ export default function AdminCiudadelaPage() {
   } = useGobernanzaCiudadela();
 
   const [correoAutenticado, setCorreoAutenticado] = useState<string>(SUPERADMIN_EMAIL);
+  
+  const { comercios, guardarComercio, facturas } = useComercioYPlanoStore();
+  const [nombreSuperAdmin, setNombreSuperAdmin] = useState<string>('Superadmin Comuna 13');
+  const [avisoSuper, setAvisoSuper] = useState<string>('');
+  const [nodoEditId, setNodoEditId] = useState<number>(1);
+  const [editNombreCom, setEditNombreCom] = useState<string>('');
+  const [editTelCom, setEditTelCom] = useState<string>('');
+  const [editRutCom, setEditRutCom] = useState<string>('');
+  const [editDirCom, setEditDirCom] = useState<string>('');
+  const [propPlanoSel, setPropPlanoSel] = useState<string>('P-01');
 
   useEffect(() => {
     const auth = getAuth();
     const unsub = onAuthStateChanged(auth, (user) => {
-      if (user?.email) {
-        setCorreoAutenticado(user.email);
-      }
+      if (user?.email) setCorreoAutenticado(user.email);
+      if (user?.displayName) setNombreSuperAdmin(user.displayName);
     });
     return () => unsub();
   }, []);
@@ -63,7 +74,44 @@ export default function AdminCiudadelaPage() {
   };
 
   const [tab, setTab] = useState<TabCiudadela>('comando_gamificacion');
+
+  useEffect(() => {
+    const c = comercios[nodoEditId];
+    if (c) {
+      setEditNombreCom(c.nombre);
+      setEditTelCom(c.telefono);
+      setEditRutCom(c.rut);
+      setEditDirCom(c.direccion);
+    }
+  }, [comercios, nodoEditId]);
+
+  const totalComision10Pos = useMemo(() => facturas.reduce((acc, f) => acc + f.comisionSuperadmin10, 0), [facturas]);
+  const avisarSuper = (msg: string) => { setAvisoSuper(msg); setTimeout(() => setAvisoSuper(''), 3500); };
+  const formatCopSuper = (val: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(val);
+
+  const handleGuardarPerfilSuper = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const current = getAuth().currentUser;
+    if (!current || !nombreSuperAdmin.trim()) return;
+    await updateProfile(current, { displayName: nombreSuperAdmin.trim() });
+    avisarSuper('Perfil Superadmin guardado');
+  };
+
+  const handleGuardarComercioSuper = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await guardarComercio(nodoEditId, {
+      nombre: editNombreCom.trim(),
+      telefono: editTelCom.trim(),
+      rut: editRutCom.trim(),
+      direccion: editDirCom.trim(),
+      visible: true,
+      eliminado: false,
+    });
+    avisarSuper('Comercio #' + nodoEditId + ' actualizado');
+  };
+
   const { operaciones, perfilesXp, comerciosGam, ajustarPuntosComercio, cambiarEstadoReserva } = useEcosistemaRealComuna13();
+  const ingresoReservas10 = useMemo(() => operaciones.filter((o) => o.estado === 'completada').reduce((acc, o) => acc + Math.round(o.valorTotalCop * 0.1), 0), [operaciones]);
   const [parcelaId, setParcelaId] = useState<string>('P-01');
   const [busqueda, setBusqueda] = useState<string>('');
   const [alerta, setAlerta] = useState<string>('');
@@ -1062,6 +1110,61 @@ export default function AdminCiudadelaPage() {
         <div className="mt-8">
           <PanelLedCanal247 />
         </div>
+      
+        <section className="space-y-6 rounded-2xl border border-amber-500/40 bg-slate-900/75 p-6">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="rounded bg-amber-500 px-2 py-0.5 text-[11px] font-black text-slate-950">CONTABILIDAD GENERAL 10% &amp; GOBERNANZA DE COMERCIOS</span>
+              <h2 className="mt-1 text-lg font-extrabold text-white">Recaudo Neto Superadmin (Split 10%): {formatCopSuper(ingresoReservas10 + totalComision10Pos)}</h2>
+              <p className="text-xs text-slate-400">Reservas ({formatCopSuper(ingresoReservas10)}) + Facturas POS ({formatCopSuper(totalComision10Pos)}).</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {avisoSuper && <span className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">{avisoSuper}</span>}
+              <form onSubmit={handleGuardarPerfilSuper} className="flex items-center gap-2 text-xs">
+                <input type="text" value={nombreSuperAdmin} onChange={(e) => setNombreSuperAdmin(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+                <button type="submit" className="rounded-lg bg-amber-400 px-3.5 py-2 font-black text-slate-950">Guardar Perfil</button>
+              </form>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <form onSubmit={handleGuardarComercioSuper} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs lg:col-span-6">
+              <h3 className="text-sm font-bold text-cyan-400">Editar, Ocultar o Eliminar Comercio (33 Nodos)</h3>
+              <select value={nodoEditId} onChange={(e) => setNodoEditId(Number(e.target.value))} className="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-bold text-amber-300">
+                {DIRECTORIO_33.map((n) => (<option key={n.id} value={n.id}>#{n.id} - {comercios[n.id]?.nombre || n.nombre} {comercios[n.id]?.visible === false ? '[OCULTO]' : ''}</option>))}
+              </select>
+              <div className="grid grid-cols-2 gap-2">
+                <input type="text" value={editNombreCom} onChange={(e) => setEditNombreCom(e.target.value)} placeholder="Nombre Comercial" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-bold text-white" />
+                <input type="text" value={editRutCom} onChange={(e) => setEditRutCom(e.target.value)} placeholder="RUT / NIT" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" />
+                <input type="text" value={editTelCom} onChange={(e) => setEditTelCom(e.target.value)} placeholder="WhatsApp" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" />
+                <input type="text" value={editDirCom} onChange={(e) => setEditDirCom(e.target.value)} placeholder="Direccion" className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white" />
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <button type="submit" className="rounded-lg bg-cyan-500 px-4 py-2 font-black text-slate-950">Guardar Cambios Comercio</button>
+                <button type="button" onClick={() => { guardarComercio(nodoEditId, { visible: !(comercios[nodoEditId]?.visible ?? true) }); avisarSuper('Visibilidad actualizada'); }} className="rounded-lg border border-amber-400/50 px-3 py-2 font-bold text-amber-300">{comercios[nodoEditId]?.visible === false ? 'Mostrar' : 'Ocultar'}</button>
+                <button type="button" onClick={() => { guardarComercio(nodoEditId, { visible: false, eliminado: true }); avisarSuper('Comercio eliminado'); }} className="rounded-lg border border-rose-500/50 px-3 py-2 font-bold text-rose-300">Eliminar</button>
+              </div>
+            </form>
+            <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs lg:col-span-6">
+              <h3 className="text-sm font-bold text-emerald-400">Libro Contable POS &middot; Comision 10% Superadmin ({facturas.length})</h3>
+              <div className="mt-2 max-h-52 space-y-2 overflow-y-auto">
+                {facturas.length === 0 ? (<p className="text-slate-500">Sin facturas POS aun.</p>) : facturas.map((f) => (
+                  <div key={f.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900 p-2.5">
+                    <div><strong className="text-cyan-300">{f.numeroFactura}</strong> &middot; {f.comercioNombre}<span className="block text-[11px] text-slate-400">Cliente: {f.clienteNombre} &middot; Total: {formatCopSuper(f.subtotalCop)}</span></div>
+                    <span className="font-black text-emerald-400">+{formatCopSuper(f.comisionSuperadmin10)} (10%)</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+        <div className="flex items-center gap-3 text-xs">
+          <span className="font-bold text-amber-400">Inspeccionar Plano de Propiedad:</span>
+          <select value={propPlanoSel} onChange={(e) => setPropPlanoSel(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-bold text-white">
+            {Array.from({ length: 25 }, (_, i) => 'P-' + String(i + 1).padStart(2, '0')).map((pid) => (<option key={pid} value={pid}>{pid}</option>))}
+          </select>
+        </div>
+        <EstudioPlanoPropiedad propiedadId={propPlanoSel} tituloPropiedad={'Propiedad Oficial ' + propPlanoSel} />
+
       </main>
     </div>
     </SuperadminGuard>
