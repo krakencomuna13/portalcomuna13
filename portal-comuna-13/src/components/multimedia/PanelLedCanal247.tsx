@@ -11,13 +11,32 @@ import {
 function resolverEmbedUrl(urlOrSrc: string): string {
   const trimmed = urlOrSrc.trim();
   if (!trimmed) return '';
-  const ytMatch =
-    trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/) ||
-    trimmed.match(/youtube\.com\/embed\/([A-Za-z0-9_-]{6,})/);
-  if (ytMatch && ytMatch[1]) {
-    return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1`;
+  if (trimmed.startsWith('/')) return trimmed;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.toLowerCase();
+    const permitidos = [
+      'youtube.com',
+      'www.youtube.com',
+      'youtu.be',
+      'player.vimeo.com',
+      'vimeo.com',
+      'portalcomuna13.com',
+      'www.portalcomuna13.com',
+    ];
+    if (!permitidos.some((d) => host === d || host.endsWith('.' + d))) {
+      return '';
+    }
+    const ytMatch =
+      trimmed.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/)([A-Za-z0-9_-]{6,})/) ||
+      trimmed.match(/youtube\.com\/embed\/([A-Za-z0-9_-]{6,})/);
+    if (ytMatch && ytMatch[1]) {
+      return `https://www.youtube.com/embed/${ytMatch[1]}?autoplay=1&mute=1&loop=1`;
+    }
+    return parsed.toString();
+  } catch {
+    return '';
   }
-  return trimmed;
 }
 
 function esVideoDirecto(urlOrSrc: string): boolean {
@@ -37,6 +56,8 @@ export default function PanelLedCanal247({
     eliminarMensajeLed,
     actualizarCanal247,
     agregarProgramaCanal,
+    eliminarProgramaCanal,
+    eliminarLetrero,
     restaurarMultimediaLed,
   } = useMultimediaLedCiudadela();
 
@@ -130,13 +151,24 @@ export default function PanelLedCanal247({
               Mensajes programables, rotación automática, color neón y velocidad de marquesina.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={restaurarMultimediaLed}
+          <div className="flex items-center gap-2">
+            {letreroActual && (
+              <button
+                type="button"
+                onClick={() => eliminarLetrero(letreroActual.id)}
+                className="rounded-lg border border-rose-500/40 bg-rose-950/60 px-2.5 py-1 text-[11px] font-semibold text-rose-200 hover:bg-rose-900/70"
+              >
+                Eliminar Letrero
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={restaurarMultimediaLed}
             className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
           >
-            Restaurar LED/Canal
-          </button>
+              Restaurar LED/Canal
+            </button>
+          </div>
         </div>
 
         {letreroActual && (
@@ -403,26 +435,41 @@ export default function PanelLedCanal247({
               {estado.canal247.programacion.map((prog) => {
                 const activa = programaActivo?.id === prog.id;
                 return (
-                  <button
+                  <div
                     key={prog.id}
-                    type="button"
-                    onClick={() => actualizarCanal247({ programaActivoId: prog.id })}
-                    className={`flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs transition ${
+                    className={`flex w-full items-center justify-between gap-2 rounded-lg border px-3 py-2 text-left text-xs transition ${
                       activa
                         ? 'border-cyan-400/60 bg-cyan-950/40 text-white'
                         : 'border-slate-800 bg-slate-950/70 text-slate-300 hover:border-slate-700'
                     }`}
                   >
-                    <div className="min-w-0 pr-2">
+                    <button
+                      type="button"
+                      onClick={() => actualizarCanal247({ programaActivoId: prog.id })}
+                      className="min-w-0 flex-1 text-left"
+                    >
                       <p className="truncate font-semibold">{prog.titulo}</p>
                       <p className="text-[10px] text-slate-400">
                         {prog.tipo.toUpperCase()} · {prog.horario247}
                       </p>
+                    </button>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => actualizarCanal247({ programaActivoId: prog.id })}
+                        className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-cyan-300"
+                      >
+                        {activa ? 'AL AIRE' : 'Emitir'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => eliminarProgramaCanal(prog.id)}
+                        className="rounded bg-rose-950/70 px-2 py-0.5 text-[10px] font-semibold text-rose-300 hover:bg-rose-900"
+                      >
+                        Eliminar
+                      </button>
                     </div>
-                    <span className="shrink-0 rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
-                      {activa ? 'AL AIRE' : 'Emitir'}
-                    </span>
-                  </button>
+                  </div>
                 );
               })}
             </div>

@@ -271,6 +271,37 @@ export function useMultimediaLedCiudadela() {
     });
   };
 
+  const eliminarProgramaCanal = (programaId: string) => {
+    setEstado((prev) => {
+      const filtrados = prev.canal247.programacion.filter((p) => p.id !== programaId);
+      const siguienteActivo =
+        prev.canal247.programaActivoId === programaId
+          ? filtrados[0]?.id ?? ''
+          : prev.canal247.programaActivoId;
+      const next: EstadoMultimediaLedCiudadela = {
+        ...prev,
+        canal247: {
+          ...prev.canal247,
+          programacion: filtrados,
+          programaActivoId: siguienteActivo,
+        },
+      };
+      guardarMultimediaLed(next);
+      return next;
+    });
+  };
+
+  const eliminarLetrero = (letreroId: string) => {
+    setEstado((prev) => {
+      const next: EstadoMultimediaLedCiudadela = {
+        ...prev,
+        letreros: prev.letreros.filter((l) => l.id !== letreroId),
+      };
+      guardarMultimediaLed(next);
+      return next;
+    });
+  };
+
   const restaurarMultimediaLed = () => {
     const init = generarEstadoMultimediaLedInicial();
     guardarMultimediaLed(init);
@@ -285,6 +316,8 @@ export function useMultimediaLedCiudadela() {
     eliminarMensajeLed,
     actualizarCanal247,
     agregarProgramaCanal,
+    eliminarProgramaCanal,
+    eliminarLetrero,
     restaurarMultimediaLed,
   };
 }
