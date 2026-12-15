@@ -15,6 +15,7 @@ import {
 } from '@/data/gobernanzaCiudadela';
 import { useParcelas3D } from '@/data/parcelas3D';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 
 type TabCiudadela =
   | 'infraestructura'
@@ -931,6 +932,9 @@ export default function AdminCiudadelaPage() {
             })}
           </div>
         )}
+        <div className="mt-8">
+          <PanelLedCanal247 />
+        </div>
       </main>
     </div>
     </SuperadminGuard>
