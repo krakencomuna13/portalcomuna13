@@ -4,6 +4,7 @@ import React, { useMemo, useState } from 'react';
 import {
   Anclaje3D,
   CATALOGO_TECNOLOGIAS_3D,
+  PALETA_COLORES_3D,
   EstiloAnimacionCanal,
   PRESETS_TAMANO_3D,
   TamanoPantalla3D,
@@ -76,6 +77,7 @@ export default function PanelLedCanal247({
 
   const [nuevoTipo, setNuevoTipo] = useState<TipoUnidadMultimedia>('pantalla_247');
   const [nuevaTecnologia, setNuevaTecnologia] = useState<TecnologiaPantalla3D>('microled_8k');
+  const [nuevoColorHex, setNuevoColorHex] = useState<string>('#22d3ee');
   const [nuevoTamano, setNuevoTamano] = useState<TamanoPantalla3D>('L');
   const [nuevaParcela, setNuevaParcela] = useState<string>('P-01');
   const [nuevoComercio, setNuevoComercio] = useState<string>('');
@@ -208,8 +210,8 @@ export default function PanelLedCanal247({
                   onChange={(e) => setNuevoTipo(e.target.value as TipoUnidadMultimedia)}
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white"
                 >
-                  <option value="pantalla_247">��� Pantalla Multimedia 24/7 (Video / Live)</option>
-                  <option value="letrero_led">⚡ Letrero Neón LED (Marquesina HD)</option>
+                  <option value="pantalla_247">������ Pantalla Multimedia 24/7 (Video / Live)</option>
+                  <option value="letrero_led">⚡⚡ Letrero Neón LED (Marquesina HD)</option>
                 </select>
               </label>
 
@@ -246,14 +248,37 @@ export default function PanelLedCanal247({
 
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <label className="text-[11px] font-semibold text-slate-300">
-                Propiedad / Parcela (P-01..P-25)
-                <input
-                  type="text"
-                  value={nuevaParcela}
-                  onChange={(e) => setNuevaParcela(e.target.value.toUpperCase())}
-                  placeholder="Ej: P-01"
-                  className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white"
-                />
+                Propiedad / Parcela / Metrocable
+                <div className="mt-1 flex gap-1.5">
+                  <select
+                    value={nuevaParcela}
+                    onChange={(e) => {
+                      const val = e.target.value;
+                      setNuevaParcela(val);
+                      if (val === 'MC-01') {
+                        setNuevoAnclaje('cabina_metrocable');
+                        setNuevoComercio('Metrocable Comuna 13');
+                        setPosY(1.45);
+                      } else if (val === 'DRON-01') {
+                        setNuevoTipo('dron_publicitario');
+                        setNuevoAnclaje('vuelo_dron_aereo');
+                        setPosY(2.1);
+                      }
+                    }}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-white"
+                  >
+                    <option value="MC-01">��� MC-01 · Metrocable Comuna 13</option>
+                    <option value="DRON-01">��� DRON-01 · Flota Aérea Publicitaria</option>
+                    {Array.from({ length: 25 }, (_, i) => {
+                      const code = `P-${String(i + 1).padStart(2, '0')}`;
+                      return (
+                        <option key={code} value={code}>
+                          ��� {code} · Propiedad Ciudadela
+                        </option>
+                      );
+                    })}
+                  </select>
+                </div>
               </label>
 
               <label className="text-[11px] font-semibold text-slate-300">
@@ -306,6 +331,38 @@ export default function PanelLedCanal247({
                   className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-cyan-200"
                 />
               </label>
+            </div>
+
+            <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-2.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-bold text-slate-300">
+                  ��� Paleta de Color Neón &amp; Emisión LED
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {PALETA_COLORES_3D.map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      title={c.nombre}
+                      onClick={() => setNuevoColorHex(c.hex)}
+                      style={{
+                        backgroundColor: c.hex,
+                        boxShadow: nuevoColorHex === c.hex ? `0 0 12px ${c.hex}` : 'none',
+                      }}
+                      className={`h-6 w-6 rounded-full border-2 transition ${
+                        nuevoColorHex === c.hex ? 'scale-110 border-white' : 'border-slate-900 opacity-80 hover:opacity-100'
+                      }`}
+                    />
+                  ))}
+                  <input
+                    type="color"
+                    value={nuevoColorHex}
+                    onChange={(e) => setNuevoColorHex(e.target.value)}
+                    title="Color personalizado"
+                    className="h-6 w-7 cursor-pointer rounded border border-slate-700 bg-transparent"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="grid grid-cols-3 gap-2 sm:grid-cols-6">
@@ -405,6 +462,7 @@ export default function PanelLedCanal247({
                     parcelaId: nuevaParcela || 'P-01',
                     comercioNombre: nombre,
                     tipo: nuevoTipo,
+                    colorHex: nuevoColorHex,
                     tecnologia: nuevaTecnologia,
                     tamanoPreset: nuevoTamano,
                     textoMarquesina: nuevoTexto.trim() || nombre.toUpperCase(),
@@ -511,6 +569,27 @@ export default function PanelLedCanal247({
                 <option value="voladizo_calle">Voladizo hacia Calle</option>
                 <option value="totem_suelo">Tótem en Suelo</option>
               </select>
+
+              <div className="flex items-center gap-1.5">
+                {PALETA_COLORES_3D.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    title={c.nombre}
+                    onClick={() => actualizarUnidad3D(unidadActiva.id, { colorHex: c.hex })}
+                    style={{ backgroundColor: c.hex }}
+                    className={`h-5 w-5 rounded-full border ${
+                      (unidadActiva.colorHex || '#22d3ee') === c.hex ? 'scale-110 border-white' : 'border-slate-800'
+                    }`}
+                  />
+                ))}
+                <input
+                  type="color"
+                  value={unidadActiva.colorHex || '#22d3ee'}
+                  onChange={(e) => actualizarUnidad3D(unidadActiva.id, { colorHex: e.target.value })}
+                  className="h-5 w-6 cursor-pointer rounded border border-slate-700 bg-transparent"
+                />
+              </div>
 
               <div className="flex gap-1">
                 {(['S', 'M', 'L', 'XL', 'XXL'] as TamanoPantalla3D[]).map((sz) => (
@@ -647,7 +726,7 @@ export default function PanelLedCanal247({
                 }}
                 className="rounded-lg bg-emerald-400 px-3 py-1 text-xs font-black text-slate-950 hover:bg-emerald-300"
               >
-                ��� Publicar Ahora en Maqueta 3D
+                ������ Publicar Ahora en Maqueta 3D
               </button>
             </div>
 
@@ -667,7 +746,13 @@ export default function PanelLedCanal247({
                   {CATALOGO_TECNOLOGIAS_3D[unidadActiva.tecnologia || 'microled_8k'].label} ·{' '}
                   {unidadActiva.escala.ancho}m × {unidadActiva.escala.alto}m
                 </span>
-                <div className="mt-2 text-xl font-black text-white drop-shadow-[0_0_16px_rgba(34,211,238,0.85)] sm:text-3xl">
+                <div
+                  style={{
+                    color: unidadActiva.colorHex || '#ffffff',
+                    textShadow: `0 0 18px ${unidadActiva.colorHex || '#22d3ee'}`,
+                  }}
+                  className="mt-2 text-xl font-black sm:text-3xl"
+                >
                   {unidadActiva.textoMarquesina || unidadActiva.comercioNombre}
                 </div>
                 <span className="mt-2 text-[11px] text-amber-300">
@@ -718,7 +803,7 @@ export default function PanelLedCanal247({
                       }}
                       className="rounded-lg border border-slate-700 bg-slate-800 px-2 py-1 text-[10px] font-bold text-slate-200 hover:border-cyan-400"
                     >
-                      ���️ Ver
+                      ���️���️ Ver
                     </button>
 
                     <button
@@ -748,7 +833,7 @@ export default function PanelLedCanal247({
                           : 'border border-amber-400/50 bg-amber-500/20 text-amber-300'
                       }`}
                     >
-                      {publicada ? '��� Publicada 3D' : '⏸️ Borrador (Publicar)'}
+                      {publicada ? '������ Publicada 3D' : '⏸️⏸️ Borrador (Publicar)'}
                     </button>
 
                     <button

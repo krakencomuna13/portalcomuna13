@@ -1,5 +1,22 @@
 'use client';
 
+export interface ColorPaleta3D {
+  id: string;
+  nombre: string;
+  hex: string;
+  glow: string;
+}
+
+export const PALETA_COLORES_3D: ColorPaleta3D[] = [
+  { id: 'cyan', nombre: 'Cian Tokio', hex: '#22d3ee', glow: 'rgba(34,211,238,0.85)' },
+  { id: 'amber', nombre: 'Ámbar Neón', hex: '#fbbf24', glow: 'rgba(251,191,36,0.85)' },
+  { id: 'magenta', nombre: 'Magenta Shibuya', hex: '#e879f9', glow: 'rgba(232,121,249,0.85)' },
+  { id: 'emerald', nombre: 'Verde Esmeralda', hex: '#34d399', glow: 'rgba(52,211,153,0.85)' },
+  { id: 'rose', nombre: 'Rojo Carmesí', hex: '#fb7185', glow: 'rgba(251,113,133,0.85)' },
+  { id: 'violet', nombre: 'Violeta Eléctrico', hex: '#a78bfa', glow: 'rgba(167,139,250,0.85)' },
+  { id: 'white', nombre: 'Blanco Puro 8K', hex: '#f8fafc', glow: 'rgba(248,250,252,0.85)' },
+];
+
 export type TecnologiaPantalla3D =
   | 'microled_8k'
   | 'oled_curvo'
@@ -34,14 +51,16 @@ export const PRESETS_TAMANO_3D: Record<
 import { useEffect, useState } from 'react';
 import { DIRECTORIO_33 } from './directorio33';
 
-export type TipoUnidadMultimedia = 'letrero_led' | 'pantalla_247';
+export type TipoUnidadMultimedia = 'letrero_led' | 'pantalla_247' | 'dron_publicitario';
 export type Anclaje3D =
   | 'fachada_frontal'
   | 'azotea_techo'
   | 'lateral_izquierdo'
   | 'lateral_derecho'
   | 'voladizo_calle'
-  | 'totem_suelo';
+  | 'totem_suelo'
+  | 'vuelo_dron_aereo'
+  | 'cabina_metrocable';
 export type EstadoPagoMultimedia = 'pagado' | 'pendiente' | 'vencido';
 
 export interface UnidadMultimediaCiudadela {
@@ -56,6 +75,7 @@ export interface UnidadMultimediaCiudadela {
   posicion3D: { x: number; y: number; z: number };
   rotacion: { x: number; y: number; z: number };
   escala: { ancho: number; alto: number };
+  colorHex?: string;
   tecnologia?: TecnologiaPantalla3D;
   tamanoPreset?: TamanoPantalla3D;
   publicado?: boolean;
@@ -155,6 +175,52 @@ export const PROGRAMACION_CANAL_INICIAL: ProgramaCanal247[] = [
 export function generarUnidades3DIniciales(): UnidadMultimediaCiudadela[] {
   return [
     {
+      id: 'u3d-metrocable-mc01',
+      parcelaId: 'MC-01',
+      nodoId: 33,
+      comercioNombre: 'Metrocable Línea J · Estación & Cabinas',
+      tipo: 'pantalla_247',
+      tecnologia: 'oled_curvo',
+      tamanoPreset: 'XL',
+      colorHex: '#22d3ee',
+      textoMarquesina: 'METROCABLE COMUNA 13 · CONEXIÓN AÉREA 360°',
+      streamUrlOrAnimacion: 'ruta_33_nodos',
+      anclaje: 'cabina_metrocable',
+      posicion3D: { x: 0, y: 1.45, z: 0 },
+      rotacion: { x: 0, y: 0, z: 0 },
+      escala: { ancho: 1.35, alto: 0.42 },
+      publicado: true,
+      encendido: true,
+      planActivo: true,
+      estadoPago: 'pagado',
+      tarifaMensualCop: 450000,
+      fechaVencimiento: '2027-01-31',
+      creadoEn: '2026-12-15T00:00:00.000Z',
+    },
+    {
+      id: 'u3d-dron-publicitario-01',
+      parcelaId: 'DRON-01',
+      nodoId: 1,
+      comercioNombre: 'Escuadrón Dron LED · Kraken Air',
+      tipo: 'dron_publicitario',
+      tecnologia: 'glass_led_transparente',
+      tamanoPreset: 'L',
+      colorHex: '#e879f9',
+      textoMarquesina: 'DRON PUBLICITARIO EN VIVO · COMUNA 13',
+      streamUrlOrAnimacion: 'ondas_neon',
+      anclaje: 'vuelo_dron_aereo',
+      posicion3D: { x: 0.8, y: 2.1, z: 0.4 },
+      rotacion: { x: 0, y: 0, z: 0 },
+      escala: { ancho: 1.15, alto: 0.36 },
+      publicado: true,
+      encendido: true,
+      planActivo: true,
+      estadoPago: 'pagado',
+      tarifaMensualCop: 380000,
+      fechaVencimiento: '2027-01-31',
+      creadoEn: '2026-12-15T00:00:00.000Z',
+    },
+    {
       id: 'u3d-tokio-p01-mega',
       parcelaId: 'P-01',
       nodoId: 1,
@@ -171,7 +237,7 @@ export function generarUnidades3DIniciales(): UnidadMultimediaCiudadela[] {
       estadoPago: 'pagado',
       tarifaMensualCop: 320000,
       fechaVencimiento: '2027-01-31',
-      creadoEn: new Date().toISOString(),
+      creadoEn: '2026-12-15T00:00:00.000Z',
     },
     {
       id: 'u3d-tokio-p01-crown',
@@ -189,7 +255,7 @@ export function generarUnidades3DIniciales(): UnidadMultimediaCiudadela[] {
       estadoPago: 'pagado',
       tarifaMensualCop: 210000,
       fechaVencimiento: '2027-01-31',
-      creadoEn: new Date().toISOString(),
+      creadoEn: '2026-12-15T00:00:00.000Z',
     },
     {
       id: 'u3d-tokio-p08-consuelo',
@@ -207,7 +273,7 @@ export function generarUnidades3DIniciales(): UnidadMultimediaCiudadela[] {
       estadoPago: 'pagado',
       tarifaMensualCop: 180000,
       fechaVencimiento: '2027-01-31',
-      creadoEn: new Date().toISOString(),
+      creadoEn: '2026-12-15T00:00:00.000Z',
     },
     {
       id: 'u3d-tokio-p12-galeria',
@@ -226,7 +292,7 @@ export function generarUnidades3DIniciales(): UnidadMultimediaCiudadela[] {
       estadoPago: 'pagado',
       tarifaMensualCop: 260000,
       fechaVencimiento: '2027-01-31',
-      creadoEn: new Date().toISOString(),
+      creadoEn: '2026-12-15T00:00:00.000Z',
     },
     {
       id: 'u3d-tokio-p22-terraza',
@@ -244,7 +310,7 @@ export function generarUnidades3DIniciales(): UnidadMultimediaCiudadela[] {
       estadoPago: 'pagado',
       tarifaMensualCop: 195000,
       fechaVencimiento: '2027-01-31',
-      creadoEn: new Date().toISOString(),
+      creadoEn: '2026-12-15T00:00:00.000Z',
     },
   ];
 }
@@ -478,9 +544,9 @@ export function useMultimediaLedCiudadela() {
   ) => {
     setEstado((prev) => {
       const item: UnidadMultimediaCiudadela = {
+        creadoEn: new Date().toISOString(),
         ...nueva,
         id: `u3d-${Date.now()}`,
-        creadoEn: new Date().toISOString(),
       };
       const next: EstadoMultimediaLedCiudadela = {
         ...prev,

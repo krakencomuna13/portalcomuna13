@@ -346,6 +346,75 @@ function Metrocable({ windowGlow }: { windowGlow: number }) {
 }
 
 
+
+function DronPublicitarioMesh({
+  unidad,
+  onSelectUnidad,
+}: {
+  unidad: UnidadMultimediaCiudadela;
+  onSelectUnidad: (u: UnidadMultimediaCiudadela) => void;
+}) {
+  const dronGroupRef = useRef<THREE.Group>(null);
+  const colorNeon = unidad.colorHex || '#e879f9';
+
+  useFrame(({ clock }) => {
+    if (!dronGroupRef.current) return;
+    const t = clock.getElapsedTime();
+    const baseX = unidad.posicion3D?.x ?? 0.8;
+    const baseY = unidad.posicion3D?.y ?? 2.1;
+    const baseZ = unidad.posicion3D?.z ?? 0.4;
+    dronGroupRef.current.position.set(
+      baseX + Math.sin(t * 0.65) * 0.45,
+      baseY + Math.sin(t * 1.8) * 0.08,
+      baseZ + Math.cos(t * 0.65) * 0.45
+    );
+    dronGroupRef.current.rotation.y = Math.sin(t * 0.45) * 0.35 + ((unidad.rotacion?.y || 0) * Math.PI) / 180;
+  });
+
+  return (
+    <group
+      ref={dronGroupRef}
+      onClick={(e) => {
+        e.stopPropagation();
+        onSelectUnidad(unidad);
+      }}
+    >
+      <mesh position={[0, 0.24, 0]}>
+        <boxGeometry args={[0.26, 0.07, 0.18]} />
+        <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.2} />
+      </mesh>
+      {[
+        [-0.18, 0.27, -0.14],
+        [0.18, 0.27, -0.14],
+        [-0.18, 0.27, 0.14],
+        [0.18, 0.27, 0.14],
+      ].map(([rx, ry, rz], idx) => (
+        <mesh key={idx} position={[rx, ry, rz]}>
+          <cylinderGeometry args={[0.07, 0.07, 0.015, 16]} />
+          <meshStandardMaterial color={colorNeon} emissive={colorNeon} emissiveIntensity={1.6} />
+        </mesh>
+      ))}
+      <mesh position={[-0.25, 0.12, 0]}>
+        <cylinderGeometry args={[0.005, 0.005, 0.22, 8]} />
+        <meshBasicMaterial color="#94a3b8" />
+      </mesh>
+      <mesh position={[0.25, 0.12, 0]}>
+        <cylinderGeometry args={[0.005, 0.005, 0.22, 8]} />
+        <meshBasicMaterial color="#94a3b8" />
+      </mesh>
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[unidad.escala?.ancho || 1.15, unidad.escala?.alto || 0.36, 0.03]} />
+        <meshStandardMaterial
+          color="#020617"
+          emissive={colorNeon}
+          emissiveIntensity={0.85}
+          roughness={0.25}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 function PantallaLedTokioMesh({
   unidad,
   alturaTotal,

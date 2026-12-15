@@ -1,5 +1,6 @@
 'use client';
 
+import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
 import React, { useMemo, useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
 import { getAuth } from 'firebase/auth';
@@ -411,7 +412,11 @@ export default function FichaComercioDrawer({
             )}
           </div>
         </div>
-      </aside>
+      
+        <div className="mt-5 px-4 pb-6">
+          <ModuloResenasVisitantes nodoIdInicial={nodo?.id || 1} tituloSeccion={`Calificaciones y Reseñas · ${nodo?.nombre || 'este comercio'}`} />
+        </div>
+</aside>
     </div>
   );
 }
