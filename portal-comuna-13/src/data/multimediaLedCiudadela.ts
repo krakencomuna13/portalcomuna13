@@ -3,6 +3,30 @@
 import { useEffect, useState } from 'react';
 import { DIRECTORIO_33 } from './directorio33';
 
+export type TipoUnidadMultimedia = 'letrero_led' | 'pantalla_247';
+export type Anclaje3D = 'fachada_frontal' | 'azotea_techo' | 'lateral_izquierdo' | 'lateral_derecho' | 'voladizo_calle' | 'totem_suelo';
+export type EstadoPagoMultimedia = 'pagado' | 'pendiente' | 'vencido';
+
+export interface UnidadMultimediaCiudadela {
+  id: string;
+  parcelaId: string;
+  nodoId?: number | null;
+  comercioNombre: string;
+  tipo: TipoUnidadMultimedia;
+  textoMarquesina?: string;
+  streamUrlOrAnimacion?: string;
+  anclaje: Anclaje3D;
+  posicion3D: { x: number; y: number; z: number };
+  rotacion: { x: number; y: number; z: number };
+  escala: { ancho: number; alto: number };
+  encendido: boolean;
+  planActivo: boolean;
+  estadoPago: EstadoPagoMultimedia;
+  tarifaMensualCop: number;
+  fechaVencimiento: string;
+  creadoEn: string;
+}
+
 export type TipoMedioCanal = 'video' | 'url' | 'animacion';
 export type EstiloAnimacionCanal = 'ondas_neon' | 'escaleras_pulso' | 'ruta_33_nodos';
 
@@ -23,6 +47,10 @@ export interface LetreroLedComercio {
   velocidadMarquesina: 'lenta' | 'media' | 'rapida';
   rotacionSegundos: number;
   mensajes: MensajeLedProgramado[];
+  planActivo: boolean;
+  estadoPago: EstadoPagoMultimedia;
+  tarifaMensualCop: number;
+  fechaVencimiento: string;
 }
 
 export interface ProgramaCanal247 {
@@ -94,6 +122,10 @@ export function generarEstadoMultimediaLedInicial(): EstadoMultimediaLedCiudadel
     colorNeon: idx % 2 === 0 ? '#22d3ee' : '#f59e0b',
     velocidadMarquesina: idx % 3 === 0 ? 'media' : 'lenta',
     rotacionSegundos: 6,
+    planActivo: true,
+    estadoPago: 'pagado',
+    tarifaMensualCop: 150000,
+    fechaVencimiento: '2025-12-31',
     mensajes: [
       {
         id: `msg-${nodo.id}-1`,
