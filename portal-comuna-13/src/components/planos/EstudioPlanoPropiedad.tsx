@@ -1,0 +1,457 @@
+'use client';
+
+import React, { useState } from 'react';
+import { addDoc, collection, getFirestore, serverTimestamp } from 'firebase/firestore';
+import {
+  CATALOGO_ELEMENTOS_ARQ,
+  ElementoPropiedad,
+  useComercioYPlanoStore,
+} from '@/data/comercioPlanoStore';
+
+interface Props {
+  propiedadId: string;
+  tituloPropiedad?: string;
+}
+
+export default function EstudioPlanoPropiedad({ propiedadId, tituloPropiedad }: Props) {
+  const { obtenerPlano, guardarPlano, registrarFacturaPos } = useComercioYPlanoStore();
+  const plano = obtenerPlano(propiedadId);
+
+  const [tipoNuevo, setTipoNuevo] = useState(CATALOGO_ELEMENTOS_ARQ[0].tipo);
+  const [cantNueva, setCantNueva] = useState(1);
+  const [xNuevo, setXNuevo] = useState(50);
+  const [zNuevo, setZNuevo] = useState(50);
+  const [msg, setMsg] = useState('');
+
+  const avisar = (t: string) => {
+    setMsg(t);
+    setTimeout(() => setMsg(''), 3500);
+  };
+
+  const formatCOP = (v: number) =>
+    new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(v);
+
+  const actualizarArea = (campo: 'areaTotalM2' | 'areaConstruidaM2' | 'areaJardinesM2', val: number) => {
+    guardarPlano(propiedadId, { ...plano, [campo]: Math.max(10, Number(val) || 10) });
+  };
+
+  const agregarElemento = (e: React.FormEvent) => {
+    e.preventDefault();
+    const ref = CATALOGO_ELEMENTOS_ARQ.find((c) => c.tipo === tipoNuevo) || CATALOGO_ELEMENTOS_ARQ[0];
+    const nuevo: ElementoPropiedad = {
+      id: 'el-' + Date.now(),
+      categoria: ref.categoria,
+      tipo: ref.tipo,
+      cantidad: Math.max(1, Number(cantNueva) || 1),
+      x: Math.min(100, Math.max(0, Number(xNuevo) || 0)),
+      z: Math.min(100, Math.max(0, Number(zNuevo) || 0)),
+      fijado: false,
+      activo: true,
+      nivelMejora: 1,
+      estadoSalud: 'Optimo',
+      costoMejoraCop: ref.costoMejoraCop,
+    };
+    guardarPlano(propiedadId, { ...plano, elementos: [nuevo, ...plano.elementos] });
+    avisar('Elemento "' + nuevo.tipo + '" ubicado en plano (' + nuevo.x + '%, ' + nuevo.z + '%)');
+  };
+
+  const mutarElemento = (id: string, cambios: Partial<ElementoPropiedad>) => {
+    const next = plano.elementos.map((el) => (el.id === id ? { ...el, ...cambios } : el));
+    guardarPlano(propiedadId, { ...plano, elementos: next });
+  };
+
+  const pagarReparacionOMejora = async (el: ElementoPropiedad, modo: 'reparar' | 'mejorar') => {
+    const monto = modo === 'reparar' ? Math.round(el.costoMejoraCop * 0.5) : el.costoMejoraCop * el.nivelMejora;
+    const next = plano.elementos.map((item) =>
+      item.id === el.id
+        ? {
+            ...item,
+            estadoSalud: 'Optimo' as const,
+            nivelMejora: modo === 'mejorar' ? item.nivelMejora + 1 : item.nivelMejora,
+            activo: true,
+          }
+        : item
+    );
+    guardarPlano(propiedadId, { ...plano, elementos: next });
+
+    const nodoNum = Number(propiedadId.replace(/D/g, '')) || 1;
+    registrarFacturaPos({
+      nodoId: nodoNum,
+      comercioNombre: tituloPropiedad || propiedadId,
+      productoNombre: (modo === 'reparar' ? 'Reparacion Arquitectonica: ' : 'Mejora Nivel ' + (el.nivelMejora + 1) + ': ') + el.tipo,
+      cantidad: el.cantidad,
+      clienteNombre: 'Propietario ' + propiedadId,
+      clienteDocumento: 'NIT-PROP-' + propiedadId,
+      clienteEmail: 'portalcomuna13@gmail.com',
+      clienteTelefono: '+57 3104501313',
+      subtotalCop: monto,
+    });
+
+    try {
+      const db = getFirestore();
+      const neto90 = Math.round(monto * 0.9);
+      await addDoc(collection(db, 'transacciones'), {
+        referencia: 'ARQ-' + propiedadId + '-' + Date.now().toString().slice(-5),
+        nodoId: nodoNum,
+        comercioNombre: tituloPropiedad || propiedadId,
+        turistaEmail: 'portalcomuna13@gmail.com',
+        subtotal: monto,
+        netoComercio90: neto90,
+        comisionPlataforma10: monto - neto90,
+        concepto: modo + ' ' + el.tipo,
+        creadoEn: serverTimestamp(),
+      });
+    } catch {}
+
+    avisar(
+      (modo === 'reparar' ? 'Reparacion pagada: ' : 'Mejora Nivel ' + (el.nivelMejora + 1) + ' pagada: ') +
+        formatCOP(monto) +
+        ' (registrado en contabilidad 90/10)'
+    );
+  };
+
+  const descargarPlanoTecnico = () => {
+    const filas = plano.elementos
+      .map(
+        (el) =>
+          '<tr><td>' +
+          el.categoria +
+          '</td><td><strong>' +
+          el.tipo +
+          '</strong></td><td>' +
+          el.cantidad +
+          '</td><td>X:' +
+          el.x +
+          '% / Z:' +
+          el.z +
+          '%</td><td>Nv.' +
+          el.nivelMejora +
+          '</td><td>' +
+          (el.activo ? 'ACTIVO' : 'INACTIVO') +
+          ' (' +
+          el.estadoSalud +
+          ')</td></tr>'
+      )
+      .join('');
+
+    const pinesSvg = plano.elementos
+      .filter((e) => e.activo)
+      .map(
+        (e) =>
+          '<circle cx="' +
+          e.x * 6 +
+          '" cy="' +
+          e.z * 3.2 +
+          '" r="8" fill="#06b6d4" stroke="#fbbf24" stroke-width="2" />' +
+          '<text x="' +
+          (e.x * 6 + 11) +
+          '" y="' +
+          (e.z * 3.2 + 4) +
+          '" fill="#0f172a" font-size="11" font-weight="bold">' +
+          e.tipo +
+          ' (x' +
+          e.cantidad +
+          ')</text>'
+      )
+      .join('');
+
+    const html =
+      '<!doctype html><html><head><meta charset="utf-8"><title>Plano Oficial ' +
+      propiedadId +
+      '</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:8px;font-size:12px;text-align:left}th{background:#0f172a;color:#fff}.box{display:flex;gap:16px;margin:12px 0}.kpi{border:1px solid #94a3b8;padding:10px 14px;border-radius:8px}</style></head><body>' +
+      '<h1>PLANO ARQUITECTONICO, INTERIORES Y PAISAJISMO - ' +
+      propiedadId +
+      '</h1><p><strong>Propiedad:</strong> ' +
+      (tituloPropiedad || propiedadId) +
+      ' &middot; <strong>Fecha emision:</strong> ' +
+      new Date().toLocaleDateString('es-CO') +
+      '</p><div class="box"><div class="kpi"><strong>Area Total:</strong> ' +
+      plano.areaTotalM2 +
+      ' m2</div><div class="kpi"><strong>Area Construida:</strong> ' +
+      plano.areaConstruidaM2 +
+      ' m2</div><div class="kpi"><strong>Jardines y Vias:</strong> ' +
+      plano.areaJardinesM2 +
+      ' m2</div></div>' +
+      '<svg width="600" height="320" style="border:2px solid #0f172a;background:#f8fafc;border-radius:8px">' +
+      pinesSvg +
+      '</svg>' +
+      '<table><thead><tr><th>Categoria</th><th>Elemento</th><th>Cant.</th><th>Ubicacion (X,Z)</th><th>Nivel</th><th>Estado</th></tr></thead><tbody>' +
+      filas +
+      '</tbody></table><script>window.onload=function(){window.print();}</script></body></html>';
+
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Plano-' + propiedadId + '-Comuna13.html';
+    a.click();
+    URL.revokeObjectURL(url);
+    avisar('Plano arquitectonico descargado y listo para imprimir/guardar en PDF');
+  };
+
+  return (
+    <section className="space-y-5 rounded-2xl border border-cyan-500/40 bg-slate-900/75 p-6 shadow-xl">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <span className="rounded bg-cyan-500/20 px-2.5 py-0.5 text-[11px] font-bold uppercase text-cyan-300">
+            PLANO ARQUITECTONICO, INTERIORES &amp; PAISAJISMO ({propiedadId})
+          </span>
+          <h2 className="mt-1 text-lg font-extrabold text-white">
+            Distribucion de Area Adquirida, Interiores, Lujos y Jardines
+          </h2>
+          <p className="text-xs text-slate-400">
+            Ubica habitaciones, banos, pisos, puertas, puentes, fuentes, luces, vias y plantaciones; fija su posicion, activa/desactiva o mejora pagando.
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {msg && (
+            <span className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">
+              {msg}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={descargarPlanoTecnico}
+            className="rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 px-4 py-2 text-xs font-black text-slate-950 shadow hover:brightness-110"
+          >
+            Descargar Plano Oficial (PDF / Imprimible)
+          </button>
+        </div>
+      </div>
+
+      {/* AREAS EN M2 */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs">
+          <label className="font-bold text-amber-400">Area Total Adquirida (m2)</label>
+          <input
+            type="number"
+            value={plano.areaTotalM2}
+            onChange={(e) => actualizarArea('areaTotalM2', Number(e.target.value))}
+            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-extrabold text-white"
+          />
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs">
+          <label className="font-bold text-cyan-400">Area Construida Interior (m2)</label>
+          <input
+            type="number"
+            value={plano.areaConstruidaM2}
+            onChange={(e) => actualizarArea('areaConstruidaM2', Number(e.target.value))}
+            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-extrabold text-white"
+          />
+        </div>
+        <div className="rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-xs">
+          <label className="font-bold text-emerald-400">Jardines, Plantacion y Vias (m2)</label>
+          <input
+            type="number"
+            value={plano.areaJardinesM2}
+            onChange={(e) => actualizarArea('areaJardinesM2', Number(e.target.value))}
+            className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-sm font-extrabold text-white"
+          />
+        </div>
+      </div>
+
+      {/* MAPA VISUAL 2D DE LA PROPIEDAD + FORMULARIO DE INSERCION */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+        <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 lg:col-span-7">
+          <div className="mb-2 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Vista Cenital de Planta ({plano.areaTotalM2} m2)</span>
+            <span>Haz clic en un nodo para fijar/soltar</span>
+          </div>
+          <div className="relative h-72 w-full overflow-hidden rounded-xl border border-cyan-500/30 bg-[radial-gradient(#1e293b_1px,transparent_1px)] [background-size:16px_16px]">
+            {plano.elementos.map((el) => (
+              <button
+                key={el.id}
+                type="button"
+                onClick={() => mutarElemento(el.id, { fijado: !el.fijado })}
+                style={{ left: el.x + '%', top: el.z + '%' }}
+                title={el.tipo + ' (x' + el.cantidad + ') - ' + (el.fijado ? 'Fijado' : 'Movil')}
+                className={
+                  'absolute -translate-x-1/2 -translate-y-1/2 rounded-full border px-2 py-0.5 text-[10px] font-bold shadow transition ' +
+                  (!el.activo
+                    ? 'border-slate-700 bg-slate-900/80 text-slate-500 line-through'
+                    : el.fijado
+                      ? 'border-amber-400 bg-amber-500/25 text-amber-200'
+                      : 'border-cyan-400 bg-cyan-500/25 text-cyan-200')
+                }
+              >
+                {el.tipo.split(' ')[0]} x{el.cantidad} {el.fijado ? '[FIJO]' : ''}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <form onSubmit={agregarElemento} className="space-y-3 rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs lg:col-span-5">
+          <h3 className="text-sm font-bold text-amber-400">Agregar Estructura, Lujo o Jardin</h3>
+          <div>
+            <label className="text-slate-400">Elemento Arquitectonico / Paisajismo</label>
+            <select
+              value={tipoNuevo}
+              onChange={(e) => setTipoNuevo(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-white"
+            >
+              {CATALOGO_ELEMENTOS_ARQ.map((c) => (
+                <option key={c.tipo} value={c.tipo}>
+                  [{c.categoria}] {c.tipo} ({formatCOP(c.costoMejoraCop)})
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            <div>
+              <label className="text-slate-400">Cantidad</label>
+              <input
+                type="number"
+                min={1}
+                max={99}
+                value={cantNueva}
+                onChange={(e) => setCantNueva(Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400">Pos X (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={xNuevo}
+                onChange={(e) => setXNuevo(Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white"
+              />
+            </div>
+            <div>
+              <label className="text-slate-400">Pos Z (%)</label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={zNuevo}
+                onChange={(e) => setZNuevo(Number(e.target.value))}
+                className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white"
+              />
+            </div>
+          </div>
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-cyan-500 py-2 font-extrabold text-slate-950 hover:bg-cyan-400"
+          >
+            + Ubicar en la Propiedad
+          </button>
+        </form>
+      </div>
+
+      {/* INVENTARIO INTERACTIVO CON FIJAR, ACTIVAR/DESACTIVAR Y REPARAR/MEJORAR PAGANDO */}
+      <div className="space-y-2.5">
+        <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
+          Inventario Instalado en {propiedadId} ({plano.elementos.length} modulos)
+        </h3>
+        {plano.elementos.map((el) => (
+          <div
+            key={el.id}
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs"
+          >
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] font-bold text-cyan-300">
+                  {el.categoria}
+                </span>
+                <strong className="text-white">{el.tipo}</strong>
+                <span className="text-amber-300">x{el.cantidad}</span>
+                <span className="rounded bg-indigo-500/20 px-1.5 py-0.5 text-[10px] font-bold text-indigo-300">
+                  Nivel {el.nivelMejora}
+                </span>
+                {el.estadoSalud === 'Requiere Reparacion' && (
+                  <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+                    Requiere Reparacion
+                  </span>
+                )}
+              </div>
+              <div className="mt-1.5 flex flex-wrap items-center gap-3 text-[11px] text-slate-400">
+                <span>
+                  Cant:{' '}
+                  <input
+                    type="number"
+                    min={1}
+                    max={99}
+                    disabled={el.fijado}
+                    value={el.cantidad}
+                    onChange={(e) => mutarElemento(el.id, { cantidad: Math.max(1, Number(e.target.value) || 1) })}
+                    className="w-12 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-white disabled:opacity-50"
+                  />
+                </span>
+                <span>
+                  X:{' '}
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    disabled={el.fijado}
+                    value={el.x}
+                    onChange={(e) => mutarElemento(el.id, { x: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                    className="w-12 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-white disabled:opacity-50"
+                  />
+                  %
+                </span>
+                <span>
+                  Z:{' '}
+                  <input
+                    type="number"
+                    min={0}
+                    max={100}
+                    disabled={el.fijado}
+                    value={el.z}
+                    onChange={(e) => mutarElemento(el.id, { z: Math.min(100, Math.max(0, Number(e.target.value) || 0)) })}
+                    className="w-12 rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-white disabled:opacity-50"
+                  />
+                  %
+                </span>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => mutarElemento(el.id, { fijado: !el.fijado })}
+                className={
+                  'rounded-lg px-2.5 py-1 font-bold ' +
+                  (el.fijado
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'border border-slate-700 bg-slate-900 text-slate-300')
+                }
+              >
+                {el.fijado ? 'Fijado' : 'Fijar'}
+              </button>
+              <button
+                type="button"
+                onClick={() => mutarElemento(el.id, { activo: !el.activo })}
+                className={
+                  'rounded-lg px-2.5 py-1 font-bold ' +
+                  (el.activo
+                    ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                    : 'bg-slate-800 text-slate-400')
+                }
+              >
+                {el.activo ? 'Activo' : 'Desactivado'}
+              </button>
+              <button
+                type="button"
+                onClick={() => pagarReparacionOMejora(el, 'reparar')}
+                className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-2.5 py-1 font-bold text-rose-200 hover:bg-rose-500/25"
+              >
+                Reparar ({formatCOP(Math.round(el.costoMejoraCop * 0.5))})
+              </button>
+              <button
+                type="button"
+                onClick={() => pagarReparacionOMejora(el, 'mejorar')}
+                className="rounded-lg bg-gradient-to-r from-cyan-400 to-indigo-400 px-2.5 py-1 font-black text-slate-950 hover:brightness-110"
+              >
+                Mejorar ({formatCOP(el.costoMejoraCop * el.nivelMejora)})
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
