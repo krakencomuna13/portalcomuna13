@@ -22,6 +22,8 @@ export default function EstudioPlanoPropiedad({ propiedadId, tituloPropiedad }: 
   const [xNuevo, setXNuevo] = useState(50);
   const [zNuevo, setZNuevo] = useState(50);
   const [msg, setMsg] = useState('');
+  const [elementoSelId, setElementoSelId] = useState<string | null>(null);
+  const [modoVistaPlano, setModoVistaPlano] = useState<'planta2d' | 'isometrico'>('planta2d');
 
   const avisar = (t: string) => {
     setMsg(t);
@@ -451,6 +453,135 @@ export default function EstudioPlanoPropiedad({ propiedadId, tituloPropiedad }: 
             </div>
           </div>
         ))}
+
+      {/* Lienzo Visual Interactivo 2D / Isometrico por Coordenadas (X, Z) */}
+      <div className="mt-5 rounded-xl border border-cyan-500/30 bg-slate-950 p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">
+              LIENZO ARQUITECTONICO INTERACTIVO (X / Z)
+            </span>
+            <h3 className="mt-1 text-sm font-bold text-white">
+              Plano en Planta &middot; {propiedadId} ({plano.areaTotalM2} m&sup2; totales)
+            </h3>
+            <p className="text-[11px] text-slate-400">
+              Haz clic en un nodo del plano para seleccionarlo o en el lienzo para reubicar el elemento activo.
+            </p>
+          </div>
+          <div className="flex items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={() => setModoVistaPlano('planta2d')}
+              className={'rounded-lg px-3 py-1.5 font-bold ' + (modoVistaPlano === 'planta2d' ? 'bg-cyan-500 text-slate-950' : 'border border-slate-700 bg-slate-900 text-slate-300')}
+            >
+              Planta 2D
+            </button>
+            <button
+              type="button"
+              onClick={() => setModoVistaPlano('isometrico')}
+              className={'rounded-lg px-3 py-1.5 font-bold ' + (modoVistaPlano === 'isometrico' ? 'bg-amber-400 text-slate-950' : 'border border-slate-700 bg-slate-900 text-slate-300')}
+            >
+              Vista 3D / Cota
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 font-bold text-emerald-300 hover:bg-slate-800"
+            >
+              Imprimir / Exportar Plano
+            </button>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-lg border border-slate-800 bg-[#070d19]">
+          <svg
+            viewBox="0 0 600 320"
+            className="h-64 w-full cursor-crosshair select-none"
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const px = Math.min(100, Math.max(0, Math.round(((e.clientX - rect.left) / rect.width) * 100)));
+              const pz = Math.min(100, Math.max(0, Math.round(((e.clientY - rect.top) / rect.height) * 100)));
+              setXNuevo(px);
+              setZNuevo(pz);
+              if (elementoSelId) {
+                const target = plano.elementos.find((item) => item.id === elementoSelId);
+                if (target && !target.fijado) {
+                  mutarElemento(target.id, { x: px, z: pz });
+                  avisar('"' + target.tipo + '" movido a (' + px + '%, ' + pz + '%)');
+                }
+              }
+            }}
+          >
+            <defs>
+              <pattern id="gridC13Plano" width="30" height="30" patternUnits="userSpaceOnUse">
+                <path d="M 30 0 L 0 0 0 30" fill="none" stroke="rgba(56,189,248,0.12)" strokeWidth="1" />
+              </pattern>
+            </defs>
+            <rect x="0" y="0" width="600" height="320" fill="url(#gridC13Plano)" />
+            {/* Zona Area Construida vs Jardines y Vias */}
+            <rect
+              x="24"
+              y="20"
+              width={Math.min(360, Math.max(160, (plano.areaConstruidaM2 / Math.max(1, plano.areaTotalM2)) * 520))}
+              height="280"
+              rx="8"
+              fill="rgba(56,189,248,0.08)"
+              stroke="rgba(56,189,248,0.45)"
+              strokeDasharray="6 4"
+            />
+            <text x="34" y="38" fill="#7dd3fc" fontSize="11" fontWeight="bold">
+              ZONA CONSTRUIDA ({plano.areaConstruidaM2} m&sup2;)
+            </text>
+            <text x="415" y="38" fill="#6ee7b7" fontSize="11" fontWeight="bold">
+              JARDINES / VIAS ({plano.areaJardinesM2} m&sup2;)
+            </text>
+
+            {plano.elementos.map((el) => {
+              const cx = 24 + (el.x / 100) * 552;
+              const cyBase = 24 + (el.z / 100) * 272;
+              const elevacion = modoVistaPlano === 'isometrico' ? (el.nivelMejora - 1) * 8 + (el.activo ? 6 : 0) : 0;
+              const cy = Math.max(18, cyBase - elevacion);
+              const sel = elementoSelId === el.id;
+              const colorFill = !el.activo
+                ? '#64748b'
+                : el.estadoSalud === 'Requiere Reparacion'
+                  ? '#f43f5e'
+                  : el.categoria === 'Paisajismo y Vias'
+                    ? '#10b981'
+                    : '#38bdf8';
+
+              return (
+                <g
+                  key={el.id}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setElementoSelId(el.id);
+                    setXNuevo(el.x);
+                    setZNuevo(el.z);
+                  }}
+                >
+                  {modoVistaPlano === 'isometrico' && elevacion > 0 && (
+                    <line x1={cx} y1={cyBase} x2={cx} y2={cy} stroke="#fbbf24" strokeWidth="1.5" strokeDasharray="2 2" />
+                  )}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={sel ? 11 : 8}
+                    fill={colorFill}
+                    fillOpacity={0.85}
+                    stroke={sel ? '#fbbf24' : '#ffffff'}
+                    strokeWidth={sel ? 2.5 : 1.5}
+                  />
+                  <text x={cx + 12} y={cy + 4} fill="#f8fafc" fontSize="10" fontWeight="bold">
+                    {el.tipo} (x{el.cantidad}) Nv.{el.nivelMejora}
+                  </text>
+                </g>
+              );
+            })}
+          </svg>
+        </div>
+      </div>
+
       </div>
     </section>
   );
