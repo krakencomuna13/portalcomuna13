@@ -40,6 +40,17 @@ export default function AdminParcelasPage() {
   const [mensaje, setMensaje] = useState<string>('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const handleEliminarPropiedad = (idAEliminar: string) => {
+    if (!idAEliminar) return;
+    eliminarParcela(idAEliminar);
+    setSeleccionadaId((prev) => {
+      if (prev !== idAEliminar) return prev;
+      const restante = parcelas.find((item) => item.id !== idAEliminar);
+      return restante ? restante.id : "";
+    });
+    notificar(`Propiedad ${idAEliminar} eliminada del catálogo 3D`);
+  };
+
   const guardarEnFirestore = async () => {
     setGuardando(true);
     try {
