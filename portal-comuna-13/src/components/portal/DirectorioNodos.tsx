@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
+import { useComercioYPlanoStore } from "@/data/comercioPlanoStore";
 import {
   CategoriaNodo,
   DIRECTORIO_33,
@@ -37,13 +38,26 @@ export function DirectorioNodos({
   onSeleccionar?: (nodo: NodoComuna13) => void;
 }) {
   const [filtro, setFiltro] = useState<"Todos" | CategoriaNodo>("Todos");
+  const { comercios: comerciosEditados } = useComercioYPlanoStore();
+
+  const nodosVisibles = useMemo(() => {
+    return DIRECTORIO_33
+      .filter((n) => {
+        const ed = comerciosEditados[n.id];
+        return !ed || (ed.visible !== false && !ed.eliminado);
+      })
+      .map((n) => {
+        const ed = comerciosEditados[n.id];
+        return ed ? { ...n, nombre: ed.nombre || n.nombre, telefono: ed.telefono || n.telefono, direccion: ed.direccion || n.direccion } : n;
+      });
+  }, [comerciosEditados]);
 
   const filtrados =
     filtro === "Todos"
-      ? DIRECTORIO_33
-      : DIRECTORIO_33.filter((n) => n.categoria === filtro);
+      ? nodosVisibles
+      : nodosVisibles.filter((n) => n.categoria === filtro);
 
-  const activo = DIRECTORIO_33.find((n) => n.id === seleccionadoId) ?? null;
+  const activo = nodosVisibles.find((n) => n.id === seleccionadoId) ?? null;
 
   const buildWhatsappUrl = (nodo: NodoComuna13) => {
     const tel = (nodo.telefono || "3137306884").replace(/\D/g, "");
@@ -65,7 +79,7 @@ export function DirectorioNodos({
             Directorio de Nodos Comuna 13
           </h2>
           <p className="text-xs text-slate-400">
-            {DIRECTORIO_33.length} puntos reales - Estado en tiempo real y contacto directo WhatsApp
+            {nodosVisibles.length} puntos reales - Estado en tiempo real y contacto directo WhatsApp
           </p>
         </div>
       </div>
@@ -74,8 +88,8 @@ export function DirectorioNodos({
         {CATEGORIAS.map((cat) => {
           const totalCat =
             cat === "Todos"
-              ? DIRECTORIO_33.length
-              : DIRECTORIO_33.filter((n) => n.categoria === cat).length;
+              ? nodosVisibles.length
+              : nodosVisibles.filter((n) => n.categoria === cat).length;
           return (
             <button
               key={cat}

@@ -5,6 +5,7 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
+import { useComercioYPlanoStore } from '@/data/comercioPlanoStore';
 import {
   UnidadMultimediaCiudadela,
   useMultimediaLedCiudadela,
@@ -997,27 +998,40 @@ export function Diorama3D({
   const [verParcelas, setVerParcelas] = useState<boolean>(forzarMostrarParcelas);
   const cfg = AMBIENTES[ambiente];
   const mostrarParcelas = forzarMostrarParcelas || verParcelas;
+  const { comercios: comerciosEditados } = useComercioYPlanoStore();
+  const directorioVivo = useMemo(() => {
+    return DIRECTORIO_33
+      .filter((n) => {
+        const ed = comerciosEditados[n.id];
+        return !ed || (ed.visible !== false && !ed.eliminado);
+      })
+      .map((n) => {
+        const ed = comerciosEditados[n.id];
+        return ed ? { ...n, nombre: ed.nombre || n.nombre, telefono: ed.telefono || n.telefono, direccion: ed.direccion || n.direccion } : n;
+      });
+  }, [comerciosEditados]);
+
   const pinesVisibles = useMemo(() => {
     if (ocultarPinesNegocio) return [];
     if (modoPines === 'ocultos') {
       return seleccionadoId
-        ? DIRECTORIO_33.filter((n) => n.id === seleccionadoId)
+        ? directorioVivo.filter((n) => n.id === seleccionadoId)
         : [];
     }
     if (modoPines === 'todos') {
-      return DIRECTORIO_33;
+      return directorioVivo;
     }
-    return DIRECTORIO_33.filter(
+    return directorioVivo.filter(
       (n) => PINES_CLAVE_IDS.has(n.id) || n.id === seleccionadoId
     );
-  }, [modoPines, seleccionadoId, ocultarPinesNegocio]);
+  }, [modoPines, seleccionadoId, ocultarPinesNegocio, directorioVivo]);
 
   const nodoActivo = useMemo(
     () =>
       ocultarPinesNegocio
         ? null
-        : DIRECTORIO_33.find((n) => n.id === seleccionadoId) ?? null,
-    [seleccionadoId, ocultarPinesNegocio]
+        : directorioVivo.find((n) => n.id === seleccionadoId) ?? null,
+    [seleccionadoId, ocultarPinesNegocio, directorioVivo]
   );
 
   return (

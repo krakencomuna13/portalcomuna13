@@ -6,6 +6,7 @@ import { getAuth, onAuthStateChanged, signOut, updateProfile, User } from 'fireb
 import { addDoc, collection, getFirestore, serverTimestamp } from 'firebase/firestore';
 import '@/lib/firebase/config';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import { useComercioYPlanoStore } from '@/data/comercioPlanoStore';
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
 import { calcularNivel, RANGOS_TURISTA, useEcosistemaRealComuna13 } from '@/data/gamificacionComuna13';
 
@@ -57,6 +58,8 @@ export default function TuristaPanelPage() {
   const perfilXp = obtenerPerfilTurista(uid, nombreTurista, emailTurista);
   const nivelInfo = useMemo(() => calcularNivel(perfilXp.xpTurista, RANGOS_TURISTA), [perfilXp.xpTurista]);
   const misOperaciones = useMemo(() => operaciones.filter((op) => op.turistaUid === uid || op.turistaEmail === emailTurista), [operaciones, uid, emailTurista]);
+  const { comercios: comerciosEditados } = useComercioYPlanoStore();
+  const comerciosVisibles = useMemo(() => DIRECTORIO_33.filter((n) => { const ed = comerciosEditados[n.id]; return !ed || (ed.visible !== false && !ed.eliminado); }).map((n) => { const ed = comerciosEditados[n.id]; return ed ? { ...n, nombre: ed.nombre || n.nombre } : n; }), [comerciosEditados]);
   const nodosFavoritos = useMemo(() => DIRECTORIO_33.filter((n) => favoritos.includes(n.id)), [favoritos]);
 
   const handleCheckinNodo = (nodoId: number, nodoNombre: string) => {
@@ -208,7 +211,7 @@ export default function TuristaPanelPage() {
           <form onSubmit={handleCrearReserva} className="space-y-4 rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-5">
             <div><span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">FLUJO REAL - +180 XP INMEDIATOS</span><h2 className="mt-1.5 text-base font-bold text-white">Reservar Experiencia o Tour Oficial</h2></div>
             <div className="space-y-3 text-xs">
-              <div><label className="text-slate-400">Comercio / Nodo Anfitrion</label><select value={nodoReservaId} onChange={(e) => setNodoReservaId(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">{DIRECTORIO_33.map((n) => (<option key={n.id} value={n.id}>#{n.id} - {n.nombre} ({n.categoria})</option>))}</select></div>
+              <div><label className="text-slate-400">Comercio / Nodo Anfitrion</label><select value={nodoReservaId} onChange={(e) => setNodoReservaId(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">{comerciosVisibles.map((n) => (<option key={n.id} value={n.id}>#{n.id} - {n.nombre} ({n.categoria})</option>))}</select></div>
               <div><label className="text-slate-400">Experiencia o Paquete</label><select value={experienciaTxt} onChange={(e) => { const v = e.target.value; setExperienciaTxt(v); setValorResCop(v.includes('VIP') ? 240000 : v.includes('Gastronomica') ? 160000 : 120000); }} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"><option value="Tour Grafiti & Miradores 360">Tour Grafiti & Miradores 360 ($120.000)</option><option value="Ruta Gastronomica & Cafe de Origen">Ruta Gastronomica & Cafe de Origen ($160.000)</option><option value="Experiencia VIP Metrocable + Dron Show">Experiencia VIP Metrocable + Dron Show ($240.000)</option></select></div>
               <div className="grid grid-cols-2 gap-3">
                 <div><label className="text-slate-400">Fecha</label><input type="date" value={fechaRes} onChange={(e) => setFechaRes(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
