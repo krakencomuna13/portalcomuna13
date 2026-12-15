@@ -243,6 +243,70 @@ export default function AliadosDashboardPage() {
             </div>
           </div>
         </section>
+        <section className="rounded-xl border border-amber-500/30 bg-slate-900/70 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="text-sm font-bold uppercase tracking-wider text-amber-400">Kit Fisico QR / NFC · Nodo #{nodoAliadoId}</h2>
+              <p className="mt-1 text-xs text-slate-300">
+                Enlace directo para grabar en etiquetas NFC o imprimir en mesa/mostrador:{' '}
+                <code className="rounded bg-slate-950 px-2 py-0.5 text-cyan-300">
+                  https://portalcomuna13.krakendigitalabs.com/?nodo={nodoAliadoId}
+                </code>
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2 text-xs">
+              <button
+                type="button"
+                onClick={() => {
+                  const url = 'https://portalcomuna13.krakendigitalabs.com/?nodo=' + nodoAliadoId;
+                  if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                    navigator.clipboard.writeText(url);
+                  }
+                }}
+                className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-3 py-2 font-semibold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                Copiar URL NFC
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const url = 'https://portalcomuna13.krakendigitalabs.com/?nodo=' + nodoAliadoId;
+                  const qrImg = 'https://api.qrserver.com/v1/create-qr-code/?size=320x320&data=' + encodeURIComponent(url);
+                  const w = window.open('', '_blank', 'width=440,height=560');
+                  if (w) {
+                    w.document.write('<html><body style="font-family:sans-serif;text-align:center;padding:24px;"><h2>Portal Comuna 13</h2><h3>' + (comercioInfo?.nombre || 'Nodo #' + nodoAliadoId) + '</h3><img src="' + qrImg + '" alt="QR Nodo"/><p style="font-size:12px;">Escanea o acerca tu celular (NFC) para ver menu y pagar con Wompi</p><p style="font-size:11px;color:#555;">' + url + '</p><script>window.onload=function(){window.print();}</script></body></html>');
+                    w.document.close();
+                  }
+                }}
+                className="rounded-lg bg-amber-500 px-3 py-2 font-bold text-slate-950 hover:bg-amber-400"
+              >
+                Imprimir Cartel QR
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const filas = [
+                    ['NodoID', 'Comercio', 'EnlaceQR_NFC', 'CatalogoItems'].join(','),
+                    [
+                      nodoAliadoId,
+                      '"' + String(comercioInfo?.nombre || 'Nodo #' + nodoAliadoId).replace(/"/g, '""') + '"',
+                      'https://portalcomuna13.krakendigitalabs.com/?nodo=' + nodoAliadoId,
+                      catalogo.length,
+                    ].join(','),
+                  ];
+                  const blob = new Blob([filas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                  const a = document.createElement('a');
+                  a.href = URL.createObjectURL(blob);
+                  a.download = 'reporte-aliado-nodo-' + nodoAliadoId + '.csv';
+                  a.click();
+                }}
+                className="rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 font-semibold text-emerald-300 hover:bg-emerald-500/20"
+              >
+                Exportar CSV Aliado
+              </button>
+            </div>
+          </div>
+        </section>
         <EstudioPlanoPropiedad propiedadId={'P-' + String(nodoAliadoId).padStart(2, '0')} tituloPropiedad={comercioInfo?.nombre || 'Propiedad Comuna 13'} />
         <ModuloResenasVisitantes nodoIdInicial={nodoAliadoId} tituloSeccion="Reputacion y Resenas de Visitantes" />
         <PanelLedCanal247 />
