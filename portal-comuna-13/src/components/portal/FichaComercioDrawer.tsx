@@ -75,7 +75,7 @@ export default function FichaComercioDrawer({
       );
     } catch {
       setFeedback(
-        'Reserva lista para ' + personas + ' persona(s) (' + fechaReserva + ' \u00b7 ' + horaReserva + '). Puedes confirmarla directo por WhatsApp.'
+        'Reserva lista para ' + personas + ' persona(s) (' + fechaReserva + ' · ' + horaReserva + '). Puedes confirmarla directo por WhatsApp.'
       );
     } finally {
       setProcesando(false);
@@ -100,12 +100,12 @@ export default function FichaComercioDrawer({
         fecha: new Date().toISOString(),
       });
       setFeedback(
-        'Pago digital registrado por ' + formatCOP(totalSeleccionado) + ' (Liquidaci\u00f3n autom\u00e1tica 90% comercio / 10% portal).'
+        'Pago digital registrado por ' + formatCOP(totalSeleccionado) + ' (Liquidación automática 90% comercio / 10% portal).'
       );
       setCantidades({});
     } catch {
       setFeedback(
-        'Orden lista por ' + formatCOP(totalSeleccionado) + '. Contin\u00faa por WhatsApp para finalizar el pago con el local.'
+        'Orden lista por ' + formatCOP(totalSeleccionado) + '. Continúa por WhatsApp para finalizar el pago con el local.'
       );
     } finally {
       setProcesando(false);
@@ -139,7 +139,7 @@ export default function FichaComercioDrawer({
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-bold text-amber-300">
-                  #{nodo.id} \u00b7 {nodo.categoria}
+                  #{nodo.id} · {nodo.categoria}
                 </span>
                 <span
                   className={
@@ -155,7 +155,7 @@ export default function FichaComercioDrawer({
                 {nodo.nombre}
               </h2>
               <p className="mt-0.5 text-xs text-slate-400">
-                {nodo.direccion} \u00b7 {nodo.barrio} \u00b7 {ficha.calificacion} ({ficha.resenas} rese\u00f1as)
+                {nodo.direccion} · {nodo.barrio} · {ficha.calificacion} ({ficha.resenas} reseñas)
               </p>
             </div>
             <button
@@ -170,10 +170,10 @@ export default function FichaComercioDrawer({
           <div className="mt-4 grid grid-cols-4 gap-1.5">
             {(
               [
-                { id: 'catalogo', label: 'Men\u00fa' },
+                { id: 'catalogo', label: 'Menú' },
                 { id: 'reservar', label: 'Reservar' },
                 { id: 'horarios', label: 'Horarios' },
-                { id: 'resenas', label: 'Rese\u00f1as \u2605' },
+                { id: 'resenas', label: 'Reseñas \u2605' },
               ] as Array<{ id: TabFicha; label: string }>
             ).map((t) => (
               <button
@@ -215,7 +215,7 @@ export default function FichaComercioDrawer({
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <span className="text-[10px] font-bold uppercase text-amber-400">
-                          {item.tipo} \u00b7 {item.duracionOFormato}
+                          {item.tipo} · {item.duracionOFormato}
                         </span>
                         <h3 className="mt-0.5 text-sm font-bold text-white">
                           {item.nombre}
@@ -273,7 +273,7 @@ export default function FichaComercioDrawer({
                     </span>
                   </div>
                   <p className="mt-1 text-[11px] text-slate-400">
-                    Dispersi\u00f3n transparente: {formatCOP(netoAliado90)} (90% comercio) \u00b7{' '}
+                    Dispersión transparente: {formatCOP(netoAliado90)} (90% comercio) ·{' '}
                     {formatCOP(comisionPortal10)} (10% ecosistema C13)
                   </p>
                   <button
@@ -284,7 +284,7 @@ export default function FichaComercioDrawer({
                   >
                     {procesando
                       ? 'Procesando...'
-                      : 'Pagar en L\u00ednea / QR Ahora'}
+                      : 'Pagar en Línea / QR Ahora'}
                   </button>
                 </div>
               )}
@@ -342,7 +342,7 @@ export default function FichaComercioDrawer({
 
               <div>
                 <label className="block font-semibold text-slate-300">
-                  N\u00famero de Personas
+                  Número de Personas
                 </label>
                 <input
                   type="number"
