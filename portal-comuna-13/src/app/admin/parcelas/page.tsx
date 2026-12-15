@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { SuperadminGuard } from '@/components/auth/SuperadminGuard';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 import {
   esParcelaValida,
   getSectorPorZ,
@@ -706,6 +707,27 @@ export default function AdminParcelasPage() {
                     <span>Mobiliario en terraza mirador</span>
                   </label>
                 </div>
+            {/* SECCION_LED_MULTIMEDIA_PARCELAS */}
+            <div className="mt-4 border-t border-slate-800 pt-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                  Pantallas LED Programables &amp; Canal Multimedia 24/7
+                </span>
+                <button
+                  type="button"
+                  onClick={() => handleEliminarPropiedad(seleccionadaId)}
+                  disabled={!seleccionadaId}
+                  className="rounded-lg border border-rose-500/40 bg-rose-950/70 px-2.5 py-1 text-[11px] font-bold text-rose-200 transition hover:bg-rose-900 disabled:opacity-40"
+                >
+                  Eliminar Propiedad
+                </button>
+              </div>
+              <PanelLedCanal247
+                nodoIdSugerido={
+                  parcelas.find((item) => item.id === seleccionadaId)?.nodoId ?? null
+                }
+              />
+            </div>
 
                 {/* Clonar diseño desde otra parcela */}
                 <div className="mt-4 flex items-center gap-2 border-t border-slate-800 pt-3">
