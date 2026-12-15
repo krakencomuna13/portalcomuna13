@@ -762,7 +762,7 @@ function ParcelaMesh({
 
       {/* Letreros LED y Pantallas 24/7 estilo Tokio pegados a la propiedad (clic para ampliar HD) */}
       {unidadesMultimedia
-        .filter((u) => u.encendido && u.planActivo)
+        .filter((u) => u.encendido && u.planActivo && u.publicado !== false)
         .map((u) => (
           <PantallaLedTokioMesh
             key={u.id}

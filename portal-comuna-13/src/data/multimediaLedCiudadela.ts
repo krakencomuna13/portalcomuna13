@@ -1,5 +1,36 @@
 'use client';
 
+export type TecnologiaPantalla3D =
+  | 'microled_8k'
+  | 'oled_curvo'
+  | 'matriz_led_rgb'
+  | 'glass_led_transparente'
+  | 'totem_vertical_hd';
+
+export type TamanoPantalla3D = 'S' | 'M' | 'L' | 'XL' | 'XXL';
+
+export const CATALOGO_TECNOLOGIAS_3D: Record<
+  TecnologiaPantalla3D,
+  { label: string; badge: string; colorBorde: string; emissive: number }
+> = {
+  microled_8k: { label: 'MicroLED 8K Ultra-HD', badge: '8K HDR', colorBorde: '#22d3ee', emissive: 1.25 },
+  oled_curvo: { label: 'OLED Curvo Panorámico', badge: 'OLED CURVE', colorBorde: '#a855f7', emissive: 1.15 },
+  matriz_led_rgb: { label: 'Matriz LED Neón RGB', badge: 'LED NEON', colorBorde: '#f59e0b', emissive: 1.1 },
+  glass_led_transparente: { label: 'Glass-LED Transparente', badge: 'GLASS AR', colorBorde: '#34d399', emissive: 1.0 },
+  totem_vertical_hd: { label: 'Tótem Vertical Street', badge: 'TOTEM 4K', colorBorde: '#f43f5e', emissive: 1.2 },
+};
+
+export const PRESETS_TAMANO_3D: Record<
+  TamanoPantalla3D,
+  { label: string; ancho: number; alto: number }
+> = {
+  S: { label: 'S · Compacto Fachada', ancho: 0.55, alto: 0.2 },
+  M: { label: 'M · Estándar Comercio', ancho: 0.85, alto: 0.34 },
+  L: { label: 'L · Valla Esquinera', ancho: 1.15, alto: 0.52 },
+  XL: { label: 'XL · Mega Pantalla Shibuya', ancho: 1.45, alto: 0.72 },
+  XXL: { label: 'XXL · Torre Corona Azotea', ancho: 1.85, alto: 0.88 },
+};
+
 import { useEffect, useState } from 'react';
 import { DIRECTORIO_33 } from './directorio33';
 
@@ -25,6 +56,9 @@ export interface UnidadMultimediaCiudadela {
   posicion3D: { x: number; y: number; z: number };
   rotacion: { x: number; y: number; z: number };
   escala: { ancho: number; alto: number };
+  tecnologia?: TecnologiaPantalla3D;
+  tamanoPreset?: TamanoPantalla3D;
+  publicado?: boolean;
   encendido: boolean;
   planActivo: boolean;
   estadoPago: EstadoPagoMultimedia;
