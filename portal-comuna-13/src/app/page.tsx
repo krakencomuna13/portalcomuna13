@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { DirectorioNodos } from '@/components/portal/DirectorioNodos';
 import FichaComercioDrawer from '@/components/portal/FichaComercioDrawer';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
+import { useComercioYPlanoStore } from '@/data/comercioPlanoStore';
 
 const DioramaEscaleras = dynamic(
   () => import('@/components/three/DioramaEscaleras'),
@@ -28,10 +29,15 @@ export default function HomePage() {
     setFichaAbierta(true);
   };
 
-  const nodoActivo = useMemo(
-    () => DIRECTORIO_33.find((n) => n.id === seleccionadoId) ?? null,
-    [seleccionadoId]
-  );
+  const { comercios: comerciosEditados } = useComercioYPlanoStore();
+  const nodoActivo = useMemo(() => {
+    const base = DIRECTORIO_33.find((n) => n.id === seleccionadoId) ?? null;
+    if (!base) return null;
+    const ed = comerciosEditados[base.id];
+    if (!ed) return base;
+    if (ed.visible === false || ed.eliminado) return null;
+    return { ...base, nombre: ed.nombre || base.nombre, telefono: ed.telefono || base.telefono, direccion: ed.direccion || base.direccion };
+  }, [seleccionadoId, comerciosEditados]);
 
   return (
     <main className="min-h-screen bg-slate-950 text-white">
