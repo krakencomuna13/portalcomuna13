@@ -2,12 +2,15 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { getAuth, onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { getAuth, onAuthStateChanged, signOut, updateProfile, User } from 'firebase/auth';
+import { addDoc, collection, getFirestore, serverTimestamp } from 'firebase/firestore';
 import '@/lib/firebase/config';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
+import EstudioPlanoPropiedad from '@/components/planos/EstudioPlanoPropiedad';
 import { calcularNivel, RANGOS_COMERCIO, useEcosistemaRealComuna13 } from '@/data/gamificacionComuna13';
+import { FacturaPos, useComercioYPlanoStore } from '@/data/comercioPlanoStore';
 
 interface ItemProductoAliado { id: string; nombre: string; precioCop: number; stock: number; }
 
@@ -17,6 +20,14 @@ export default function AliadosDashboardPage() {
   const [cargando, setCargando] = useState(true);
   const [nodoAliadoId, setNodoAliadoId] = useState<number>(1);
   const [alerta, setAlerta] = useState('');
+  const [nombreOperador, setNombreOperador] = useState('');
+  const [guardandoPerfil, setGuardandoPerfil] = useState(false);
+  const [editandoComercio, setEditandoComercio] = useState(false);
+  const [formComercioNombre, setFormComercioNombre] = useState('');
+  const [formComercioTel, setFormComercioTel] = useState('');
+  const [formComercioRut, setFormComercioRut] = useState('');
+  const [formComercioDir, setFormComercioDir] = useState('');
+  const [formComercioVisible, setFormComercioVisible] = useState(true);
   const [catalogo, setCatalogo] = useState<ItemProductoAliado[]>([
     { id: 'prod-1', nombre: 'Tour Guiado Arte Urbano + Historia Viva', precioCop: 65000, stock: 25 },
     { id: 'prod-2', nombre: 'Combo Gastronomico Mirador 360', precioCop: 48000, stock: 40 },
@@ -25,40 +36,87 @@ export default function AliadosDashboardPage() {
   const [nuevoProdNombre, setNuevoProdNombre] = useState('');
   const [nuevoProdPrecio, setNuevoProdPrecio] = useState(50000);
   const [nuevoProdStock, setNuevoProdStock] = useState(20);
+  const [prodPosId, setProdPosId] = useState('prod-1');
+  const [cantPos, setCantPos] = useState(1);
+  const [cliNombre, setCliNombre] = useState('');
+  const [cliDoc, setCliDoc] = useState('');
+  const [cliEmail, setCliEmail] = useState('');
+  const [cliTel, setCliTel] = useState('');
+  const [ultimaFactura, setUltimaFactura] = useState<FacturaPos | null>(null);
 
   const { operaciones, comerciosGam, ajustarPuntosComercio, cambiarEstadoReserva } = useEcosistemaRealComuna13();
+  const { comercios, guardarComercio, facturas, registrarFacturaPos } = useComercioYPlanoStore();
 
   useEffect(() => {
     const auth = getAuth();
     const unsub = onAuthStateChanged(auth, (u) => {
       if (!u) { router.replace('/acceso?redirect=/aliados/dashboard'); return; }
       setUser(u);
+      setNombreOperador(u.displayName || u.email?.split('@')[0] || 'Kraken Digital Labs');
       setCargando(false);
     });
     return () => unsub();
   }, [router]);
 
-  const avisar = (msg: string) => { setAlerta(msg); setTimeout(() => setAlerta(''), 3200); };
+  const comercioInfo = comercios[nodoAliadoId];
+  useEffect(() => {
+    if (comercioInfo) {
+      setFormComercioNombre(comercioInfo.nombre);
+      setFormComercioTel(comercioInfo.telefono);
+      setFormComercioRut(comercioInfo.rut);
+      setFormComercioDir(comercioInfo.direccion);
+      setFormComercioVisible(comercioInfo.visible);
+    }
+  }, [comercioInfo]);
+
+  const avisar = (msg: string) => { setAlerta(msg); setTimeout(() => setAlerta(''), 3500); };
   const handleLogout = async () => { await signOut(getAuth()); try { localStorage.removeItem('pc13_rol'); } catch {} router.replace('/acceso'); };
+  const handleGuardarPerfil = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !nombreOperador.trim()) return;
+    setGuardandoPerfil(true);
+    try { await updateProfile(user, { displayName: nombreOperador.trim() }); avisar('Cambios del perfil guardados'); } finally { setGuardandoPerfil(false); }
+  };
+  const handleGuardarDatosComercio = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await guardarComercio(nodoAliadoId, { nombre: formComercioNombre.trim() || comercioInfo.nombre, telefono: formComercioTel.trim(), rut: formComercioRut.trim(), direccion: formComercioDir.trim(), visible: formComercioVisible });
+    setEditandoComercio(false);
+    avisar('Comercio actualizado: ' + formComercioNombre.trim());
+  };
+  const handleEliminarComercio = async () => {
+    await guardarComercio(nodoAliadoId, { visible: false, eliminado: true });
+    setEditandoComercio(false);
+    avisar('Comercio ocultado/eliminado');
+  };
+  const imprimirFacturaHtml = (fac: FacturaPos) => {
+    const w = window.open('', '_blank', 'width=720,height=820');
+    if (!w) return;
+    w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Factura ' + fac.numeroFactura + '</title><style>body{font-family:Arial,sans-serif;padding:28px;color:#0f172a}table{width:100%;border-collapse:collapse;margin-top:16px}th,td{border:1px solid #cbd5e1;padding:8px;font-size:13px}th{background:#0f172a;color:#fff}</style></head><body><h2>FACTURA ' + fac.numeroFactura + ' - ' + fac.comercioNombre + '</h2><p>RUT: ' + (comercioInfo?.rut || '') + ' | Tel: ' + (comercioInfo?.telefono || '') + '</p><p>Cliente: <strong>' + fac.clienteNombre + '</strong> (' + fac.clienteDocumento + ') | ' + fac.clienteEmail + '</p><table><thead><tr><th>Producto</th><th>Cant</th><th>Total</th><th>Neto 90%</th><th>Superadmin 10%</th></tr></thead><tbody><tr><td>' + fac.productoNombre + '</td><td>' + fac.cantidad + '</td><td>$' + fac.subtotalCop.toLocaleString('es-CO') + '</td><td>$' + fac.netoComercio90.toLocaleString('es-CO') + '</td><td>$' + fac.comisionSuperadmin10.toLocaleString('es-CO') + '</td></tr></tbody></table><script>window.onload=function(){window.print();}</script></body></html>');
+    w.document.close();
+  };
+  const handleFacturarPos = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const prod = catalogo.find((c) => c.id === prodPosId) || catalogo[0];
+    if (!prod || !cliNombre.trim()) return;
+    const subtotalCop = prod.precioCop * Math.max(1, Number(cantPos) || 1);
+    const fac = registrarFacturaPos({ nodoId: nodoAliadoId, comercioNombre: comercioInfo?.nombre || 'Comercio C13', productoNombre: prod.nombre, cantidad: Math.max(1, Number(cantPos) || 1), clienteNombre: cliNombre.trim(), clienteDocumento: cliDoc.trim() || '222222222', clienteEmail: cliEmail.trim() || 'cliente@portalcomuna13.com', clienteTelefono: cliTel.trim() || '+57 3000000000', subtotalCop });
+    setUltimaFactura(fac);
+    ajustarPuntosComercio(nodoAliadoId, 220, subtotalCop, 1, 0);
+    try { await addDoc(collection(getFirestore(), 'transacciones'), { referencia: fac.numeroFactura, nodoId: nodoAliadoId, comercioNombre: fac.comercioNombre, turistaEmail: fac.clienteEmail, subtotal: fac.subtotalCop, netoComercio90: fac.netoComercio90, comisionPlataforma10: fac.comisionSuperadmin10, creadoEn: serverTimestamp() }); } catch {}
+    fetch('/api/notificaciones/resend', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo: 'factura', para: fac.clienteEmail, clienteNombre: fac.clienteNombre, comercioNombre: fac.comercioNombre, codigo: fac.numeroFactura, detalle: fac.productoNombre + ' x' + fac.cantidad, totalCop: fac.subtotalCop }) }).catch(() => {});
+    setCliNombre(''); setCliDoc(''); setCliEmail(''); setCliTel('');
+    avisar('Factura ' + fac.numeroFactura + ' emitida (90/10) y enviada via Resend');
+  };
 
   const comercioActual = useMemo(() => comerciosGam.find((c) => c.nodoId === nodoAliadoId) || comerciosGam[0], [comerciosGam, nodoAliadoId]);
   const rangoComercio = useMemo(() => calcularNivel(comercioActual?.puntosReputacion || 0, RANGOS_COMERCIO), [comercioActual]);
   const reservasComercio = useMemo(() => operaciones.filter((op) => op.nodoId === nodoAliadoId), [operaciones, nodoAliadoId]);
-  const ingresosNetos90 = useMemo(() => reservasComercio.filter((r) => r.estado === 'completada').reduce((acc, r) => acc + r.netoComercioCop, 0), [reservasComercio]);
-
-  const handleAgregarProducto = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!nuevoProdNombre.trim()) return;
-    setCatalogo((prev) => [{ id: 'prod-' + Date.now(), nombre: nuevoProdNombre.trim(), precioCop: Number(nuevoProdPrecio) || 0, stock: Number(nuevoProdStock) || 1 }, ...prev]);
-    ajustarPuntosComercio(nodoAliadoId, 120);
-    setNuevoProdNombre('');
-    avisar('Producto publicado en tu vitrina (+120 pts de reputacion)');
-  };
-
-  const eliminarItem = (id: string) => { setCatalogo((prev) => prev.filter((item) => item.id !== id)); avisar('Producto retirado del catalogo'); };
+  const facturasComercio = useMemo(() => facturas.filter((f) => f.nodoId === nodoAliadoId), [facturas, nodoAliadoId]);
+  const ingresosNetos90 = useMemo(() => reservasComercio.filter((r) => r.estado === 'completada').reduce((a, r) => a + r.netoComercioCop, 0) + facturasComercio.reduce((a, f) => a + f.netoComercio90, 0), [reservasComercio, facturasComercio]);
+  const handleAgregarProducto = (e: React.FormEvent) => { e.preventDefault(); if (!nuevoProdNombre.trim()) return; setCatalogo((prev) => [{ id: 'prod-' + Date.now(), nombre: nuevoProdNombre.trim(), precioCop: Number(nuevoProdPrecio) || 0, stock: Number(nuevoProdStock) || 1 }, ...prev]); ajustarPuntosComercio(nodoAliadoId, 120); setNuevoProdNombre(''); avisar('Producto publicado (+120 pts)'); };
+  const eliminarItem = (id: string) => { setCatalogo((prev) => prev.filter((item) => item.id !== id)); avisar('Producto retirado'); };
   const formatCOP = (val: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(val);
-
-  if (cargando) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-xs uppercase tracking-widest text-cyan-400">Cargando Centro de Operaciones Comercio Aliado...</div>;
+  if (cargando) return <div className="flex min-h-screen items-center justify-center bg-slate-950 text-xs uppercase tracking-widest text-cyan-400">Cargando Comercio Aliado...</div>;
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
@@ -68,65 +126,95 @@ export default function AliadosDashboardPage() {
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded bg-cyan-500 px-2 py-0.5 text-xs font-extrabold text-slate-950">COMERCIO ALIADO</span>
               <span className={'rounded-full border px-3 py-0.5 text-xs font-black ' + rangoComercio.actual.badgeColor}>NIVEL {rangoComercio.actual.nivel}: {rangoComercio.actual.titulo.toUpperCase()}</span>
+              {!comercioInfo?.visible && <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">OCULTO</span>}
             </div>
-            <h1 className="mt-1.5 text-xl font-bold text-white">Centro de Ventas, Reservas y Posicionamiento Mundial</h1>
-            <p className="text-xs text-slate-400">Operador: {user?.displayName || user?.email}</p>
+            <h1 className="mt-1.5 text-xl font-bold text-white">{comercioInfo?.nombre || 'Comercio Aliado'}</h1>
+            <p className="text-xs text-slate-400">Operador: {nombreOperador} &middot; RUT: {comercioInfo?.rut} &middot; Tel: {comercioInfo?.telefono}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {alerta && <span className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">{alerta}</span>}
             <select value={nodoAliadoId} onChange={(e) => setNodoAliadoId(Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-cyan-300">
-              {DIRECTORIO_33.map((n) => (<option key={n.id} value={n.id}>Nodo #{n.id} - {n.nombre}</option>))}
+              {DIRECTORIO_33.map((n) => (<option key={n.id} value={n.id}>Nodo #{n.id} - {comercios[n.id]?.nombre || n.nombre}</option>))}
             </select>
-            <Link href="/" className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800">Mapa 3D</Link>
-            <button type="button" onClick={handleLogout} className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-rose-500">Salir</button>
+            <button type="button" onClick={() => setEditandoComercio((v) => !v)} className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300">Editar Datos Comercio</button>
+            <Link href="/" className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white">Mapa 3D</Link>
+            <button type="button" onClick={handleLogout} className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white">Salir</button>
           </div>
         </div>
       </header>
       <main className="mx-auto max-w-6xl space-y-6 p-6">
-        <section className="rounded-2xl border border-cyan-500/40 bg-gradient-to-br from-slate-900 via-slate-950 to-cyan-950/40 p-6 shadow-xl">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-cyan-400">Escalafon Comercial Comuna 13</span>
-              <h2 className="mt-1 text-2xl font-black text-white">{rangoComercio.actual.titulo} <span className="text-sm font-bold text-amber-300">({(comercioActual?.puntosReputacion || 0).toLocaleString('es-CO')} pts)</span></h2>
-              <p className="mt-1 text-xs text-slate-300">{rangoComercio.actual.beneficio}</p>
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form onSubmit={handleGuardarPerfil} className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/70 p-5 text-xs lg:col-span-5">
+            <h2 className="text-sm font-bold text-amber-400">Mi Perfil de Operador</h2>
+            <div><label className="text-slate-400">Nombre visible</label><input type="text" value={nombreOperador} onChange={(e) => setNombreOperador(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+            <button type="submit" disabled={guardandoPerfil} className="w-full rounded-lg bg-amber-400 py-2 font-black text-slate-950">{guardandoPerfil ? 'Guardando...' : 'Guardar Cambios de Perfil'}</button>
+          </form>
+          <form onSubmit={handleGuardarDatosComercio} className={'space-y-3 rounded-xl border p-5 text-xs lg:col-span-7 ' + (editandoComercio ? 'border-amber-400 bg-slate-900' : 'border-cyan-500/30 bg-slate-900/70')}>
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-bold text-cyan-400">Datos del Comercio (Nodo #{nodoAliadoId})</h2>
+              <button type="button" onClick={() => setFormComercioVisible((v) => !v)} className={'rounded px-2.5 py-1 text-[11px] font-bold ' + (formComercioVisible ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400')}>{formComercioVisible ? 'Visible' : 'Oculto'}</button>
             </div>
-            <div className="text-right">
-              {rangoComercio.siguiente ? (
-                <><p className="text-xs text-slate-400">Siguiente hito: <strong className="text-amber-300">{rangoComercio.siguiente.titulo}</strong></p><p className="text-xs font-bold text-white">Faltan {(rangoComercio.siguiente.minPuntos - (comercioActual?.puntosReputacion || 0)).toLocaleString('es-CO')} pts</p></>
-              ) : (<span className="rounded-xl border border-amber-400 bg-amber-500/20 px-3 py-1.5 text-xs font-black text-amber-300">EMINENCIA MUNDIAL CERTIFICADA</span>)}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div><label className="text-slate-400">Nombre Comercial (Ej. Kraken Digital Labs)</label><input type="text" value={formComercioNombre} onChange={(e) => setFormComercioNombre(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-bold text-white" /></div>
+              <div><label className="text-slate-400">RUT / NIT</label><input type="text" value={formComercioRut} onChange={(e) => setFormComercioRut(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+              <div><label className="text-slate-400">WhatsApp / Contacto</label><input type="text" value={formComercioTel} onChange={(e) => setFormComercioTel(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+              <div><label className="text-slate-400">Direccion</label><input type="text" value={formComercioDir} onChange={(e) => setFormComercioDir(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
             </div>
-          </div>
-          <div className="mt-4">
-            <div className="h-3 w-full overflow-hidden rounded-full bg-slate-800"><div style={{ width: rangoComercio.progreso + '%' }} className="h-full rounded-full bg-gradient-to-r from-emerald-400 via-cyan-400 to-amber-400 transition-all duration-500" /></div>
-            <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5">
-              {RANGOS_COMERCIO.map((r) => (
-                <div key={r.nivel} className={'rounded-lg border p-2 text-[11px] ' + ((comercioActual?.puntosReputacion || 0) >= r.minPuntos ? 'border-cyan-400/50 bg-cyan-500/10 text-white' : 'border-slate-800 bg-slate-950/60 text-slate-500')}>
-                  <span className="block font-extrabold">Nv.{r.nivel} - {r.minPuntos} pts</span>
-                  <span className="line-clamp-1 font-semibold">{r.titulo}</span>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <button type="button" onClick={handleEliminarComercio} className="rounded-lg border border-rose-500/40 px-3 py-2 font-bold text-rose-300">Ocultar / Eliminar Comercio</button>
+              <button type="submit" className="rounded-lg bg-cyan-500 px-5 py-2 font-black text-slate-950">Guardar Datos del Comercio</button>
+            </div>
+          </form>
+        </section>
+        <section className="grid grid-cols-1 gap-4 md:grid-cols-4">
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-emerald-400">Ingresos Netos (90%)</span><p className="mt-1.5 text-xl font-extrabold text-white">{formatCOP((comercioActual?.ventasCerradasCop || 0) * 0.9 + ingresosNetos90)}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-cyan-400">Facturas POS</span><p className="mt-1.5 text-xl font-extrabold text-white">{facturasComercio.length}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-amber-400">Reservas</span><p className="mt-1.5 text-xl font-extrabold text-white">{reservasComercio.length}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-fuchsia-400">Rango Comercial</span><p className="mt-1.5 text-xl font-extrabold text-white">{rangoComercio.actual.titulo}</p></div>
+        </section>
+        <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <form onSubmit={handleFacturarPos} className="space-y-3 rounded-xl border border-emerald-500/40 bg-slate-900/75 p-5 text-xs lg:col-span-6">
+            <span className="rounded bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-emerald-300">CAJA POS &middot; REGISTRO CLIENTE &amp; FACTURA</span>
+            <h2 className="text-base font-bold text-white">Facturar Producto y Registrar Cliente</h2>
+            <div className="grid grid-cols-3 gap-2">
+              <div className="col-span-2"><label className="text-slate-400">Producto</label><select value={prodPosId} onChange={(e) => setProdPosId(e.target.value)} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">{catalogo.map((p) => (<option key={p.id} value={p.id}>{p.nombre} ({formatCOP(p.precioCop)})</option>))}</select></div>
+              <div><label className="text-slate-400">Cantidad</label><input type="number" min={1} value={cantPos} onChange={(e) => setCantPos(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div><label className="text-slate-400">Nombre Cliente *</label><input type="text" required value={cliNombre} onChange={(e) => setCliNombre(e.target.value)} placeholder="Camila Restrepo" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+              <div><label className="text-slate-400">Cedula / NIT</label><input type="text" value={cliDoc} onChange={(e) => setCliDoc(e.target.value)} placeholder="1037654321" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+              <div><label className="text-slate-400">Email (Resend)</label><input type="email" value={cliEmail} onChange={(e) => setCliEmail(e.target.value)} placeholder="cliente@correo.com" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+              <div><label className="text-slate-400">Telefono</label><input type="text" value={cliTel} onChange={(e) => setCliTel(e.target.value)} placeholder="+57 300..." className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+            </div>
+            <button type="submit" className="w-full rounded-xl bg-gradient-to-r from-emerald-400 to-cyan-400 py-2.5 text-xs font-black text-slate-950">Emitir Factura y Liquidar 90/10</button>
+            {ultimaFactura && (
+              <div className="flex items-center justify-between rounded-lg border border-amber-400/50 bg-amber-500/10 p-3">
+                <span><strong className="text-amber-300">{ultimaFactura.numeroFactura}</strong> - {ultimaFactura.clienteNombre}</span>
+                <button type="button" onClick={() => imprimirFacturaHtml(ultimaFactura)} className="rounded bg-amber-400 px-3 py-1 font-extrabold text-slate-950">Imprimir Factura</button>
+              </div>
+            )}
+          </form>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-6">
+            <h2 className="text-base font-bold text-white">Reporte de Ventas Comercio (90%) ({facturasComercio.length})</h2>
+            <div className="mt-3 max-h-72 space-y-2 overflow-y-auto">
+              {facturasComercio.length === 0 ? (<p className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-400">Sin facturas POS aun.</p>) : facturasComercio.map((f) => (
+                <div key={f.id} className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs">
+                  <div><span className="font-bold text-cyan-300">{f.numeroFactura}</span> &middot; <strong className="text-white">{f.clienteNombre}</strong><span className="block text-[11px] text-emerald-400">Neto 90%: {formatCOP(f.netoComercio90)} (10% Superadmin: {formatCOP(f.comisionSuperadmin10)})</span></div>
+                  <button type="button" onClick={() => imprimirFacturaHtml(f)} className="rounded border border-slate-700 px-2.5 py-1 font-bold text-amber-300">Imprimir</button>
                 </div>
               ))}
             </div>
           </div>
         </section>
-        <section className="grid grid-cols-1 gap-4 md:grid-cols-4">
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-emerald-400">Ingresos Netos (90%)</span><p className="mt-1.5 text-xl font-extrabold text-white">{formatCOP((comercioActual?.ventasCerradasCop || 0) * 0.9 + ingresosNetos90)}</p><p className="mt-1 text-xs text-slate-400">Liquidacion directa al comercio</p></div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-cyan-400">Reservas en Cola</span><p className="mt-1.5 text-xl font-extrabold text-white">{reservasComercio.length}</p><p className="mt-1 text-xs text-slate-400">+350 pts por cada cierre completado</p></div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-amber-400">Check-ins Turistas</span><p className="mt-1.5 text-xl font-extrabold text-white">{comercioActual?.visitasCheckin || 0}</p><p className="mt-1 text-xs text-slate-400">Trafico verificado por QR</p></div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-fuchsia-400">Productos Activos</span><p className="mt-1.5 text-xl font-extrabold text-white">{catalogo.length}</p><p className="mt-1 text-xs text-slate-400">Visibles en Ficha 3D</p></div>
-        </section>
         <section className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
           <h2 className="text-base font-bold text-white">Operaciones y Reservas Entrantes ({reservasComercio.length})</h2>
           <div className="mt-4 space-y-3">
-            {reservasComercio.length === 0 ? (<p className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-400">No hay reservas pendientes para este nodo todavia.</p>) : reservasComercio.map((op) => (
+            {reservasComercio.length === 0 ? (<p className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-400">No hay reservas pendientes.</p>) : reservasComercio.map((op) => (
               <div key={op.id} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-800 bg-slate-950 p-4">
-                <div>
-                  <div className="flex items-center gap-2"><span className="rounded bg-cyan-500/20 px-2 py-0.5 text-xs font-bold text-cyan-300">{op.codigo}</span><span className="text-sm font-bold text-white">{op.turistaNombre}</span></div>
-                  <p className="mt-1 text-xs text-slate-300">{op.experiencia} - Fecha: {op.fecha} - {op.personas} personas</p>
-                  <p className="mt-1 text-xs text-emerald-400">Total: {formatCOP(op.valorTotalCop)} - <strong>Tu Neto (90%): {formatCOP(op.netoComercioCop)}</strong></p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  {op.estado === 'pendiente' && (<button type="button" onClick={() => { cambiarEstadoReserva(op.id, 'confirmada'); avisar('Reserva ' + op.codigo + ' confirmada'); }} className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-cyan-400">Confirmar Cupo</button>)}
-                  {op.estado !== 'completada' && (<button type="button" onClick={() => { cambiarEstadoReserva(op.id, 'completada'); avisar('Venta ' + op.codigo + ' liquidada! +350 pts hacia Eminencia Mundial'); }} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400">Completar y Liquidar (+350 pts)</button>)}
+                <div><span className="rounded bg-cyan-500/20 px-2 py-0.5 text-xs font-bold text-cyan-300">{op.codigo}</span> <strong className="text-sm text-white">{op.turistaNombre}</strong><p className="mt-1 text-xs text-slate-300">{op.experiencia} - {op.fecha} ({op.personas} pers.) - Neto 90%: <strong className="text-emerald-400">{formatCOP(op.netoComercioCop)}</strong></p></div>
+                <div className="flex items-center gap-2">
+                  {op.estado === 'pendiente' && (<button type="button" onClick={() => { cambiarEstadoReserva(op.id, 'confirmada'); avisar('Confirmada'); }} className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-bold text-slate-950">Confirmar</button>)}
+                  {op.estado !== 'completada' && (<button type="button" onClick={() => { cambiarEstadoReserva(op.id, 'completada'); avisar('Liquidada +350 pts'); }} className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950">Completar (+350 pts)</button>)}
                   <span className="rounded-lg border border-slate-700 px-2.5 py-1 text-[11px] font-bold uppercase text-amber-300">{op.estado}</span>
                 </div>
               </div>
@@ -135,27 +223,28 @@ export default function AliadosDashboardPage() {
         </section>
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form onSubmit={handleAgregarProducto} className="space-y-3 rounded-xl border border-slate-800 bg-slate-900/60 p-5 text-xs lg:col-span-5">
-            <h2 className="text-sm font-bold text-cyan-400">Agregar Producto o Servicio (+120 pts)</h2>
-            <div><label className="text-slate-400">Nombre del Producto / Tour</label><input type="text" required value={nuevoProdNombre} onChange={(e) => setNuevoProdNombre(e.target.value)} placeholder="Ej. Degustacion Cafe Especial" className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+            <h2 className="text-sm font-bold text-cyan-400">Agregar Producto (+120 pts)</h2>
+            <input type="text" required value={nuevoProdNombre} onChange={(e) => setNuevoProdNombre(e.target.value)} placeholder="Nombre del Producto / Tour" className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
             <div className="grid grid-cols-2 gap-3">
-              <div><label className="text-slate-400">Precio (COP)</label><input type="number" value={nuevoProdPrecio} onChange={(e) => setNuevoProdPrecio(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
-              <div><label className="text-slate-400">Stock / Cupos</label><input type="number" value={nuevoProdStock} onChange={(e) => setNuevoProdStock(Number(e.target.value))} className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" /></div>
+              <input type="number" value={nuevoProdPrecio} onChange={(e) => setNuevoProdPrecio(Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
+              <input type="number" value={nuevoProdStock} onChange={(e) => setNuevoProdStock(Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white" />
             </div>
-            <button type="submit" className="w-full rounded-lg bg-cyan-500 py-2 font-bold text-slate-950 hover:bg-cyan-400">Publicar en Vitrina 3D</button>
+            <button type="submit" className="w-full rounded-lg bg-cyan-500 py-2 font-bold text-slate-950">Publicar en Vitrina</button>
           </form>
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-7">
-            <h2 className="text-sm font-bold text-white">Catalogo Activo en Ficha Digital</h2>
-            <div className="mt-3 space-y-2.5">
+            <h2 className="text-sm font-bold text-white">Catalogo Activo</h2>
+            <div className="mt-3 space-y-2">
               {catalogo.map((item) => (
-                <div key={item.id} className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 p-3.5">
+                <div key={item.id} className="flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 p-3">
                   <div><p className="text-xs font-bold text-white">{item.nombre}</p><p className="text-[11px] text-slate-400">{formatCOP(item.precioCop)} - Stock: {item.stock}</p></div>
-                  <button type="button" onClick={() => eliminarItem(item.id)} className="rounded-lg border border-rose-500/40 px-3 py-1 text-xs text-rose-300 hover:bg-rose-950/40">Quitar</button>
+                  <button type="button" onClick={() => eliminarItem(item.id)} className="rounded-lg border border-rose-500/40 px-3 py-1 text-xs text-rose-300">Quitar</button>
                 </div>
               ))}
             </div>
           </div>
         </section>
-        <ModuloResenasVisitantes nodoIdInicial={nodoAliadoId} tituloSeccion="Reputacion y Resenas de Visitantes en tu Comercio" />
+        <EstudioPlanoPropiedad propiedadId={'P-' + String(nodoAliadoId).padStart(2, '0')} tituloPropiedad={comercioInfo?.nombre || 'Propiedad Comuna 13'} />
+        <ModuloResenasVisitantes nodoIdInicial={nodoAliadoId} tituloSeccion="Reputacion y Resenas de Visitantes" />
         <PanelLedCanal247 />
       </main>
     </div>
