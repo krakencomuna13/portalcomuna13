@@ -27,6 +27,36 @@ export interface UnidadMultimediaCiudadela {
   creadoEn: string;
 }
 
+export type TipoUnidadMultimedia = 'letrero_led' | 'pantalla_247';
+export type Anclaje3D =
+  | 'fachada_frontal'
+  | 'azotea_techo'
+  | 'lateral_izquierdo'
+  | 'lateral_derecho'
+  | 'voladizo_calle'
+  | 'totem_suelo';
+export type EstadoPagoMultimedia = 'pagado' | 'pendiente' | 'vencido';
+
+export interface UnidadMultimediaCiudadela {
+  id: string;
+  parcelaId: string;
+  nodoId?: number | null;
+  comercioNombre: string;
+  tipo: TipoUnidadMultimedia;
+  textoMarquesina?: string;
+  streamUrlOrAnimacion?: string;
+  anclaje: Anclaje3D;
+  posicion3D: { x: number; y: number; z: number };
+  rotacion: { x: number; y: number; z: number };
+  escala: { ancho: number; alto: number };
+  encendido: boolean;
+  planActivo: boolean;
+  estadoPago: EstadoPagoMultimedia;
+  tarifaMensualCop: number;
+  fechaVencimiento: string;
+  creadoEn: string;
+}
+
 export type TipoMedioCanal = 'video' | 'url' | 'animacion';
 export type EstiloAnimacionCanal = 'ondas_neon' | 'escaleras_pulso' | 'ruta_33_nodos';
 
@@ -65,6 +95,7 @@ export interface ProgramaCanal247 {
 }
 
 export interface EstadoMultimediaLedCiudadela {
+  unidades3D: UnidadMultimediaCiudadela[];
   letreros: LetreroLedComercio[];
   canal247: {
     encendido247: boolean;
@@ -111,6 +142,48 @@ export const PROGRAMACION_CANAL_INICIAL: ProgramaCanal247[] = [
   },
 ];
 
+export function generarUnidades3DIniciales(): UnidadMultimediaCiudadela[] {
+  return [
+    {
+      id: 'u3d-p01-led',
+      parcelaId: 'P-01',
+      nodoId: 1,
+      comercioNombre: 'Kraken Mirador Principal',
+      tipo: 'letrero_led',
+      textoMarquesina: 'COMUNA 13 VIVA · TOUR Y MIRADOR 24/7',
+      anclaje: 'azotea_techo',
+      posicion3D: { x: 0, y: 0.35, z: 0.05 },
+      rotacion: { x: 0, y: 0, z: 0 },
+      escala: { ancho: 0.92, alto: 0.18 },
+      encendido: true,
+      planActivo: true,
+      estadoPago: 'pagado',
+      tarifaMensualCop: 180000,
+      fechaVencimiento: '2027-01-31',
+      creadoEn: new Date().toISOString(),
+    },
+    {
+      id: 'u3d-p08-pantalla',
+      parcelaId: 'P-08',
+      nodoId: 8,
+      comercioNombre: 'Cremas Doña Consuelo',
+      tipo: 'pantalla_247',
+      textoMarquesina: 'CREMAS ARTESANALES Y MANGO BICHE EN VIVO',
+      streamUrlOrAnimacion: 'escaleras_pulso',
+      anclaje: 'fachada_frontal',
+      posicion3D: { x: 0, y: 0.08, z: 0.04 },
+      rotacion: { x: 0, y: 0, z: 0 },
+      escala: { ancho: 0.72, alto: 0.42 },
+      encendido: true,
+      planActivo: true,
+      estadoPago: 'pagado',
+      tarifaMensualCop: 250000,
+      fechaVencimiento: '2027-01-31',
+      creadoEn: new Date().toISOString(),
+    },
+  ];
+}
+
 export function generarEstadoMultimediaLedInicial(): EstadoMultimediaLedCiudadela {
   const baseNodos = DIRECTORIO_33.slice(0, 8);
   const letreros: LetreroLedComercio[] = baseNodos.map((nodo, idx) => ({
@@ -143,6 +216,7 @@ export function generarEstadoMultimediaLedInicial(): EstadoMultimediaLedCiudadel
   }));
 
   return {
+    unidades3D: generarUnidades3DIniciales(),
     letreros,
     canal247: {
       encendido247: true,
@@ -334,6 +408,51 @@ export function useMultimediaLedCiudadela() {
     });
   };
 
+  const crearUnidad3D = (
+    nueva: Omit<UnidadMultimediaCiudadela, 'id' | 'creadoEn'>
+  ) => {
+    setEstado((prev) => {
+      const item: UnidadMultimediaCiudadela = {
+        ...nueva,
+        id: `u3d-${Date.now()}`,
+        creadoEn: new Date().toISOString(),
+      };
+      const next: EstadoMultimediaLedCiudadela = {
+        ...prev,
+        unidades3D: [item, ...(prev.unidades3D || [])],
+      };
+      guardarMultimediaLed(next);
+      return next;
+    });
+  };
+
+  const actualizarUnidad3D = (
+    unidadId: string,
+    patch: Partial<UnidadMultimediaCiudadela>
+  ) => {
+    setEstado((prev) => {
+      const next: EstadoMultimediaLedCiudadela = {
+        ...prev,
+        unidades3D: (prev.unidades3D || []).map((u) =>
+          u.id === unidadId ? { ...u, ...patch } : u
+        ),
+      };
+      guardarMultimediaLed(next);
+      return next;
+    });
+  };
+
+  const eliminarUnidad3D = (unidadId: string) => {
+    setEstado((prev) => {
+      const next: EstadoMultimediaLedCiudadela = {
+        ...prev,
+        unidades3D: (prev.unidades3D || []).filter((u) => u.id !== unidadId),
+      };
+      guardarMultimediaLed(next);
+      return next;
+    });
+  };
+
   const restaurarMultimediaLed = () => {
     const init = generarEstadoMultimediaLedInicial();
     guardarMultimediaLed(init);
@@ -350,6 +469,9 @@ export function useMultimediaLedCiudadela() {
     agregarProgramaCanal,
     eliminarProgramaCanal,
     eliminarLetrero,
+    crearUnidad3D,
+    actualizarUnidad3D,
+    eliminarUnidad3D,
     restaurarMultimediaLed,
   };
 }
