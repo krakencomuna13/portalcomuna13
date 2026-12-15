@@ -23,11 +23,21 @@ const DioramaEscaleras = dynamic(
 export default function HomePage() {
   const [seleccionadoId, setSeleccionadoId] = useState<number | null>(null);
   const [fichaAbierta, setFichaAbierta] = useState<boolean>(false);
+  const [nfcAtribucion, setNfcAtribucion] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const nodoParam = Number(params.get('nodo'));
+    const refParam = params.get('ref');
+    const tagParam = params.get('tag');
+    if (refParam) {
+      localStorage.setItem('c13_nfc_ref', refParam);
+      setNfcAtribucion('Pase VIP · ' + refParam);
+    } else if (tagParam) {
+      localStorage.setItem('c13_nfc_tag', tagParam);
+      setNfcAtribucion('Acceso NFC · ' + tagParam);
+    }
     if (nodoParam >= 1 && nodoParam <= 33) {
       setSeleccionadoId(nodoParam);
       setFichaAbierta(true);
@@ -59,6 +69,11 @@ export default function HomePage() {
           </p>
         </div>
         <nav className="flex flex-wrap items-center gap-3 text-sm">
+          {nfcAtribucion && (
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
+              {nfcAtribucion}
+            </span>
+          )}
           <Link
             href="/acceso"
             className="rounded-lg bg-amber-500 px-4 py-2 font-semibold text-slate-950 hover:bg-amber-400"
