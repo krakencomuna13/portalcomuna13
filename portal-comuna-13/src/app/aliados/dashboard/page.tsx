@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { getAuth, onAuthStateChanged, signOut, User } from 'firebase/auth';
 import { useRouter } from 'next/navigation';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 
 interface ProductoAliado {
   id: string;
@@ -232,6 +233,7 @@ export default function AliadosDashboardPage() {
           </div>
         </div>
       </section>
+          <PanelLedCanal247 />
     </main>
   );
 }
