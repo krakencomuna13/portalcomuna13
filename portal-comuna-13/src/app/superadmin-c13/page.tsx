@@ -1188,6 +1188,31 @@ export default function AdminCiudadelaPage() {
                   >
                     Descargar Matriz 33 QR/NFC
                   </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const filas = ['Serial,SoporteFisico,Perfil,URL_Grabar_NFC_Tools'];
+                      for (let i = 1; i <= 33; i++) {
+                        filas.push('NFC-' + String(i).padStart(3, '0') + ',Tarjeta Blanca,Mostrador Comercio Nodo #' + i + ',https://portalcomuna13.krakendigitalabs.com/?nodo=' + i + '&tag=mesa');
+                      }
+                      for (let i = 34; i <= 66; i++) {
+                        const n = i - 33;
+                        filas.push('NFC-' + String(i).padStart(3, '0') + ',Tarjeta Negra VIP,Embajador / Guia #' + n + ',https://portalcomuna13.krakendigitalabs.com/?nodo=' + n + '&ref=VIP-' + n);
+                      }
+                      for (let i = 67; i <= 100; i++) {
+                        const s = i - 66;
+                        filas.push('NFC-' + String(i).padStart(3, '0') + ',Llavero Circulo NFC,Souvenir Viral #' + s + ',https://portalcomuna13.krakendigitalabs.com/?tag=llavero-' + s);
+                      }
+                      const blob = new Blob([filas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                      const a = document.createElement('a');
+                      a.href = URL.createObjectURL(blob);
+                      a.download = 'lote-100-tarjetas-y-llaveros-nfc-c13.csv';
+                      a.click();
+                    }}
+                    className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/25"
+                  >
+                    Lote 100 NFC (CSV)
+                  </button>
                 </div>
               </div>
               <div className="mt-2 max-h-52 space-y-2 overflow-y-auto">
