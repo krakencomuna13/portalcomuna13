@@ -1145,7 +1145,51 @@ export default function AdminCiudadelaPage() {
               </div>
             </form>
             <div className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs lg:col-span-6">
-              <h3 className="text-sm font-bold text-emerald-400">Libro Contable POS &middot; Comision 10% Superadmin ({facturas.length})</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-bold text-emerald-400">Libro Contable POS &middot; Comision 10% Superadmin ({facturas.length})</h3>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const encabezado = ['NumeroFactura', 'Comercio', 'Cliente', 'SubtotalCOP', 'NetoComercio90', 'ComisionSuperadmin10'];
+                      const lineas = facturas.map((f) => [
+                        f.numeroFactura,
+                        '"' + String(f.comercioNombre || '').replace(/"/g, '""') + '"',
+                        '"' + String(f.clienteNombre || '').replace(/"/g, '""') + '"',
+                        f.subtotalCop,
+                        f.netoComercio90,
+                        f.comisionSuperadmin10,
+                      ].join(','));
+                      const csv = [encabezado.join(','), ...lineas].join('\n');
+                      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                      const a = document.createElement('a');
+                      a.href = URL.createObjectURL(blob);
+                      a.download = 'contabilidad-comuna13-90-10.csv';
+                      a.click();
+                    }}
+                    className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300 hover:bg-emerald-500/25"
+                  >
+                    Exportar Libro CSV 90/10
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const filas = ['NodoID,EnlaceFisicoQR_NFC'];
+                      for (let i = 1; i <= 33; i++) {
+                        filas.push(i + ',https://portalcomuna13.krakendigitalabs.com/?nodo=' + i);
+                      }
+                      const blob = new Blob([filas.join('\n')], { type: 'text/csv;charset=utf-8;' });
+                      const a = document.createElement('a');
+                      a.href = URL.createObjectURL(blob);
+                      a.download = 'matriz-33-nodos-qr-nfc.csv';
+                      a.click();
+                    }}
+                    className="rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1 text-[11px] font-bold text-cyan-300 hover:bg-cyan-500/25"
+                  >
+                    Descargar Matriz 33 QR/NFC
+                  </button>
+                </div>
+              </div>
               <div className="mt-2 max-h-52 space-y-2 overflow-y-auto">
                 {facturas.length === 0 ? (<p className="text-slate-500">Sin facturas POS aun.</p>) : facturas.map((f) => (
                   <div key={f.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900 p-2.5">
