@@ -1,0 +1,18 @@
+{
+  "name": "Portal Comuna 13 · Ciudadela Interactiva",
+  "short_name": "Comuna 13",
+  "description": "Ecosistema digital 3D, directorio de 33 comercios y pagos directos en Escaleras Eléctricas y La Independencia, Medellín.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#020617",
+  "theme_color": "#020617",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='96' fill='%23020617'/><text x='50%' y='58%' dominant-baseline='middle' text-anchor='middle' font-size='280'>���️</text></svg>",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

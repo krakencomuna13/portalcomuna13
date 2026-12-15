@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { DirectorioNodos } from '@/components/portal/DirectorioNodos';
@@ -24,6 +24,16 @@ export default function HomePage() {
   const [seleccionadoId, setSeleccionadoId] = useState<number | null>(null);
   const [fichaAbierta, setFichaAbierta] = useState<boolean>(false);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const nodoParam = Number(params.get('nodo'));
+    if (nodoParam >= 1 && nodoParam <= 33) {
+      setSeleccionadoId(nodoParam);
+      setFichaAbierta(true);
+    }
+  }, []);
+
   const handleSeleccionar = (nodo: NodoComuna13) => {
     setSeleccionadoId(nodo.id);
     setFichaAbierta(true);
@@ -45,7 +55,7 @@ export default function HomePage() {
         <div>
           <h1 className="text-xl font-bold tracking-tight">Portal Comuna 13</h1>
           <p className="text-xs text-slate-400">
-            Sector Escaleras El\u00e9ctricas y La Independencia \u00b7 33 nodos interactivos
+            Sector Escaleras Eléctricas y La Independencia · 33 nodos interactivos
           </p>
         </div>
         <nav className="flex flex-wrap items-center gap-3 text-sm">

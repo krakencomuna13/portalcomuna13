@@ -85,15 +85,14 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    // 3. Modo Sandbox Certificado (Opera inmediatamente sin llaves externas)
-    return NextResponse.json({
-      modo: 'sandbox_verificado',
-      referencia,
-      comprobanteHash: crypto.createHash('sha256').update(referencia + ':' + monto).digest('hex').slice(0, 16).toUpperCase(),
-      pasarela,
-      turistaNombre,
-      split: { subtotal: monto, netoComercio90, comisionPlataforma10 },
-    });
+    // 3. Sin pasarela activa en entorno: rechazar sin simular pagos ficticios
+    return NextResponse.json(
+      {
+        error: 'Pasarela de pago no configurada en servidor. Verifica NEXT_PUBLIC_WOMPI_PUBLIC_KEY / WOMPI_INTEGRITY_SECRET o STRIPE_SECRET_KEY.',
+        pasarelaSolicitada: pasarela,
+      },
+      { status: 503 }
+    );
   } catch (err) {
     return NextResponse.json({ error: 'Error procesando checkout: ' + String(err) }, { status: 500 });
   }
