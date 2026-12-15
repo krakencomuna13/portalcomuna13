@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getAuth, onAuthStateChanged, signOut, User } from 'firebase/auth';
+import { addDoc, collection, getFirestore, serverTimestamp } from 'firebase/firestore';
 import '@/lib/firebase/config';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
@@ -21,7 +22,9 @@ export default function TuristaPanelPage() {
   const [valorResCop, setValorResCop] = useState<number>(120000);
   const [enviandoRes, setEnviandoRes] = useState(false);
 
-  const { operaciones, obtenerPerfilTurista, sumarXpTurista, ajustarPuntosComercio, crearReservaReal } = useEcosistemaRealComuna13();
+  const { operaciones, obtenerPerfilTurista, sumarXpTurista, ajustarPuntosComercio, crearReservaReal, cambiarEstadoReserva } = useEcosistemaRealComuna13();
+  const [pagandoId, setPagandoId] = useState<string | null>(null);
+  const [pasarelaSel, setPasarelaSel] = useState<'wompi' | 'stripe'>('wompi');
 
   useEffect(() => {
     const auth = getAuth();
@@ -58,6 +61,58 @@ export default function TuristaPanelPage() {
       const op = await crearReservaReal({ turistaUid: uid, turistaNombre: nombreTurista, turistaEmail: emailTurista, nodoId: nodoReservaId, experiencia: experienciaTxt, fecha: fechaRes, personas: personasRes, valorTotalCop: valorResCop });
       avisar('Reserva ' + op.codigo + ' creada (+180 XP). El comercio ya la recibio en tiempo real.');
     } finally { setEnviandoRes(false); }
+  };
+
+  
+  const handlePagarReserva = async (op: { id: string; codigo: string; nodoId: number; comercioNombre: string; experiencia: string; valorTotalCop: number }) => {
+    setPagandoId(op.id);
+    try {
+      const res = await fetch('/api/pagos/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          reservaId: op.id,
+          codigo: op.codigo,
+          nodoId: op.nodoId,
+          comercioNombre: op.comercioNombre,
+          experiencia: op.experiencia,
+          turistaEmail: emailTurista,
+          turistaNombre: nombreTurista,
+          subtotalCop: op.valorTotalCop,
+          pasarela: pasarelaSel,
+        }),
+      });
+      const data = await res.json();
+      if (data.checkoutUrl) {
+        window.location.href = data.checkoutUrl;
+        return;
+      }
+      const db = getFirestore();
+      const netoComercio90 = Math.round(op.valorTotalCop * 0.9);
+      const comisionPlataforma10 = op.valorTotalCop - netoComercio90;
+      await addDoc(collection(db, 'transacciones'), {
+        referencia: data.referencia || op.codigo,
+        reservaId: op.id,
+        nodoId: op.nodoId,
+        comercioNombre: op.comercioNombre,
+        turistaUid: uid,
+        turistaEmail: emailTurista,
+        subtotal: op.valorTotalCop,
+        netoComercio90,
+        comisionPlataforma10,
+        pasarela: pasarelaSel,
+        estado: 'aprobada',
+        creadoEn: serverTimestamp(),
+      });
+      await cambiarEstadoReserva(op.id, 'confirmada');
+      sumarXpTurista(uid, nombreTurista, emailTurista, 250);
+      ajustarPuntosComercio(op.nodoId, 200);
+      avisar('Pago ' + (data.referencia || op.codigo) + ' aprobado (' + pasarelaSel.toUpperCase() + '). +250 XP acreditados!');
+    } catch {
+      avisar('No se pudo completar el cobro. Verifica tu conexion.');
+    } finally {
+      setPagandoId(null);
+    }
   };
 
   const formatCOP = (val: number) => new Intl.NumberFormat('es-CO', { style: 'currency', currency: 'COP', maximumFractionDigits: 0 }).format(val);
@@ -129,12 +184,31 @@ export default function TuristaPanelPage() {
             <button type="submit" disabled={enviandoRes} className="w-full rounded-xl bg-gradient-to-r from-amber-400 to-yellow-300 py-2.5 text-xs font-black text-slate-950 shadow-lg hover:brightness-110 disabled:opacity-50">{enviandoRes ? 'Enviando al comercio...' : 'Confirmar Reserva (' + formatCOP(valorResCop) + ') - Ganar +180 XP'}</button>
           </form>
           <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-7">
-            <h2 className="text-base font-bold text-white">Mis Reservas y Trazabilidad en Vivo ({misOperaciones.length})</h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-white">Mis Reservas y Pagos Online ({misOperaciones.length})</h2>
+              <div className="flex items-center gap-1.5 text-xs">
+                <span className="text-slate-400">Pasarela:</span>
+                <button type="button" onClick={() => setPasarelaSel('wompi')} className={'rounded px-2.5 py-1 font-bold ' + (pasarelaSel === 'wompi' ? 'bg-emerald-500 text-slate-950' : 'bg-slate-800 text-slate-300')}>Wompi COP</button>
+                <button type="button" onClick={() => setPasarelaSel('stripe')} className={'rounded px-2.5 py-1 font-bold ' + (pasarelaSel === 'stripe' ? 'bg-indigo-500 text-white' : 'bg-slate-800 text-slate-300')}>Stripe USD/COP</button>
+              </div>
+            </div>
             <div className="mt-4 space-y-3">
               {misOperaciones.length === 0 ? (<p className="rounded-xl border border-slate-800 bg-slate-950 p-4 text-xs text-slate-400">Aun no tienes reservas registradas.</p>) : misOperaciones.map((op) => (
                 <div key={op.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-800 bg-slate-950 p-4">
                   <div><div className="flex items-center gap-2"><span className="rounded bg-slate-800 px-2 py-0.5 text-[11px] font-bold text-cyan-300">{op.codigo}</span><span className="text-xs font-bold text-white">{op.comercioNombre}</span></div><p className="mt-1 text-xs text-slate-300">{op.experiencia} - {op.fecha} ({op.personas} pers.)</p><p className="mt-0.5 text-xs font-bold text-amber-400">Total: {formatCOP(op.valorTotalCop)}</p></div>
-                  <span className={'rounded-full px-3 py-1 text-xs font-extrabold uppercase ' + (op.estado === 'completada' ? 'bg-emerald-500/20 text-emerald-300' : op.estado === 'confirmada' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300')}>{op.estado}</span>
+                  <div className="flex items-center gap-2">
+                    {op.estado === 'pendiente' && (
+                      <button
+                        type="button"
+                        disabled={pagandoId === op.id}
+                        onClick={() => handlePagarReserva(op)}
+                        className="rounded-lg bg-gradient-to-r from-emerald-400 to-cyan-400 px-3 py-1.5 text-xs font-black text-slate-950 hover:brightness-110 disabled:opacity-50"
+                      >
+                        {pagandoId === op.id ? 'Procesando...' : 'Pagar (' + pasarelaSel.toUpperCase() + ') +250 XP'}
+                      </button>
+                    )}
+                    <span className={'rounded-full px-3 py-1 text-xs font-extrabold uppercase ' + (op.estado === 'completada' ? 'bg-emerald-500/20 text-emerald-300' : op.estado === 'confirmada' ? 'bg-cyan-500/20 text-cyan-300' : 'bg-amber-500/20 text-amber-300')}>{op.estado}</span>
+                  </div>
                 </div>
               ))}
             </div>
