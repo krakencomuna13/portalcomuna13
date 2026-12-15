@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { getAuth, onAuthStateChanged, signOut, User } from 'firebase/auth';
 import '@/lib/firebase/config';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
 
 export default function TuristaPanelPage() {
   const router = useRouter();
@@ -134,6 +135,7 @@ export default function TuristaPanelPage() {
             })}
           </div>
         </section>
+        <ModuloResenasVisitantes nodoIdInicial={favoritos[0] || 1} tituloSeccion="Califica Comercios y Nodos Turísticos" />
       </main>
     </div>
   );
