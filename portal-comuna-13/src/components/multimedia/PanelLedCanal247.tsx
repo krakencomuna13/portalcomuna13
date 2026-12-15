@@ -4,7 +4,9 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   EstiloAnimacionCanal,
   ProgramaCanal247,
+  Anclaje3D,
   TipoMedioCanal,
+  TipoUnidadMultimedia,
   useMultimediaLedCiudadela,
 } from '@/data/multimediaLedCiudadela';
 
@@ -58,8 +60,25 @@ export default function PanelLedCanal247({
     agregarProgramaCanal,
     eliminarProgramaCanal,
     eliminarLetrero,
+    crearUnidad3D,
+    actualizarUnidad3D,
+    eliminarUnidad3D,
     restaurarMultimediaLed,
   } = useMultimediaLedCiudadela();
+
+  const [nuevoTipo3D, setNuevoTipo3D] = useState<TipoUnidadMultimedia>('letrero_led');
+  const [nuevaParcela3D, setNuevaParcela3D] = useState<string>('P-01');
+  const [nuevoComercio3D, setNuevoComercio3D] = useState<string>('');
+  const [nuevoTexto3D, setNuevoTexto3D] = useState<string>('');
+  const [nuevoAnclaje3D, setNuevoAnclaje3D] = useState<Anclaje3D>('fachada_frontal');
+  const [posX3D, setPosX3D] = useState<number>(0);
+  const [posY3D, setPosY3D] = useState<number>(0.1);
+  const [posZ3D, setPosZ3D] = useState<number>(0);
+  const [rotY3D, setRotY3D] = useState<number>(0);
+  const [ancho3D, setAncho3D] = useState<number>(0.85);
+  const [alto3D, setAlto3D] = useState<number>(0.24);
+  const [tarifa3D, setTarifa3D] = useState<number>(180000);
+  const [pagadoInicial3D, setPagadoInicial3D] = useState<boolean>(true);
 
   const letreroInicialId = useMemo(() => {
     if (nodoIdSugerido) {
@@ -142,7 +161,245 @@ export default function PanelLedCanal247({
   };
 
   return (
-    <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
+    <div data-kraken-led-3d="true">
+      {/* CONSTRUCTOR 3D DE LETREROS Y PANTALLAS + CONTROL DE SUSCRIPCIÓN PAGADA */}
+      <div className="mb-4 rounded-xl border border-cyan-500/30 bg-slate-950/90 p-3.5">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h4 className="text-xs font-black uppercase tracking-wider text-cyan-300">
+              Constructor 3D de Letreros LED &amp; Pantallas 24/7 + Suscripción Pagada
+            </h4>
+            <p className="text-[11px] text-slate-400">
+              Crea unidades, ubícalas en cualquier cara/posición 3D y activa/suspende según pago del comercio.
+            </p>
+          </div>
+          <span className="rounded-full border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-300">
+            {(estado.unidades3D || []).filter((u) => u.encendido && u.planActivo).length} activas en 3D
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+          <select
+            value={nuevoTipo3D}
+            onChange={(e) => setNuevoTipo3D(e.target.value as TipoUnidadMultimedia)}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="letrero_led">⚡ Letrero LED 3D</option>
+            <option value="pantalla_247">��� Pantalla Multimedia 24/7</option>
+          </select>
+
+          <input
+            type="text"
+            value={nuevaParcela3D}
+            onChange={(e) => setNuevaParcela3D(e.target.value.toUpperCase())}
+            placeholder="Parcela (ej: P-01)"
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+          />
+
+          <input
+            type="text"
+            value={nuevoComercio3D}
+            onChange={(e) => setNuevoComercio3D(e.target.value)}
+            placeholder="Nombre del comercio"
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+          />
+
+          <select
+            value={nuevoAnclaje3D}
+            onChange={(e) => setNuevoAnclaje3D(e.target.value as Anclaje3D)}
+            className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+          >
+            <option value="fachada_frontal">Fachada Frontal</option>
+            <option value="azotea_techo">Azotea / Techo</option>
+            <option value="lateral_izquierdo">Lateral Izquierdo</option>
+            <option value="lateral_derecho">Lateral Derecho</option>
+            <option value="voladizo_calle">Voladizo hacia Calle</option>
+            <option value="totem_suelo">Tótem Independiente en Suelo</option>
+          </select>
+        </div>
+
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-6">
+          <label className="text-[10px] text-slate-400">
+            Eje X
+            <input
+              type="number"
+              step="0.05"
+              value={posX3D}
+              onChange={(e) => setPosX3D(Number(e.target.value))}
+              className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+            />
+          </label>
+          <label className="text-[10px] text-slate-400">
+            Altura Y
+            <input
+              type="number"
+              step="0.05"
+              value={posY3D}
+              onChange={(e) => setPosY3D(Number(e.target.value))}
+              className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+            />
+          </label>
+          <label className="text-[10px] text-slate-400">
+            Prof. Z
+            <input
+              type="number"
+              step="0.05"
+              value={posZ3D}
+              onChange={(e) => setPosZ3D(Number(e.target.value))}
+              className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+            />
+          </label>
+          <label className="text-[10px] text-slate-400">
+            Giro Y (°)
+            <input
+              type="number"
+              step="15"
+              value={rotY3D}
+              onChange={(e) => setRotY3D(Number(e.target.value))}
+              className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+            />
+          </label>
+          <label className="text-[10px] text-slate-400">
+            Ancho
+            <input
+              type="number"
+              step="0.05"
+              min="0.2"
+              max="2.5"
+              value={ancho3D}
+              onChange={(e) => setAncho3D(Number(e.target.value))}
+              className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+            />
+          </label>
+          <label className="text-[10px] text-slate-400">
+            Alto
+            <input
+              type="number"
+              step="0.05"
+              min="0.1"
+              max="1.5"
+              value={alto3D}
+              onChange={(e) => setAlto3D(Number(e.target.value))}
+              className="mt-0.5 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-white"
+            />
+          </label>
+        </div>
+
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            value={nuevoTexto3D}
+            onChange={(e) => setNuevoTexto3D(e.target.value)}
+            placeholder="Texto LED o transmisión a proyectar en el 3D..."
+            className="min-w-[200px] flex-1 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-white"
+          />
+          <input
+            type="number"
+            step="10000"
+            value={tarifa3D}
+            onChange={(e) => setTarifa3D(Number(e.target.value))}
+            title="Tarifa mensual COP"
+            className="w-28 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs text-amber-300"
+          />
+          <label className="flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] text-slate-200">
+            <input
+              type="checkbox"
+              checked={pagadoInicial3D}
+              onChange={(e) => setPagadoInicial3D(e.target.checked)}
+            />
+            Plan Pagado Activo
+          </label>
+          <button
+            type="button"
+            onClick={() => {
+              if (!nuevoComercio3D.trim() && !nuevoTexto3D.trim()) return;
+              crearUnidad3D({
+                parcelaId: nuevaParcela3D || 'P-01',
+                comercioNombre: nuevoComercio3D.trim() || 'Comercio Aliado',
+                tipo: nuevoTipo3D,
+                textoMarquesina: nuevoTexto3D.trim() || nuevoComercio3D.trim(),
+                anclaje: nuevoAnclaje3D,
+                posicion3D: { x: posX3D, y: posY3D, z: posZ3D },
+                rotacion: { x: 0, y: rotY3D, z: 0 },
+                escala: { ancho: ancho3D, alto: alto3D },
+                encendido: pagadoInicial3D,
+                planActivo: pagadoInicial3D,
+                estadoPago: pagadoInicial3D ? 'pagado' : 'pendiente',
+                tarifaMensualCop: tarifa3D || 180000,
+                fechaVencimiento: '2027-01-31',
+              });
+              setNuevoTexto3D('');
+            }}
+            className="rounded-lg bg-cyan-500 px-3 py-1.5 text-xs font-black text-slate-950 transition hover:bg-cyan-400"
+          >
+            + Crear en Maqueta 3D
+          </button>
+        </div>
+
+        {/* LISTADO DE UNIDADES 3D CON PAGO, UBICACIÓN Y ELIMINAR */}
+        <div className="mt-3 max-h-48 space-y-1.5 overflow-y-auto pr-1">
+          {(estado.unidades3D || []).map((u) => (
+            <div
+              key={u.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 text-[11px]"
+            >
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-1.5 font-bold text-white">
+                  <span>{u.tipo === 'pantalla_247' ? '���' : '⚡'}</span>
+                  <span className="text-amber-300">{u.parcelaId}</span>
+                  <span className="truncate">{u.comercioNombre}</span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[9px] text-cyan-300">
+                    {u.anclaje}
+                  </span>
+                </div>
+                <div className="truncate text-[10px] text-slate-400">
+                  {u.textoMarquesina} · ${u.tarifaMensualCop.toLocaleString('es-CO')}/mes
+                </div>
+              </div>
+
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nextPagado = !u.planActivo;
+                    actualizarUnidad3D(u.id, {
+                      planActivo: nextPagado,
+                      estadoPago: nextPagado ? 'pagado' : 'vencido',
+                      encendido: nextPagado,
+                    });
+                  }}
+                  className={`rounded px-2 py-0.5 text-[10px] font-bold ${
+                    u.planActivo
+                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40'
+                      : 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
+                  }`}
+                >
+                  {u.planActivo ? '��� Pagado (Activo)' : '⚠️ Pago Pendiente'}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!u.planActivo}
+                  onClick={() => actualizarUnidad3D(u.id, { encendido: !u.encendido })}
+                  className="rounded border border-slate-700 bg-slate-800 px-2 py-0.5 text-[10px] font-semibold text-slate-200 disabled:opacity-40"
+                >
+                  {u.encendido && u.planActivo ? 'ON 3D' : 'OFF'}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => eliminarUnidad3D(u.id)}
+                  className="rounded border border-rose-500/40 bg-rose-950/80 px-2 py-0.5 text-[10px] font-bold text-rose-200 hover:bg-rose-900"
+                >
+                  Eliminar
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="mt-8 grid grid-cols-1 gap-6 lg:grid-cols-12">
       <section className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 lg:col-span-6">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
           <div>
@@ -547,6 +804,7 @@ export default function PanelLedCanal247({
           }
         }
       `}</style>
+    </div>
     </div>
   );
 }

@@ -6,6 +6,10 @@ import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
 import {
+  UnidadMultimediaCiudadela,
+  useMultimediaLedCiudadela,
+} from '@/data/multimediaLedCiudadela';
+import {
   ParcelaPropiedad,
   TipoTextura,
   useParcelas3D,
@@ -347,6 +351,7 @@ function ParcelaMesh({
   mostrarEtiqueta,
   neonInt,
   windowGlow,
+  unidadesMultimedia = [],
   onSelectParcela,
 }: {
   parcela: ParcelaPropiedad;
@@ -354,6 +359,7 @@ function ParcelaMesh({
   mostrarEtiqueta: boolean;
   neonInt: number;
   windowGlow: number;
+  unidadesMultimedia?: UnidadMultimediaCiudadela[];
   onSelectParcela?: (p: ParcelaPropiedad) => void;
 }) {
   const { diseno, x, z } = parcela;
@@ -543,6 +549,80 @@ function ParcelaMesh({
         />
       )}
 
+      {/* Unidades Multimedia 3D (Letreros LED y Pantallas 24/7) — Solo activas si encendido && planActivo */}
+      {unidadesMultimedia
+        .filter((u) => u.encendido && u.planActivo)
+        .map((u) => {
+          const offsetAnclaje: [number, number, number] =
+            u.anclaje === 'azotea_techo'
+              ? [0, alturaTotal / 2 + 0.25, 0]
+              : u.anclaje === 'lateral_izquierdo'
+              ? [-diseno.ancho / 2 - 0.05, 0.05, 0]
+              : u.anclaje === 'lateral_derecho'
+              ? [diseno.ancho / 2 + 0.05, 0.05, 0]
+              : u.anclaje === 'voladizo_calle'
+              ? [diseno.ancho / 2 + 0.28, 0.12, diseno.profundidad / 2 + 0.12]
+              : u.anclaje === 'totem_suelo'
+              ? [diseno.ancho / 2 + 0.35, -alturaTotal / 2 + 0.35, diseno.profundidad / 2 + 0.25]
+              : [0, 0.06, diseno.profundidad / 2 + 0.05];
+
+          const rotAnclajeY =
+            u.anclaje === 'lateral_izquierdo'
+              ? -Math.PI / 2
+              : u.anclaje === 'lateral_derecho'
+              ? Math.PI / 2
+              : 0;
+
+          const posFinal: [number, number, number] = [
+            offsetAnclaje[0] + (u.posicion3D?.x || 0),
+            offsetAnclaje[1] + (u.posicion3D?.y || 0),
+            offsetAnclaje[2] + (u.posicion3D?.z || 0),
+          ];
+          const rotFinal: [number, number, number] = [
+            ((u.rotacion?.x || 0) * Math.PI) / 180,
+            rotAnclajeY + ((u.rotacion?.y || 0) * Math.PI) / 180,
+            ((u.rotacion?.z || 0) * Math.PI) / 180,
+          ];
+          const colorLed = u.tipo === 'pantalla_247' ? '#22d3ee' : '#f59e0b';
+
+          return (
+            <group key={u.id} position={posFinal} rotation={rotFinal}>
+              <mesh castShadow>
+                <boxGeometry args={[u.escala.ancho, u.escala.alto, 0.04]} />
+                <meshStandardMaterial
+                  color="#090d16"
+                  emissive={colorLed}
+                  emissiveIntensity={0.85 * neonInt}
+                  roughness={0.25}
+                />
+              </mesh>
+              <Html
+                transform
+                distanceFactor={2.6}
+                position={[0, 0, 0.026]}
+                zIndexRange={[4, 0]}
+              >
+                <div
+                  className={`pointer-events-none flex items-center justify-center overflow-hidden rounded border px-1.5 py-0.5 text-center font-mono text-[8px] font-bold tracking-wider shadow-lg ${
+                    u.tipo === 'pantalla_247'
+                      ? 'border-cyan-400 bg-slate-950/95 text-cyan-200'
+                      : 'border-amber-400 bg-black/95 text-amber-300'
+                  }`}
+                  style={{
+                    width: `${Math.max(72, Math.round(u.escala.ancho * 120))}px`,
+                    height: `${Math.max(22, Math.round(u.escala.alto * 90))}px`,
+                  }}
+                >
+                  <span className="truncate">
+                    {u.tipo === 'pantalla_247' ? '��� 24/7 · ' : '⚡ LED · '}
+                    {u.textoMarquesina || u.comercioNombre}
+                  </span>
+                </div>
+              </Html>
+            </group>
+          );
+        })}
+
       {/* Placa numerada de parcela P-01..P-25 */}
       {(mostrarEtiqueta || seleccionada) && (
         <Html position={[0, alturaTotal / 2 + 0.36, 0]} center zIndexRange={[5, 0]}>
@@ -566,6 +646,7 @@ function ParcelaMesh({
 
 function LaderaYCasas({
   parcelas,
+  unidades3D = [],
   parcelaSeleccionadaId,
   mostrarParcelas,
   neonInt,
@@ -573,6 +654,7 @@ function LaderaYCasas({
   onSelectParcela,
 }: {
   parcelas: ParcelaPropiedad[];
+  unidades3D?: UnidadMultimediaCiudadela[];
   parcelaSeleccionadaId?: string | null;
   mostrarParcelas: boolean;
   neonInt: number;
@@ -630,6 +712,7 @@ function LaderaYCasas({
         <ParcelaMesh
           key={parcela.id}
           parcela={parcela}
+          unidadesMultimedia={unidades3D.filter((u) => u.parcelaId === parcela.id)}
           seleccionada={parcelaSeleccionadaId === parcela.id}
           mostrarEtiqueta={mostrarParcelas}
           neonInt={neonInt}
@@ -661,6 +744,7 @@ export function Diorama3D({
   ocultarPinesNegocio?: boolean;
 }) {
   const { parcelas } = useParcelas3D();
+  const { estado: estadoMultimedia } = useMultimediaLedCiudadela();
   const [ambiente, setAmbiente] = useState<Ambiente>('dia');
 
   // Integración Open-Meteo: Sincronización automática
@@ -824,6 +908,7 @@ export function Diorama3D({
 
         <LaderaYCasas
           parcelas={parcelas}
+          unidades3D={estadoMultimedia.unidades3D || []}
           parcelaSeleccionadaId={parcelaSeleccionadaId}
           mostrarParcelas={mostrarParcelas}
           neonInt={cfg.neonInt}
