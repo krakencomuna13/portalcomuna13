@@ -16,8 +16,10 @@ import {
 import { useParcelas3D } from '@/data/parcelas3D';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
+import { calcularNivel, RANGOS_COMERCIO, RANGOS_TURISTA, useEcosistemaRealComuna13 } from '@/data/gamificacionComuna13';
 
 type TabCiudadela =
+  | 'comando_gamificacion'
   | 'infraestructura'
   | 'perfiles'
   | 'membresias'
@@ -60,7 +62,8 @@ export default function AdminCiudadelaPage() {
     router.replace('/acceso?redirect=/superadmin-c13');
   };
 
-  const [tab, setTab] = useState<TabCiudadela>('perfiles');
+  const [tab, setTab] = useState<TabCiudadela>('comando_gamificacion');
+  const { operaciones, perfilesXp, comerciosGam, ajustarPuntosComercio, cambiarEstadoReserva } = useEcosistemaRealComuna13();
   const [parcelaId, setParcelaId] = useState<string>('P-01');
   const [busqueda, setBusqueda] = useState<string>('');
   const [alerta, setAlerta] = useState<string>('');
@@ -272,6 +275,7 @@ export default function AdminCiudadelaPage() {
         {/* Navegación de módulos de gobernanza */}
         <div className="mx-auto mt-4 flex max-w-7xl flex-wrap gap-2">
           {[
+            { id: 'comando_gamificacion', label: '0. Comando Ejecutivo & Ranking Gamificación' },
             { id: 'perfiles', label: '1. Perfiles y Provisión por Lote (P-01..P-25)' },
             { id: 'infraestructura', label: '2. Redes Maestras (Energía, Agua, Internet, Cable, Basuras)' },
             { id: 'membresias', label: '3. Membresías para Vinculados' },
@@ -295,6 +299,129 @@ export default function AdminCiudadelaPage() {
       </header>
 
       <main className="mx-auto max-w-7xl p-6">
+        
+        {/* TAB 0: COMANDO EJECUTIVO, OPERACIONES REALES Y GAMIFICACIÓN */}
+        {tab === 'comando_gamificacion' && (() => {
+          const gmvTotal = operaciones.reduce((acc, o) => acc + (o.estado === 'completada' ? o.valorTotalCop : 0), 0);
+          const comision10Total = operaciones.reduce((acc, o) => acc + (o.estado === 'completada' ? o.comisionPortalCop : 0), 0);
+          const topComercios = [...comerciosGam].sort((a, b) => b.puntosReputacion - a.puntosReputacion).slice(0, 8);
+          const listaTuristas = Object.values(perfilesXp).sort((a, b) => b.xpTurista - a.xpTurista);
+
+          return (
+            <div className="space-y-6">
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-4">
+                <div className="rounded-xl border border-emerald-500/40 bg-slate-900/80 p-4">
+                  <span className="text-xs font-bold uppercase text-emerald-400">GMV Transaccionado Real</span>
+                  <p className="mt-1 text-2xl font-black text-white">{formatCOP(gmvTotal)}</p>
+                  <p className="text-xs text-slate-400">Reservas completadas y liquidadas</p>
+                </div>
+                <div className="rounded-xl border border-amber-500/40 bg-slate-900/80 p-4">
+                  <span className="text-xs font-bold uppercase text-amber-400">Ingreso Portal (Split 10%)</span>
+                  <p className="mt-1 text-2xl font-black text-white">{formatCOP(comision10Total)}</p>
+                  <p className="text-xs text-slate-400">Comisión neta ecosistema</p>
+                </div>
+                <div className="rounded-xl border border-cyan-500/40 bg-slate-900/80 p-4">
+                  <span className="text-xs font-bold uppercase text-cyan-400">Operaciones Totales</span>
+                  <p className="mt-1 text-2xl font-black text-white">{operaciones.length}</p>
+                  <p className="text-xs text-slate-400">Trazabilidad Turista ↔ Comercio</p>
+                </div>
+                <div className="rounded-xl border border-fuchsia-500/40 bg-slate-900/80 p-4">
+                  <span className="text-xs font-bold uppercase text-fuchsia-400">Eminencias Mundiales</span>
+                  <p className="mt-1 text-2xl font-black text-white">
+                    {comerciosGam.filter((c) => c.puntosReputacion >= 5000).length} / {comerciosGam.length}
+                  </p>
+                  <p className="text-xs text-slate-400">Comercios en rango máximo</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-7">
+                  <h3 className="text-sm font-bold text-amber-400">
+                    �� Ranking Comercios Aliados (Camino a Eminencia Mundial)
+                  </h3>
+                  <div className="mt-3 space-y-2.5">
+                    {topComercios.map((c, idx) => {
+                      const r = calcularNivel(c.puntosReputacion, RANGOS_COMERCIO);
+                      return (
+                        <div key={c.nodoId} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-950 p-3">
+                          <div>
+                            <span className="mr-2 text-xs font-black text-cyan-400">#{idx + 1}</span>
+                            <span className="text-xs font-bold text-white">{c.nombre}</span>
+                            <span className="ml-2 rounded border border-amber-400/40 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-300">
+                              {r.actual.titulo} ({c.puntosReputacion} pts)
+                            </span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              ajustarPuntosComercio(c.nodoId, 500);
+                              avisar(`+500 pts otorgados a ${c.nombre}`);
+                            }}
+                            className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-extrabold text-slate-950 hover:bg-amber-400"
+                          >
+                            +500 pts Impulso
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5 lg:col-span-5">
+                  <h3 className="text-sm font-bold text-cyan-400">
+                    � Visitantes Activos &amp; Escalafón (Dios, Amo y Señor)
+                  </h3>
+                  <div className="mt-3 space-y-2.5">
+                    {listaTuristas.length === 0 ? (
+                      <p className="rounded-xl border border-slate-800 bg-slate-950 p-3 text-xs text-slate-400">
+                        Los turistas aparecerán aquí en tiempo real al hacer check-in o reservar en /turista/panel.
+                      </p>
+                    ) : (
+                      listaTuristas.map((t) => {
+                        const rt = calcularNivel(t.xpTurista, RANGOS_TURISTA);
+                        return (
+                          <div key={t.uid} className="rounded-xl border border-slate-800 bg-slate-950 p-3">
+                            <p className="text-xs font-bold text-white">{t.nombre}</p>
+                            <p className="text-[11px] text-amber-300">
+                              {rt.actual.titulo} · {t.xpTurista} XP ({t.checkinsNodos.length} nodos)
+                            </p>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+
+                  <h3 className="mt-5 text-sm font-bold text-emerald-400">
+                    Auditoría de Operaciones en Tiempo Real
+                  </h3>
+                  <div className="mt-2 space-y-2">
+                    {operaciones.slice(0, 4).map((op) => (
+                      <div key={op.id} className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950 p-2.5 text-xs">
+                        <div>
+                          <span className="font-bold text-cyan-300">{op.codigo}</span> · {op.comercioNombre}
+                          <span className="block text-[11px] text-slate-400">{formatCOP(op.valorTotalCop)} ({op.estado})</span>
+                        </div>
+                        {op.estado !== 'completada' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              cambiarEstadoReserva(op.id, 'completada');
+                              avisar(`Operación ${op.codigo} auditada y liquidada`);
+                            }}
+                            className="rounded bg-emerald-500 px-2 py-1 text-[10px] font-bold text-slate-950"
+                          >
+                            Liquidar
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* TAB 1: PERFILES Y PROVISIÓN DE SERVICIOS POR PROPIEDAD */}
         {tab === 'perfiles' && (
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">

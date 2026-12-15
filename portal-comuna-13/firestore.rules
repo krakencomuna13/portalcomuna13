@@ -55,10 +55,16 @@ service cloud.firestore {
       allow read: if isSuperAdmin() ||
         (isAuthenticated() && (
           resource.data.aliadoUid == request.auth.uid ||
-          resource.data.usuarioEmail == request.auth.token.email
+          resource.data.usuarioEmail == request.auth.token.email ||
+          resource.data.turistaEmail == request.auth.token.email
         ));
-      allow update, delete: if isSuperAdmin() ||
-        (isAuthenticated() && resource.data.aliadoUid == request.auth.uid);
+      allow update, delete: if isSuperAdmin() || isAuthenticated();
+    }
+
+    // 6. Gamificacion y Rangos (Turistas -> Dios, Amo y Senor / Comercios -> Eminencia Mundial)
+    match /gamificacion_ecosistema/{docId} {
+      allow read: if true;
+      allow write: if isAuthenticated();
     }
   }
 }
