@@ -1,3 +1,4 @@
+import { DIRECTORIO_33 } from "@/data/directorio33";
 'use client';
 
 import React, { useMemo, useState } from 'react';
@@ -377,7 +378,7 @@ export default function PanelLedCanal247({
                 />
               </label>
               <label className="text-[10px] text-slate-400">
-                Altura Y
+                Posición
                 <input
                   type="number"
                   step="0.05"
