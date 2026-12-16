@@ -1,4 +1,5 @@
 'use client';
+import { useEffect } from "react";
 
 import InteriorPropiedad3D from '@/components/three/InteriorPropiedad3D';
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
@@ -20,6 +21,15 @@ export default function FichaComercioDrawer({
 }) {
   const [tab, setTab] = useState<TabFicha>('catalogo');
   const [interiorAbierto, setInteriorAbierto] = useState<boolean>(false);
+  const [autoNfcOpened, setAutoNfcOpened] = useState<boolean>(false);
+  useEffect(() => {
+    if (!nodo || autoNfcOpened || typeof window === 'undefined') return;
+    const sp = new URLSearchParams(window.location.search);
+    if (sp.get('nfc') || sp.get('sala')) {
+      setInteriorAbierto(true);
+      setAutoNfcOpened(true);
+    }
+  }, [nodo, autoNfcOpened]);
   const [pasarelaPago, setPasarelaPago] = useState<'wompi' | 'paypal'>('wompi');
   const [procesandoItem3D, setProcesandoItem3D] = useState<boolean>(false);
   const [cantidades, setCantidades] = useState<Record<string, number>>({});
