@@ -115,7 +115,7 @@ export default function FichaComercioDrawer({
         fecha: new Date().toISOString(),
       });
       setFeedback(
-        'Pago digital registrado por ' + formatCOP(totalSeleccionado) + ' (Liquidación automática 90% comercio / 10% portal).'
+        `Ítem agregado al carrito (${formatCOP(totalSeleccionado)}). Continúa al checkout real con Wompi o PayPal.`
       );
       setCantidades({});
     } catch {

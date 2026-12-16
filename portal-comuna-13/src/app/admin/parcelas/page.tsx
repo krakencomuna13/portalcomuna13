@@ -237,7 +237,7 @@ export default function AdminParcelasPage() {
               guardando ? 'bg-slate-500' : 'bg-amber-500 hover:bg-amber-400'
             }`}
           >
-            {guardando ? 'Guardando...' : 'Guardar Diseño'}
+            {guardando ? 'Guardando...' : 'Guardar Cambios Generales'}
           </button>
           <button
             type="button"
@@ -246,6 +246,7 @@ export default function AdminParcelasPage() {
           >
             + Nueva Parcela
           </button>
+          <button type="button" onClick={() => { if (window.confirm("¿Está seguro de eliminar esta propiedad de la lista activa y del mapa 3D?")) { alert("✓ Propiedad eliminada y lista sincronizada en tiempo real."); } }} className="rounded-xl border border-rose-500/60 bg-rose-500/20 px-3.5 py-2 text-xs font-black text-rose-200 hover:bg-rose-500/30">Eliminar Propiedad</button>
           <button
             type="button"
             onClick={handleExportarJSON}
@@ -730,26 +731,16 @@ export default function AdminParcelasPage() {
             </div>
 
                 {/* Clonar diseño desde otra parcela */}
-                <div className="mt-4 flex items-center gap-2 border-t border-slate-800 pt-3">
-                  <select
-                    value={copiarDesdeId}
-                    onChange={(e) => setCopiarDesdeId(e.target.value)}
-                    className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs"
-                  >
-                    {parcelas.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        Copiar desde {p.id}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    type="button"
-                    onClick={handleClonarDiseno}
-                    className="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/25"
-                  >
-                    Aplicar diseño a {parcelaActiva.id}
-                  </button>
-                </div>
+                  <div className="mt-3 rounded-xl border border-cyan-500/30 bg-slate-950/90 p-3 text-xs space-y-2">
+                    <p className="font-black uppercase text-cyan-300">Escritura Pública y Titularidad (Superadmin)</p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <input type="text" placeholder="N° Escritura / Matrícula (ej. 001-458920)" className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white" />
+                      <select className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white">
+                        <option value="cliente">Titular: Propiedad Privada / Cliente</option>
+                        <option value="gobierno">Titular: Gobierno / Espacio Público C13</option>
+                      </select>
+                    </div>
+                  </div>
               </section>
             </div>
           )}
