@@ -17,6 +17,7 @@ import {
 } from '@/data/gobernanzaCiudadela';
 import { useParcelas3D } from '@/data/parcelas3D';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import { PERSONAJES_CIUDADELA, CATALOGO_FACULTADES, PUNTOS_INSTITUCIONALES, FacultadCiudadela } from '@/data/ciudadelaGamificada';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 import { calcularNivel, RANGOS_COMERCIO, RANGOS_TURISTA, useEcosistemaRealComuna13 } from '@/data/gamificacionComuna13';
 
@@ -53,6 +54,29 @@ export default function AdminCiudadelaPage() {
   const [editRutCom, setEditRutCom] = useState<string>('');
   const [editDirCom, setEditDirCom] = useState<string>('');
   const [propPlanoSel, setPropPlanoSel] = useState<string>('P-01');
+  const [poderesMapa, setPoderesMapa] = useState<Record<string, FacultadCiudadela[]>>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('c13_poderes_yessy');
+        if (saved) return JSON.parse(saved);
+      } catch {}
+    }
+    const init: Record<string, FacultadCiudadela[]> = {};
+    PERSONAJES_CIUDADELA.forEach((p) => { init[p.id] = [...p.facultadesIniciales]; });
+    return init;
+  });
+  const togglePoderPersonaje = (personajeId: string, facultad: FacultadCiudadela) => {
+    if (personajeId === 'yessy') return;
+    setPoderesMapa((prev) => {
+      const actuales = prev[personajeId] || [];
+      const siguientes = actuales.includes(facultad)
+        ? actuales.filter((f) => f !== facultad)
+        : [...actuales, facultad];
+      const next = { ...prev, [personajeId]: siguientes };
+      try { localStorage.setItem('c13_poderes_yessy', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
 
   useEffect(() => {
     const auth = getAuth();
@@ -1232,6 +1256,65 @@ export default function AdminCiudadelaPage() {
             {Array.from({ length: 25 }, (_, i) => 'P-' + String(i + 1).padStart(2, '0')).map((pid) => (<option key={pid} value={pid}>{pid}</option>))}
           </select>
         </div>
+        <section className="rounded-2xl border border-amber-500/40 bg-slate-900/75 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-4">
+            <div>
+              <h2 className="text-base font-black uppercase tracking-wider text-amber-400">
+                Consola de Poderes de Yessy · Servidor de Dios de la Ciudadela
+              </h2>
+              <p className="text-xs text-slate-300">
+                Otorga o revoca en tiempo real facultades sobre funciones, objetos, inventarios, pagos y salas de cada miembro de la ciudadela.
+              </p>
+            </div>
+            <span className="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 text-xs font-bold text-emerald-300">
+              {PERSONAJES_CIUDADELA.length} Miembros · {PUNTOS_INSTITUCIONALES.length} Hubs Institucionales
+            </span>
+          </div>
+
+          <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {PERSONAJES_CIUDADELA.map((pj) => {
+              const activos = poderesMapa[pj.id] || pj.facultadesIniciales;
+              return (
+                <div key={pj.id} className="rounded-xl border border-slate-800 bg-slate-950/90 p-3.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <p className="font-bold text-white">{pj.nombre}</p>
+                      <p className="text-[11px] text-amber-300">{pj.titulo}</p>
+                      <p className="mt-0.5 text-[11px] text-slate-400">Ubicacion: {pj.ubicacion}</p>
+                    </div>
+                    {pj.esSupremo && (
+                      <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-300">
+                        PODER SUPREMO
+                      </span>
+                    )}
+                  </div>
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {CATALOGO_FACULTADES.map((fac) => {
+                      const tiene = activos.includes(fac.id);
+                      return (
+                        <button
+                          key={fac.id}
+                          type="button"
+                          disabled={pj.esSupremo}
+                          onClick={() => togglePoderPersonaje(pj.id, fac.id)}
+                          className={`rounded-md border px-2 py-1 text-[10px] font-semibold transition ${
+                            tiene
+                              ? 'border-emerald-500/50 bg-emerald-500/20 text-emerald-300'
+                              : 'border-slate-800 bg-slate-900 text-slate-500 hover:text-slate-300'
+                          }`}
+                        >
+                          {tiene ? '✓ ' : '+ '}
+                          {fac.etiqueta}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+
         <EstudioPlanoPropiedad propiedadId={propPlanoSel} tituloPropiedad={'Propiedad Oficial ' + propPlanoSel} />
 
       </main>
