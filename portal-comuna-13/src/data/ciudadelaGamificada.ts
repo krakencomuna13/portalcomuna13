@@ -61,15 +61,7 @@ export const PERSONAJES_CIUDADELA: PersonajeCiudadela[] = [
     interaccionVirtual: 'Consola Suprema en vivo sobre propiedades, roles, economia 90/10, LEDs y salas multijugador.',
     interaccionPresencial: 'Direccion general y oficina central Kraken Digital Labs en Comuna 13.',
     esSupremo: true,
-    facultadesIniciales: [
-      'crear_objetos',
-      'modificar_catalogo',
-      'eliminar_elementos',
-      'inventarios_globales',
-      'planos_3d_infraestructura',
-      'pagos_y_contratos',
-      'eventos_y_salas_vip',
-    ],
+    facultadesIniciales: ['crear_objetos', 'modificar_catalogo', 'eliminar_elementos', 'inventarios_globales', 'planos_3d_infraestructura', 'pagos_y_contratos', 'eventos_y_salas_vip'],
   },
   {
     id: 'cristopher',
@@ -311,7 +303,7 @@ export const PUNTOS_INSTITUCIONALES: PuntoInstitucional[] = [
     ubicacion: 'Distrito Financiero C13 (Junto a Kraken)',
     coordenadas: { x: 2, z: 0 },
     escalable: true,
-    particularidadVirtual: 'Pagos inmediatos en COP con Nequi, PSE, Bancolombia y dispersión automatica 90/10.',
+    particularidadVirtual: 'Pagos inmediatos en COP con Nequi, PSE, Bancolombia y dispersion automatica 90/10.',
     particularidadPresencial: 'Asistencia de pagos digitales y corresponsalia aliada.',
   },
   {
