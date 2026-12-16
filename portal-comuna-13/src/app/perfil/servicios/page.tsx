@@ -230,7 +230,39 @@ export default function PerfilServiciosAfiliadoPage() {
             ))}
           </div>
         </section>
-        <EstudioPlanoPropiedad propiedadId="P-01" tituloPropiedad="Propiedad & Local Comuna 13" />
+        <div className="mb-6 rounded-3xl border border-amber-500/40 bg-slate-900/95 p-5 shadow-2xl">
+        <span className="rounded-full bg-amber-500/20 px-3 py-1 text-[10px] font-black uppercase tracking-wider text-amber-300">
+          Suscripciones B2B · Comisiones y Patrocinios (Portal Comuna 13)
+        </span>
+        <h2 className="mt-2 text-lg font-black text-white">Planes Comerciales, Medios LED y Patrocinios 6 Meses</h2>
+        <p className="text-xs text-slate-400">Comisiones por conversión: 5% por Lead WhatsApp · 10% por Gestión de Reservas en pasarela.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-5 text-xs">
+          {[
+            { nombre: "Plan Básico", cop: "$30.000 COP / mes", usd: "$7 USD", ben: "Perfil destacado y presencia en buscador." },
+            { nombre: "Plan Premium", cop: "$85.000 COP / mes", usd: "$20 USD", ben: "Prioridad en búsquedas, estadísticas y botón directo WhatsApp." },
+            { nombre: "Plan Elite", cop: "$150.000 COP / mes", usd: "$35 USD", ben: "Gestión de reservas, CRM, pantallas LED y blog/redes." },
+            { nombre: "Patrocinio Experiencia Local", cop: "$600.000 COP / 6 meses", usd: "~$145 USD", ben: "Banner lateral en Tours/Gastronomía/Arte + Newsletter." },
+            { nombre: "Patrocinio Comuna VIP", cop: "$1.200.000 COP / 6 meses", usd: "~$285 USD", ben: "Banner principal en Home + 3 artículos clave + Reporte mensual." },
+          ].map((plan, idx) => (
+            <div key={idx} className="flex flex-col justify-between rounded-2xl border border-slate-800 bg-slate-950 p-3.5">
+              <div>
+                <p className="font-black text-amber-300">{plan.nombre}</p>
+                <p className="mt-1 text-sm font-black text-white">{plan.cop}</p>
+                <p className="text-[11px] text-emerald-400">{plan.usd}</p>
+                <p className="mt-2 text-[11px] text-slate-300">{plan.ben}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSolicitudMsg("✓ Suscripción seleccionada (" + plan.nombre + " - " + plan.cop + "). Procede al pago Wompi/PayPal para activar medios.")}
+                className="mt-3 w-full rounded-xl bg-amber-400 px-3 py-1.5 font-black text-slate-950 hover:bg-amber-300"
+              >
+                Activar Suscripción
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+      <EstudioPlanoPropiedad propiedadId="P-01" tituloPropiedad="Propiedad & Local Comuna 13" />
       </main>
     </div>
   );
