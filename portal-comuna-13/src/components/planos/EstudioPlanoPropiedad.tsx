@@ -459,7 +459,7 @@ export default function EstudioPlanoPropiedad({ propiedadId, tituloPropiedad }: 
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
                         <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">
-              PLANO ARQUITECTONICO ACOTADO EN METROS (X / Z)
+              PLANO ARQUITECTÓNICO OFICIAL (NORMA COLOMBIA NSR-10 · ESCALA 1:50 · ARRASTRA Y SUELTA MÓDULOS EN VIVO)
             </span>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
               <button

@@ -9,6 +9,7 @@ import { DIRECTORIO_33 } from '@/data/directorio33';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
 import EstudioPlanoPropiedad from '@/components/planos/EstudioPlanoPropiedad';
+import SuiteContableYComercial from '@/components/comercio/SuiteContableYComercial';
 import { calcularNivel, RANGOS_COMERCIO, useEcosistemaRealComuna13 } from '@/data/gamificacionComuna13';
 import { FacturaPos, useComercioYPlanoStore } from '@/data/comercioPlanoStore';
 
@@ -18,6 +19,7 @@ export default function AliadosDashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [cargando, setCargando] = useState(true);
+  const [estadoAprobacionComercio, setEstadoAprobacionComercio] = useState<"aprobado" | "pendiente">("aprobado");
   const [nodoAliadoId, setNodoAliadoId] = useState<number>(1);
   const [alerta, setAlerta] = useState('');
   const [nombreOperador, setNombreOperador] = useState('');
@@ -52,7 +54,24 @@ export default function AliadosDashboardPage() {
     const unsub = onAuthStateChanged(auth, (u) => {
       if (!u) { router.replace('/acceso?redirect=/aliados/dashboard'); return; }
       setUser(u);
-      setNombreOperador(u.displayName || u.email?.split('@')[0] || 'Kraken Digital Labs');
+      const nombreReal = u.displayName || u.email?.split("@")[0] || "Comercio Aliado";
+      setNombreOperador(nombreReal);
+      setFormComercioNombre(nombreReal);
+      const emailLower = (u.email || "").toLowerCase();
+      const esAdmin = emailLower === "portalcomuna13@gmail.com";
+      const claveAprob = "c13_comercio_aprobado_" + emailLower;
+      if (!esAdmin && typeof window !== "undefined" && localStorage.getItem(claveAprob) !== "SI") {
+        setEstadoAprobacionComercio("pendiente");
+        fetch("/api/notificaciones/resend", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            to: "portalcomuna13@gmail.com",
+            subject: "Solicitud de Acceso Comercio: " + nombreReal,
+            html: "<p>El comercio <strong>" + nombreReal + "</strong> (" + emailLower + ") solicita aprobacion para operar en Portal Comuna 13.</p>",
+          }),
+        }).catch(() => {});
+      }
       setCargando(false);
     });
     return () => unsub();
@@ -307,7 +326,19 @@ export default function AliadosDashboardPage() {
             </div>
           </div>
         </section>
-        <EstudioPlanoPropiedad propiedadId={'P-' + String(nodoAliadoId).padStart(2, '0')} tituloPropiedad={comercioInfo?.nombre || 'Propiedad Comuna 13'} />
+        {user && (
+        <SuiteContableYComercial
+          user={user}
+          nombreComercio={formComercioNombre || nombreOperador}
+          rutComercio={formComercioRut}
+          direccionComercio={formComercioDir}
+          telefonoComercio={formComercioTel}
+          ventasTotalesCop={facturas.reduce((a, f) => a + f.subtotalCop, 0)}
+          cantidadFacturas={facturas.length}
+          onComprarInventario={(titulo, monto) => setAlerta("✓ Orden lista para checkout Wompi: " + titulo + " ($" + monto.toLocaleString("es-CO") + ")")}
+        />
+      )}
+      <EstudioPlanoPropiedad propiedadId={'P-' + String(nodoAliadoId).padStart(2, '0')} tituloPropiedad={comercioInfo?.nombre || 'Propiedad Comuna 13'} />
         <ModuloResenasVisitantes nodoIdInicial={nodoAliadoId} tituloSeccion="Reputacion y Resenas de Visitantes" />
         <PanelLedCanal247 />
       </main>
