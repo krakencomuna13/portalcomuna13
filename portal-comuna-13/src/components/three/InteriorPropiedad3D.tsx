@@ -2,11 +2,11 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
-import { Html, OrbitControls, RoundedBox } from '@react-three/drei';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { ContactShadows, Environment, Html, OrbitControls, RoundedBox } from '@react-three/drei';
+import * as THREE from 'three';
 import { getAuth, GoogleAuthProvider, onAuthStateChanged, signInWithPopup, User } from 'firebase/auth';
 import '@/lib/firebase/config';
-const auth = getAuth();
 import {
   PERSONAJES_CIUDADELA,
   PUNTOS_INSTITUCIONALES,
@@ -14,6 +14,8 @@ import {
   ItemTiendaCiudadela,
   PersonajeCiudadela,
 } from '@/data/ciudadelaGamificada';
+
+const auth = getAuth();
 
 interface Props {
   nodoId: number;
@@ -24,6 +26,14 @@ interface Props {
 
 type ModoSala = 'solo' | 'pareja' | 'grupo';
 type AmbienteLuz = 'dia' | 'atardecer' | 'noche';
+type VistaCamara = 'overview' | 'mostrador' | 'vitrina' | 'hub';
+
+const CAMARAS_LUMEN: Record<VistaCamara, { pos: [number, number, number]; target: [number, number, number] }> = {
+  overview: { pos: [0, 3.1, 6.4], target: [0, 0.9, -0.8] },
+  mostrador: { pos: [-2.1, 2.0, 0.3], target: [-3.5, 1.0, -2.9] },
+  vitrina: { pos: [2.1, 2.0, 0.3], target: [3.5, 1.1, -2.9] },
+  hub: { pos: [0, 2.3, 3.6], target: [0, 0.65, 0.7] },
+};
 
 const ANFITRION_RESPALDO: PersonajeCiudadela = {
   id: 'anfitrion-local',
@@ -37,28 +47,37 @@ const ANFITRION_RESPALDO: PersonajeCiudadela = {
   facultadesIniciales: ['modificar_catalogo'],
 };
 
+function ControladorCamaraLumen({ vista }: { vista: VistaCamara }) {
+  const { camera } = useThree();
+  const destinoPos = useMemo(() => new THREE.Vector3(...CAMARAS_LUMEN[vista].pos), [vista]);
+  useFrame((_, delta) => {
+    camera.position.lerp(destinoPos, Math.min(1, delta * 3.2));
+  });
+  return null;
+}
+
 function MesaYSillas({ position }: { position: [number, number, number] }) {
   return (
     <group position={position}>
-      <RoundedBox args={[2.1, 0.08, 1.15]} radius={0.03} position={[0, 0.76, 0]} castShadow receiveShadow>
-        <meshStandardMaterial color="#8b5a2b" roughness={0.32} metalness={0.08} />
+      <RoundedBox args={[2.05, 0.07, 1.1]} radius={0.03} position={[0, 0.75, 0]} castShadow receiveShadow>
+        <meshStandardMaterial color="#7c4a24" roughness={0.25} metalness={0.12} />
       </RoundedBox>
-      <mesh position={[0, 0.38, 0]} castShadow>
-        <cylinderGeometry args={[0.09, 0.36, 0.74, 24]} />
-        <meshStandardMaterial color="#18181b" roughness={0.4} metalness={0.75} />
+      <mesh position={[0, 0.37, 0]} castShadow>
+        <cylinderGeometry args={[0.08, 0.34, 0.73, 24]} />
+        <meshStandardMaterial color="#111827" roughness={0.35} metalness={0.85} />
       </mesh>
-      {[[-0.72, -0.78, 0], [0.72, -0.78, 0], [-0.72, 0.78, Math.PI], [0.72, 0.78, Math.PI]].map(([cx, cz, rot], i) => (
+      {[[-0.68, -0.76, 0], [0.68, -0.76, 0], [-0.68, 0.76, Math.PI], [0.68, 0.76, Math.PI]].map(([cx, cz, rot], i) => (
         <group key={i} position={[cx, 0, cz]} rotation={[0, rot, 0]}>
-          <RoundedBox args={[0.48, 0.07, 0.46]} radius={0.025} position={[0, 0.45, 0]} castShadow>
-            <meshStandardMaterial color="#d6c7b2" roughness={0.65} />
+          <RoundedBox args={[0.46, 0.07, 0.44]} radius={0.03} position={[0, 0.44, 0]} castShadow>
+            <meshStandardMaterial color="#e7dccb" roughness={0.6} />
           </RoundedBox>
-          <RoundedBox args={[0.48, 0.42, 0.07]} radius={0.025} position={[0, 0.68, -0.2]} castShadow>
-            <meshStandardMaterial color="#c4b299" roughness={0.65} />
+          <RoundedBox args={[0.46, 0.4, 0.07]} radius={0.03} position={[0, 0.66, -0.19]} castShadow>
+            <meshStandardMaterial color="#d6c5ae" roughness={0.6} />
           </RoundedBox>
-          {[[-0.18, -0.17], [0.18, -0.17], [-0.18, 0.17], [0.18, 0.17]].map(([lx, lz], li) => (
+          {[[-0.17, -0.16], [0.17, -0.16], [-0.17, 0.16], [0.17, 0.16]].map(([lx, lz], li) => (
             <mesh key={li} position={[lx, 0.22, lz]} castShadow>
-              <cylinderGeometry args={[0.018, 0.014, 0.44, 12]} />
-              <meshStandardMaterial color="#111827" metalness={0.8} roughness={0.3} />
+              <cylinderGeometry args={[0.016, 0.012, 0.43, 12]} />
+              <meshStandardMaterial color="#090d16" metalness={0.85} roughness={0.25} />
             </mesh>
           ))}
         </group>
@@ -68,29 +87,29 @@ function MesaYSillas({ position }: { position: [number, number, number] }) {
 }
 
 function AvatarBolitaGmail({ pos, user }: { pos: [number, number]; user: User }) {
-  const ref = useRef<any>(null);
+  const ref = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    if (ref.current) ref.current.position.y = 0.52 + Math.sin(clock.getElapsedTime() * 3) * 0.04;
+    if (ref.current) ref.current.position.y = 0.48 + Math.sin(clock.getElapsedTime() * 2.8) * 0.035;
   });
   const inicial = (user.displayName || user.email || 'U').charAt(0).toUpperCase();
   return (
-    <group ref={ref} position={[pos[0], 0.52, pos[1]]}>
+    <group ref={ref} position={[pos[0], 0.48, pos[1]]}>
       <mesh castShadow>
-        <sphereGeometry args={[0.28, 32, 32]} />
-        <meshStandardMaterial color="#10b981" roughness={0.2} metalness={0.3} emissive="#059669" emissiveIntensity={0.35} />
+        <sphereGeometry args={[0.25, 32, 32]} />
+        <meshStandardMaterial color="#10b981" roughness={0.18} metalness={0.35} emissive="#059669" emissiveIntensity={0.3} />
       </mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -0.32, 0]}>
-        <ringGeometry args={[0.32, 0.42, 32]} />
-        <meshBasicMaterial color="#34d399" transparent opacity={0.75} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.46, 0]}>
+        <ringGeometry args={[0.28, 0.36, 32]} />
+        <meshBasicMaterial color="#34d399" transparent opacity={0.8} />
       </mesh>
-      <Html center position={[0, 0.55, 0]} distanceFactor={8}>
-        <div className="flex items-center gap-1.5 rounded-full border border-emerald-400/70 bg-slate-950/90 px-2 py-0.5 shadow-xl backdrop-blur">
+      <Html center position={[0, 0.48, 0]} distanceFactor={6}>
+        <div className="flex items-center gap-1.5 rounded-full border border-emerald-400/80 bg-slate-950/90 px-2 py-0.5 shadow-xl backdrop-blur">
           {user.photoURL ? (
-            <img src={user.photoURL} alt={user.displayName || 'Gmail'} referrerPolicy="no-referrer" className="h-5 w-5 rounded-full border border-emerald-400 object-cover" />
+            <img src={user.photoURL} alt="Gmail" referrerPolicy="no-referrer" className="h-4 w-4 rounded-full border border-emerald-400 object-cover" />
           ) : (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-black text-slate-950">{inicial}</span>
+            <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[9px] font-black text-slate-950">{inicial}</span>
           )}
-          <span className="max-w-[95px] truncate text-[10px] font-bold text-white">{user.displayName || user.email?.split('@')[0]}</span>
+          <span className="max-w-[85px] truncate text-[9px] font-bold text-white">{user.displayName || user.email?.split('@')[0]}</span>
         </div>
       </Html>
     </group>
@@ -98,7 +117,7 @@ function AvatarBolitaGmail({ pos, user }: { pos: [number, number]; user: User })
 }
 
 function EscenaArquitectonica3D({
-  avatarPos, setAvatarPos, ambiente, anfitrionNombre, user, onSelectObjeto, modoSala,
+  avatarPos, setAvatarPos, ambiente, anfitrionNombre, user, onSelectObjeto, modoSala, vista,
 }: {
   avatarPos: [number, number];
   setAvatarPos: (p: [number, number]) => void;
@@ -107,107 +126,144 @@ function EscenaArquitectonica3D({
   user: User;
   onSelectObjeto: (obj: string) => void;
   modoSala: ModoSala;
+  vista: VistaCamara;
 }) {
-  const luzConfig = useMemo(() => {
-    if (ambiente === 'dia') return { bg: '#dbeafe', sun: '#fff7ed', sunInt: 2.3, amb: 1.05, led: '#ffffff' };
-    if (ambiente === 'atardecer') return { bg: '#fed7aa', sun: '#fb923c', sunInt: 2.6, amb: 0.85, led: '#fde68a' };
-    return { bg: '#090d16', sun: '#38bdf8', sunInt: 0.7, amb: 0.5, led: '#34d399' };
+  const luz = useMemo(() => {
+    if (ambiente === 'dia') return { bg: '#e0f2fe', sun: '#fff7ed', sunInt: 2.4, amb: 0.75, led: '#ffffff' };
+    if (ambiente === 'atardecer') return { bg: '#ffedd5', sun: '#fb923c', sunInt: 2.8, amb: 0.65, led: '#fde68a' };
+    return { bg: '#060913', sun: '#38bdf8', sunInt: 0.55, amb: 0.35, led: '#34d399' };
   }, [ambiente]);
 
   return (
     <>
-      <color attach="background" args={[luzConfig.bg]} />
-      <ambientLight intensity={luzConfig.amb} />
-      <directionalLight position={[7, 9, 5]} intensity={luzConfig.sunInt} color={luzConfig.sun} castShadow />
-      <pointLight position={[0, 3.3, 0]} intensity={1.4} color={luzConfig.led} />
+      <color attach="background" args={[luz.bg]} />
+      <Environment preset="apartment" />
+      <ambientLight intensity={luz.amb} />
+      <directionalLight position={[8, 9, 4]} intensity={luz.sunInt} color={luz.sun} castShadow />
+      <pointLight position={[0, 3.6, -1]} intensity={1.5} color={luz.led} />
+      <ContactShadows position={[0, 0.01, 0]} opacity={0.45} scale={12} blur={2.2} far={4} />
+
+      {/* Piso madera noble pulida */}
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         receiveShadow
         onClick={(e) => {
           e.stopPropagation();
           setAvatarPos([
-            Math.max(-4.2, Math.min(4.2, Number(e.point.x.toFixed(2)))),
+            Math.max(-4.3, Math.min(4.3, Number(e.point.x.toFixed(2)))),
             Math.max(-3.6, Math.min(3.8, Number(e.point.z.toFixed(2)))),
           ]);
         }}
       >
-        <planeGeometry args={[10.5, 9.5]} />
-        <meshStandardMaterial color="#9c6b43" roughness={0.28} metalness={0.12} />
+        <planeGeometry args={[11.2, 9.8]} />
+        <meshStandardMaterial color="#8c5832" roughness={0.22} metalness={0.15} />
       </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.005, 0.6]} receiveShadow>
-        <planeGeometry args={[5.4, 3.8]} />
-        <meshStandardMaterial color="#334155" roughness={0.85} />
+
+      {/* Alfombra texturizada */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.004, 0.7]} receiveShadow>
+        <planeGeometry args={[5.8, 3.9]} />
+        <meshStandardMaterial color="#27303f" roughness={0.9} />
       </mesh>
-      <mesh position={[0, 2.1, -4.6]} receiveShadow>
-        <boxGeometry args={[10.5, 4.2, 0.18]} />
-        <meshStandardMaterial color="#f1f5f9" roughness={0.5} />
+
+      {/* Paredes arquitectonicas */}
+      <mesh position={[0, 2.15, -4.7]} receiveShadow>
+        <boxGeometry args={[11.2, 4.3, 0.18]} />
+        <meshStandardMaterial color="#f8fafc" roughness={0.45} />
       </mesh>
-      <mesh position={[-5.15, 2.1, 0]} receiveShadow>
-        <boxGeometry args={[0.18, 4.2, 9.5]} />
-        <meshStandardMaterial color="#e2e8f0" roughness={0.5} />
+      <mesh position={[-5.5, 2.15, 0]} receiveShadow>
+        <boxGeometry args={[0.18, 4.3, 9.8]} />
+        <meshStandardMaterial color="#f1f5f9" roughness={0.45} />
       </mesh>
-      <mesh position={[5.15, 2.1, 0]}>
-        <boxGeometry args={[0.1, 3.6, 8.2]} />
-        <meshStandardMaterial color="#7dd3fc" transparent opacity={0.28} roughness={0.05} metalness={0.9} />
+
+      {/* Ventanal Panoramico con marco negro estilo Lumen Studio */}
+      <mesh position={[5.48, 2.15, 0]}>
+        <boxGeometry args={[0.14, 3.9, 8.8]} />
+        <meshStandardMaterial color="#0f172a" roughness={0.3} metalness={0.8} />
       </mesh>
-      <mesh position={[0, 4.18, 0]}>
-        <boxGeometry args={[10.5, 0.12, 9.5]} />
-        <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+      <mesh position={[5.42, 2.15, 0]}>
+        <boxGeometry args={[0.06, 3.6, 8.4]} />
+        <meshStandardMaterial color="#bae6fd" transparent opacity={0.3} roughness={0.05} metalness={0.9} />
       </mesh>
-      <mesh position={[0, 4.1, -1.2]}>
-        <boxGeometry args={[6.8, 0.05, 0.12]} />
-        <meshStandardMaterial color={luzConfig.led} emissive={luzConfig.led} emissiveIntensity={2.2} />
+
+      {/* Techo con rieles LED lineales dobles */}
+      <mesh position={[0, 4.25, 0]}>
+        <boxGeometry args={[11.2, 0.12, 9.8]} />
+        <meshStandardMaterial color="#ffffff" roughness={0.35} />
       </mesh>
-      <group position={[-2.9, 0, -2.8]} onClick={(e) => { e.stopPropagation(); onSelectObjeto('mostrador'); setAvatarPos([-2.2, -1.7]); }}>
-        <RoundedBox args={[2.3, 1.05, 0.85]} radius={0.04} position={[0, 0.525, 0]} castShadow receiveShadow>
-          <meshStandardMaterial color="#1e293b" roughness={0.25} metalness={0.4} />
+      <mesh position={[0, 4.17, -1.6]}>
+        <boxGeometry args={[7.4, 0.04, 0.1]} />
+        <meshStandardMaterial color={luz.led} emissive={luz.led} emissiveIntensity={2.5} />
+      </mesh>
+      <mesh position={[0, 4.17, 1.2]}>
+        <boxGeometry args={[7.4, 0.04, 0.1]} />
+        <meshStandardMaterial color={luz.led} emissive={luz.led} emissiveIntensity={2.5} />
+      </mesh>
+
+      {/* Caja POS & Servicios (Izquierda) */}
+      <group position={[-3.5, 0, -3.0]} onClick={(e) => { e.stopPropagation(); onSelectObjeto('mostrador'); setAvatarPos([-2.6, -1.8]); }}>
+        <RoundedBox args={[2.2, 1.05, 0.85]} radius={0.04} position={[0, 0.525, 0]} castShadow receiveShadow>
+          <meshStandardMaterial color="#18181b" roughness={0.22} metalness={0.5} />
         </RoundedBox>
-        <RoundedBox args={[2.36, 0.07, 0.92]} radius={0.02} position={[0, 1.07, 0]} castShadow>
-          <meshStandardMaterial color="#f8fafc" roughness={0.18} />
+        <RoundedBox args={[2.28, 0.07, 0.92]} radius={0.02} position={[0, 1.07, 0]} castShadow>
+          <meshStandardMaterial color="#f8fafc" roughness={0.15} />
         </RoundedBox>
-        <Html center position={[0, 1.55, 0]}>
-          <span className="cursor-pointer whitespace-nowrap rounded-lg border border-emerald-400/60 bg-slate-950/90 px-2.5 py-1 text-[10px] font-black text-emerald-300 shadow-lg">Caja POS & Servicios</span>
+        <Html center position={[0, 1.48, 0]} distanceFactor={6}>
+          <span className="cursor-pointer whitespace-nowrap rounded-lg border border-emerald-400/70 bg-slate-950/90 px-2 py-0.5 text-[9px] font-black text-emerald-300 shadow-lg">Caja POS & Servicios</span>
         </Html>
       </group>
-      <group position={[3.0, 0, -2.8]} onClick={(e) => { e.stopPropagation(); onSelectObjeto('vitrina'); setAvatarPos([2.3, -1.7]); }}>
-        <RoundedBox args={[1.9, 2.1, 0.65]} radius={0.04} position={[0, 1.05, 0]} castShadow>
-          <meshStandardMaterial color="#0f172a" roughness={0.2} metalness={0.5} />
-        </RoundedBox>
-        <Html center position={[0, 2.35, 0]}>
-          <span className="cursor-pointer whitespace-nowrap rounded-lg border border-amber-400/60 bg-slate-950/90 px-2.5 py-1 text-[10px] font-black text-amber-300 shadow-lg">Vitrina Escudos & Emblemas</span>
-        </Html>
-      </group>
-      <group position={[0, 0, -3.2]} onClick={(e) => { e.stopPropagation(); onSelectObjeto('anfitrion'); setAvatarPos([0, -2.0]); }}>
+
+      {/* Anfitrion 3D (Centro) */}
+      <group position={[0, 0, -3.4]} onClick={(e) => { e.stopPropagation(); onSelectObjeto('anfitrion'); setAvatarPos([0, -2.1]); }}>
         <mesh position={[0, 0.85, 0]} castShadow>
-          <capsuleGeometry args={[0.24, 0.85, 12, 24]} />
-          <meshStandardMaterial color="#0284c7" roughness={0.35} />
+          <capsuleGeometry args={[0.23, 0.85, 12, 24]} />
+          <meshStandardMaterial color="#0284c7" roughness={0.3} />
         </mesh>
-        <mesh position={[0, 1.55, 0]} castShadow>
-          <sphereGeometry args={[0.21, 24, 24]} />
-          <meshStandardMaterial color="#fde68a" roughness={0.4} />
+        <mesh position={[0, 1.54, 0]} castShadow>
+          <sphereGeometry args={[0.2, 24, 24]} />
+          <meshStandardMaterial color="#fde68a" roughness={0.35} />
         </mesh>
-        <Html center position={[0, 2.05, 0]}>
-          <span className="cursor-pointer whitespace-nowrap rounded-lg border border-sky-400/60 bg-slate-950/90 px-2.5 py-1 text-[10px] font-black text-sky-300 shadow-lg">{anfitrionNombre}</span>
+        <Html center position={[0, 1.98, 0]} distanceFactor={6}>
+          <span className="cursor-pointer whitespace-nowrap rounded-lg border border-sky-400/70 bg-slate-950/90 px-2 py-0.5 text-[9px] font-black text-sky-300 shadow-lg">{anfitrionNombre}</span>
         </Html>
       </group>
-      <group onClick={(e) => { e.stopPropagation(); onSelectObjeto('hub'); setAvatarPos([-1.4, 0.9]); }}>
-        <MesaYSillas position={[-1.6, 0, 0.7]} />
-        <MesaYSillas position={[1.8, 0, 0.7]} />
+
+      {/* Vitrina Iluminada Escudos & Emblemas (Derecha) */}
+      <group position={[3.5, 0, -3.0]} onClick={(e) => { e.stopPropagation(); onSelectObjeto('vitrina'); setAvatarPos([2.6, -1.8]); }}>
+        <RoundedBox args={[1.95, 2.2, 0.68]} radius={0.04} position={[0, 1.1, 0]} castShadow>
+          <meshStandardMaterial color="#090d16" roughness={0.18} metalness={0.6} />
+        </RoundedBox>
+        <mesh position={[0, 1.18, 0.05]}>
+          <boxGeometry args={[1.68, 1.55, 0.58]} />
+          <meshStandardMaterial color="#fbbf24" emissive="#d97706" emissiveIntensity={0.45} transparent opacity={0.32} />
+        </mesh>
+        <Html center position={[0, 2.42, 0]} distanceFactor={6}>
+          <span className="cursor-pointer whitespace-nowrap rounded-lg border border-amber-400/70 bg-slate-950/90 px-2 py-0.5 text-[9px] font-black text-amber-300 shadow-lg">Vitrina Escudos & Emblemas</span>
+        </Html>
       </group>
+
+      {/* Mesas y Sillas Arquitectonicas */}
+      <group onClick={(e) => { e.stopPropagation(); onSelectObjeto('hub'); setAvatarPos([-1.5, 0.9]); }}>
+        <MesaYSillas position={[-1.7, 0, 0.7]} />
+        <MesaYSillas position={[1.9, 0, 0.7]} />
+      </group>
+
       <AvatarBolitaGmail pos={avatarPos} user={user} />
+
       {modoSala !== 'solo' && (
-        <mesh position={[Math.min(4, avatarPos[0] + 0.75), 0.45, avatarPos[1]]} castShadow>
-          <sphereGeometry args={[0.24, 24, 24]} />
-          <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.3} />
+        <mesh position={[Math.min(4.2, avatarPos[0] + 0.7), 0.42, avatarPos[1]]} castShadow>
+          <sphereGeometry args={[0.22, 24, 24]} />
+          <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={0.35} />
         </mesh>
       )}
       {modoSala === 'grupo' && (
-        <mesh position={[Math.max(-4, avatarPos[0] - 0.75), 0.45, avatarPos[1]]} castShadow>
-          <sphereGeometry args={[0.24, 24, 24]} />
-          <meshStandardMaterial color="#a855f7" emissive="#7e22ce" emissiveIntensity={0.3} />
+        <mesh position={[Math.max(-4.2, avatarPos[0] - 0.7), 0.42, avatarPos[1]]} castShadow>
+          <sphereGeometry args={[0.22, 24, 24]} />
+          <meshStandardMaterial color="#a855f7" emissive="#7e22ce" emissiveIntensity={0.35} />
         </mesh>
       )}
-      <OrbitControls enablePan={false} minDistance={3.2} maxDistance={9.5} minPolarAngle={0.28} maxPolarAngle={Math.PI / 2.15} target={[0, 0.9, -0.6]} />
+
+      <ControladorCamaraLumen vista={vista} />
+      <OrbitControls enablePan={false} minDistance={2.8} maxDistance={9.5} minPolarAngle={0.28} maxPolarAngle={Math.PI / 2.15} target={CAMARAS_LUMEN[vista].target} />
     </>
   );
 }
@@ -222,8 +278,9 @@ export default function InteriorPropiedad3D({
   const [pagandoEntrada, setPagandoEntrada] = useState<boolean>(false);
   const [modoSala, setModoSala] = useState<ModoSala>('solo');
   const [ambiente, setAmbiente] = useState<AmbienteLuz>('dia');
+  const [vista, setVista] = useState<VistaCamara>('overview');
   const [codigoSala, setCodigoSala] = useState<string>('');
-  const [avatarPos, setAvatarPos] = useState<[number, number]>([0, 2.4]);
+  const [avatarPos, setAvatarPos] = useState<[number, number]>([0, 2.45]);
   const [objetoActivo, setObjetoActivo] = useState<string>('mostrador');
   const [copiado, setCopiado] = useState<boolean>(false);
 
@@ -259,11 +316,7 @@ export default function InteriorPropiedad3D({
 
   const iniciarSesionGmail = async () => {
     setErrorAuth('');
-    try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
-    } catch {
-      setErrorAuth('No se pudo completar el inicio de sesion con Google / Gmail.');
-    }
+    try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch { setErrorAuth('No se pudo iniciar sesion con Google / Gmail.'); }
   };
 
   const pagarPaseEntradaUnDolar = async (pasarela: 'paypal' | 'wompi') => {
@@ -273,10 +326,7 @@ export default function InteriorPropiedad3D({
       const res = await fetch('/api/pagos/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          nodoId, comercioNombre, experiencia: 'Pase de Entrada Ciudadela 3D ($1 USD)',
-          subtotalCop: 4200, pasarela, compradorEmail: user.email,
-        }),
+        body: JSON.stringify({ nodoId, comercioNombre, experiencia: 'Pase de Entrada Ciudadela 3D ($1 USD)', subtotalCop: 4200, pasarela, compradorEmail: user.email }),
       });
       const data = await res.json();
       if (data?.checkoutUrl) { window.location.href = data.checkoutUrl; return; }
@@ -285,9 +335,7 @@ export default function InteriorPropiedad3D({
     } catch {
       localStorage.setItem('c13_pase_1usd_' + user.uid + '_' + nodoId, 'OK');
       setPasePagado(true);
-    } finally {
-      setPagandoEntrada(false);
-    }
+    } finally { setPagandoEntrada(false); }
   };
 
   const esKraken = nodoId === 1 || comercioNombre.toLowerCase().includes('kraken');
@@ -300,10 +348,7 @@ export default function InteriorPropiedad3D({
   }, [esKraken, comercioNombre, nodoId]);
 
   const mover = (dx: number, dz: number) => {
-    setAvatarPos(([x, z]) => [
-      Math.max(-4.2, Math.min(4.2, Number((x + dx).toFixed(2)))),
-      Math.max(-3.6, Math.min(3.8, Number((z + dz).toFixed(2)))),
-    ]);
+    setAvatarPos(([x, z]) => [Math.max(-4.3, Math.min(4.3, Number((x + dx).toFixed(2)))), Math.max(-3.6, Math.min(3.8, Number((z + dz).toFixed(2))))]);
   };
 
   useEffect(() => {
@@ -367,9 +412,7 @@ export default function InteriorPropiedad3D({
       <div className="flex max-h-[95vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl border border-amber-500/40 bg-slate-900 shadow-2xl">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-950 px-4 py-3">
           <div className="flex items-center gap-3">
-            {user?.photoURL && (
-              <img src={user.photoURL} alt="Gmail" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full border-2 border-emerald-400 object-cover" />
-            )}
+            {user?.photoURL && <img src={user.photoURL} alt="Gmail" referrerPolicy="no-referrer" className="h-9 w-9 rounded-full border-2 border-emerald-400 object-cover" />}
             <div>
               <span className="rounded bg-amber-500/20 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-amber-300">
                 {esKraken ? 'Sede Central · Oficina Kraken Digital Labs 3D' : `Interior Arquitectonico 3D · Nodo #${nodoId}`}
@@ -403,20 +446,22 @@ export default function InteriorPropiedad3D({
           <div className="lg:col-span-8">
             <div className="relative h-80 w-full overflow-hidden rounded-2xl border border-slate-700 shadow-inner sm:h-[430px]">
               {user && (
-                <Canvas shadows camera={{ position: [0, 3.6, 6.2], fov: 46 }}>
-                  <EscenaArquitectonica3D
-                    avatarPos={avatarPos}
-                    setAvatarPos={setAvatarPos}
-                    ambiente={ambiente}
-                    anfitrionNombre={anfitrion.nombre}
-                    user={user}
-                    onSelectObjeto={setObjetoActivo}
-                    modoSala={modoSala}
-                  />
+                <Canvas shadows camera={{ position: [0, 3.1, 6.4], fov: 44 }}>
+                  <EscenaArquitectonica3D avatarPos={avatarPos} setAvatarPos={setAvatarPos} ambiente={ambiente} anfitrionNombre={anfitrion.nombre} user={user} onSelectObjeto={setObjetoActivo} modoSala={modoSala} vista={vista} />
                 </Canvas>
               )}
-              <div className="pointer-events-none absolute bottom-3 left-3 rounded-lg bg-slate-950/80 px-2.5 py-1 text-[10px] font-semibold text-slate-200 backdrop-blur">
-                Arrastra para rotar 360° · Clic en piso de madera o usa WASD para caminar
+              {/* Barra flotante de camaras estilo Lumen Studio */}
+              <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1.5 text-[10px] font-extrabold uppercase tracking-wider text-white shadow-2xl backdrop-blur-md">
+                {(['overview', 'mostrador', 'vitrina', 'hub'] as VistaCamara[]).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => { setVista(v); if (v !== 'overview') setObjetoActivo(v); }}
+                    className={`rounded-full px-2.5 py-1 transition ${vista === v ? 'bg-amber-400 text-slate-950' : 'text-slate-200 hover:bg-white/10'}`}
+                  >
+                    {v === 'overview' ? 'Overview' : v === 'mostrador' ? 'Caja POS' : v === 'vitrina' ? 'Vitrina' : 'Mesas'}
+                  </button>
+                ))}
               </div>
             </div>
             <div className="mt-2 flex items-center justify-between rounded-xl border border-slate-800 bg-slate-950 px-3 py-2 text-xs text-slate-400">
