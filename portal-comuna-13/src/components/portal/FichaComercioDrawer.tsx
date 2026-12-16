@@ -1,5 +1,6 @@
 'use client';
 
+import InteriorPropiedad3D from '@/components/three/InteriorPropiedad3D';
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
 import React, { useMemo, useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
@@ -18,6 +19,9 @@ export default function FichaComercioDrawer({
   onClose: () => void;
 }) {
   const [tab, setTab] = useState<TabFicha>('catalogo');
+  const [interiorAbierto, setInteriorAbierto] = useState<boolean>(false);
+  const [pasarelaPago, setPasarelaPago] = useState<'wompi' | 'paypal'>('wompi');
+  const [procesandoItem3D, setProcesandoItem3D] = useState<boolean>(false);
   const [cantidades, setCantidades] = useState<Record<string, number>>({});
   const [fechaReserva, setFechaReserva] = useState<string>('2026-12-15');
   const [horaReserva, setHoraReserva] = useState<string>('11:00');
@@ -399,6 +403,29 @@ export default function FichaComercioDrawer({
 
         <div className="border-t border-slate-800 bg-slate-950 p-4">
           <div className="flex gap-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setInteriorAbierto(true)}
+                className="rounded-xl border border-amber-400/50 bg-amber-500/20 px-3 py-2.5 text-xs font-extrabold text-amber-200 hover:bg-amber-500/30"
+              >
+                Entrar al Local 3D
+              </button>
+              <button
+                type="button"
+                onClick={() => setPasarelaPago('wompi')}
+                className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold ${pasarelaPago === 'wompi' ? 'border-emerald-400 bg-emerald-500/20 text-emerald-300' : 'border-slate-700 bg-slate-900 text-slate-400'}`}
+              >
+                Wompi COP
+              </button>
+              <button
+                type="button"
+                onClick={() => setPasarelaPago('paypal')}
+                className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold ${pasarelaPago === 'paypal' ? 'border-sky-400 bg-sky-500/20 text-sky-300' : 'border-slate-700 bg-slate-900 text-slate-400'}`}
+              >
+                PayPal USD
+              </button>
+            </div>
             <a
               href={buildWhatsapp(
                 'Hola ' + nodo.nombre + ', te contacto desde Portal Comuna 13. Quisiera reservar o consultar tu catálogo de ' + nodo.categoria + '.'
@@ -420,6 +447,41 @@ export default function FichaComercioDrawer({
           </div>
         </div>
       </aside>
+      {interiorAbierto && nodo && (
+        <InteriorPropiedad3D
+          nodoId={nodo.id}
+          comercioNombre={nodo.nombre}
+          onCerrar={() => setInteriorAbierto(false)}
+          onComprarItem={async (titulo, montoCop) => {
+            if (procesandoItem3D) return;
+            setProcesandoItem3D(true);
+            try {
+              const res = await fetch('/api/pagos/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  nodoId: nodo.id,
+                  comercioNombre: nodo.nombre,
+                  experiencia: titulo,
+                  subtotalCop: montoCop,
+                  pasarela: pasarelaPago,
+                }),
+              });
+              const data = await res.json();
+              if (data?.checkoutUrl) {
+                window.location.href = data.checkoutUrl;
+                return;
+              }
+              alert(data?.error || `Pedido registrado: ${titulo} (${montoCop.toLocaleString('es-CO')} COP)`);
+            } catch {
+              alert(`No se pudo conectar con ${pasarelaPago.toUpperCase()} en este momento.`);
+            } finally {
+              setProcesandoItem3D(false);
+              setInteriorAbierto(false);
+            }
+          }}
+        />
+      )}
     </div>
   );
 }
