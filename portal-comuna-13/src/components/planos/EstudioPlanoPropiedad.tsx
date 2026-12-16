@@ -9,11 +9,13 @@ import {
 } from '@/data/comercioPlanoStore';
 
 interface Props {
+  esSuperadmin?: boolean;
   propiedadId: string;
   tituloPropiedad?: string;
 }
 
-export default function EstudioPlanoPropiedad({ propiedadId, tituloPropiedad }: Props) {
+export default function EstudioPlanoPropiedad({
+  esSuperadmin = false, propiedadId, tituloPropiedad }: Props) {
   const { obtenerPlano, guardarPlano, registrarFacturaPos } = useComercioYPlanoStore();
   const plano = obtenerPlano(propiedadId);
 
@@ -461,50 +463,65 @@ export default function EstudioPlanoPropiedad({ propiedadId, tituloPropiedad }: 
                         <span className="rounded bg-cyan-500/20 px-2 py-0.5 text-[10px] font-bold uppercase text-cyan-300">
               PLANO ARQUITECTÓNICO OFICIAL (NORMA COLOMBIA NSR-10 · ESCALA 1:50 · ARRASTRA Y SUELTA MÓDULOS EN VIVO)
             </span>
-            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
-              <button
-                type="button"
-                onClick={() => {
-                  const nombre = window.prompt("Nombre de la nueva propiedad comercial:");
-                  if (nombre && nombre.trim()) {
-                    alert("✓ Propiedad creada y publicada en tiempo real: " + nombre.trim());
-                  }
-                }}
-                className="rounded-lg bg-emerald-500 px-3 py-1.5 font-black text-slate-950 hover:bg-emerald-400"
-              >
-                + Crear Propiedad
-              </button>
-              <button
-                type="button"
-                onClick={() => alert("✓ Cambios arquitectónicos guardados en tiempo real para " + propiedadId)}
-                className="rounded-lg bg-cyan-500 px-3 py-1.5 font-black text-slate-950 hover:bg-cyan-400"
-              >
-                Guardar Cambios
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const comprador = window.prompt("Correo Gmail del nuevo propietario / comprador:");
-                  if (comprador && comprador.trim()) {
-                    alert("✓ Propiedad " + propiedadId + " transferida/vendida a " + comprador.trim());
-                  }
-                }}
-                className="rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 font-bold text-amber-200 hover:bg-amber-500/30"
-              >
-                Vender Propiedad
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  if (window.confirm("¿Está seguro de eliminar la propiedad " + propiedadId + "? Esta acción actualizará el mapa y el inventario en tiempo real.")) {
-                    alert("✓ Propiedad " + propiedadId + " eliminada del inventario activo.");
-                  }
-                }}
-                className="rounded-lg border border-rose-500/60 bg-rose-500/20 px-3 py-1.5 font-bold text-rose-200 hover:bg-rose-500/30"
-              >
-                Eliminar Propiedad
-              </button>
-            </div>
+            {esSuperadmin ? (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const nombre = window.prompt("Nombre de la nueva propiedad comercial:");
+                    if (nombre && nombre.trim()) {
+                      alert("✓ Propiedad creada por Superadmin: " + nombre.trim());
+                    }
+                  }}
+                  className="rounded-lg bg-emerald-500 px-3 py-1.5 font-black text-slate-950 hover:bg-emerald-400"
+                >
+                  + Crear Propiedad
+                </button>
+                <button
+                  type="button"
+                  onClick={() => alert("✓ Cambios arquitectónicos guardados en tiempo real para " + propiedadId)}
+                  className="rounded-lg bg-cyan-500 px-3 py-1.5 font-black text-slate-950 hover:bg-cyan-400"
+                >
+                  Guardar Cambios
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const comprador = window.prompt("Nombre / Correo del comprador:");
+                    if (!comprador || !comprador.trim()) return;
+                    const valorStr = window.prompt("Valor de venta de la propiedad en COP (ej. 120000000):", "120000000");
+                    const valorNum = Number(valorStr || 0);
+                    const ciiu = window.prompt("Código CIIU Colombia del comprador (ej. 6810 Inmobiliaria / 5611 Restaurante):", "6810");
+                    alert("✓ FACTURA DE VENTA INMOBILIARIA (" + propiedadId + ")\nComprador: " + comprador.trim() + "\nValor: $" + valorNum.toLocaleString("es-CO") + " COP\nCódigo CIIU: " + (ciiu || "6810") + "\nDetalle: Transferencia de dominio y local comercial en Portal Comuna 13.");
+                  }}
+                  className="rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 py-1.5 font-bold text-amber-200 hover:bg-amber-500/30"
+                >
+                  Vender Propiedad
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm("¿Está seguro de eliminar la propiedad " + propiedadId + "? Esta acción actualizará el mapa y el inventario en tiempo real.")) {
+                      alert("✓ Propiedad " + propiedadId + " eliminada por Superadmin.");
+                    }
+                  }}
+                  className="rounded-lg border border-rose-500/60 bg-rose-500/20 px-3 py-1.5 font-bold text-rose-200 hover:bg-rose-500/30"
+                >
+                  Eliminar Propiedad
+                </button>
+              </div>
+            ) : (
+              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                <button
+                  type="button"
+                  onClick={() => alert("✓ Distribución interna de tu local (" + propiedadId + ") guardada.")}
+                  className="rounded-lg bg-cyan-500 px-3 py-1.5 font-black text-slate-950 hover:bg-cyan-400"
+                >
+                  Guardar Distribución de Mi Local
+                </button>
+                <span className="text-[11px] text-slate-400">Creación, venta o eliminación de propiedades reservada a Superadmin.</span>
+              </div>
+            )}
             <h3 className="mt-1 text-sm font-bold text-white">
               Plano en Planta &middot; {propiedadId} ({plano.areaTotalM2} m&sup2; totales)
             </h3>

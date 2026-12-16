@@ -68,9 +68,20 @@ export default function AliadosDashboardPage() {
           body: JSON.stringify({
             to: "portalcomuna13@gmail.com",
             subject: "Solicitud de Acceso Comercio: " + nombreReal,
-            html: "<p>El comercio <strong>" + nombreReal + "</strong> (" + emailLower + ") solicita aprobacion para operar en Portal Comuna 13.</p>",
+            html: "<p>El comercio <strong>" + nombreReal + "</strong> (" + emailLower + ") solicita aprobación para operar en Portal Comuna 13. Inicia en Nivel 1: Emprendedor.</p>",
           }),
         }).catch(() => {});
+        if (emailLower) {
+          fetch("/api/notificaciones/resend", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              to: emailLower,
+              subject: "Confirmación de Solicitud de Cuenta Comercio - Portal Comuna 13",
+              html: "<p>Hola <strong>" + nombreReal + "</strong>, recibimos tu solicitud para abrir tu cuenta de comercio en Portal Comuna 13. El Superadmin revisará tu registro y al aprobarse iniciarás en <strong>Nivel 1: Emprendedor</strong>.</p>",
+            }),
+          }).catch(() => {});
+        }
       }
       setCargando(false);
     });
@@ -144,7 +155,7 @@ export default function AliadosDashboardPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded bg-cyan-500 px-2 py-0.5 text-xs font-extrabold text-slate-950">COMERCIO ALIADO</span>
-              <span className={'rounded-full border px-3 py-0.5 text-xs font-black ' + rangoComercio.actual.badgeColor}>NIVEL {rangoComercio.actual.nivel}: {rangoComercio.actual.titulo.toUpperCase()}</span>
+              <span className={'rounded-full border px-3 py-0.5 text-xs font-black ' + rangoComercio.actual.badgeColor}>NIVEL 1: EMPRENDEDOR</span>
               {!comercioInfo?.visible && <span className="rounded bg-rose-500/20 px-2 py-0.5 text-[10px] font-bold text-rose-300">OCULTO</span>}
             </div>
             <h1 className="mt-1.5 text-xl font-bold text-white">{comercioInfo?.nombre || 'Comercio Aliado'}</h1>
@@ -189,7 +200,7 @@ export default function AliadosDashboardPage() {
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-emerald-400">Ingresos Netos (90%)</span><p className="mt-1.5 text-xl font-extrabold text-white">{formatCOP((comercioActual?.ventasCerradasCop || 0) * 0.9 + ingresosNetos90)}</p></div>
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-cyan-400">Facturas POS</span><p className="mt-1.5 text-xl font-extrabold text-white">{facturasComercio.length}</p></div>
           <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-amber-400">Reservas</span><p className="mt-1.5 text-xl font-extrabold text-white">{reservasComercio.length}</p></div>
-          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-fuchsia-400">Rango Comercial</span><p className="mt-1.5 text-xl font-extrabold text-white">{rangoComercio.actual.titulo}</p></div>
+          <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4"><span className="text-xs font-bold uppercase text-fuchsia-400">Rango Comercial</span><p className="mt-1.5 text-xl font-extrabold text-white">Emprendedor</p></div>
         </section>
         <section className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <form onSubmit={handleFacturarPos} className="space-y-3 rounded-xl border border-emerald-500/40 bg-slate-900/75 p-5 text-xs lg:col-span-6">
@@ -338,9 +349,9 @@ export default function AliadosDashboardPage() {
           onComprarInventario={(titulo, monto) => setAlerta("✓ Orden lista para checkout Wompi: " + titulo + " ($" + monto.toLocaleString("es-CO") + ")")}
         />
       )}
-      <EstudioPlanoPropiedad propiedadId={'P-' + String(nodoAliadoId).padStart(2, '0')} tituloPropiedad={comercioInfo?.nombre || 'Propiedad Comuna 13'} />
+      <EstudioPlanoPropiedad esSuperadmin={(user?.email || "").toLowerCase() === "portalcomuna13@gmail.com"} propiedadId={'P-' + String(nodoAliadoId).padStart(2, '0')} tituloPropiedad={comercioInfo?.nombre || 'Propiedad Comuna 13'} />
         <ModuloResenasVisitantes nodoIdInicial={nodoAliadoId} tituloSeccion="Reputacion y Resenas de Visitantes" />
-        <PanelLedCanal247 />
+        <PanelLedCanal247 esSuperadmin={(user?.email || "").toLowerCase() === "portalcomuna13@gmail.com"} />
       </main>
     </div>
   );
