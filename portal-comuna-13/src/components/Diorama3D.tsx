@@ -1397,14 +1397,28 @@ export function Diorama3D({
           );
         })}
 
+                {/* Avatar Visitante / GPS en Vivo en la Ciudadela */}
+        <mesh position={[posMovil.x, 0.35, posMovil.z]} castShadow>
+          <sphereGeometry args={[0.16, 20, 20]} />
+          <meshStandardMaterial color="#10b981" emissive="#059669" emissiveIntensity={1.2} />
+        </mesh>
+
         <OrbitControls
           makeDefault
           enableDamping
           dampingFactor={0.05}
-          minDistance={5.5}
+          minDistance={4.2}
           maxDistance={18}
           maxPolarAngle={Math.PI / 2.2}
-          target={[0, 1.6, -0.2]}
+          target={
+            camPreset === "escaleras"
+              ? [-1.2, 2.2, -1.5]
+              : camPreset === "mano"
+              ? [0, 2.8, -2.5]
+              : camPreset === "comercio"
+              ? [1.5, 1.2, 1.2]
+              : [0, 1.6, -0.2]
+          }
         />
       </Canvas>
     </div>
