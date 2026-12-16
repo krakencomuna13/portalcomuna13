@@ -1,7 +1,8 @@
 'use client';
 import { useEffect } from "react";
 
-import InteriorPropiedad3D from '@/components/three/InteriorPropiedad3D';
+import dynamic from 'next/dynamic';
+const InteriorPropiedad3D = dynamic(() => import('@/components/three/InteriorPropiedad3D'), { ssr: false });
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
 import React, { useMemo, useState } from 'react';
 import { addDoc, collection } from 'firebase/firestore';
