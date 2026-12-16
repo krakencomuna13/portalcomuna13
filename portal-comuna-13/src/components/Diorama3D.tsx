@@ -947,7 +947,17 @@ function LaderaYCasas({
       ))}
 
       <EscalerasElectricas neonInt={neonInt} />
-      <MiradorManoNeon neonInt={neonInt} />
+      <group>
+        <MiradorManoNeon neonInt={neonInt} />
+        <mesh position={[0, 2.65, -2.55]}>
+          <boxGeometry args={[1.65, 0.92, 0.08]} />
+          <meshStandardMaterial color="#020617" metalness={0.8} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, 2.65, -2.50]}>
+          <planeGeometry args={[1.52, 0.80]} />
+          <meshStandardMaterial color="#0ea5e9" emissive="#0284c7" emissiveIntensity={1.6} />
+        </mesh>
+      </group>
       <Metrocable windowGlow={windowGlow} />
     </group>
   );
@@ -970,6 +980,28 @@ export function Diorama3D({
 }) {
   const { parcelas } = useParcelas3D();
   const { estado: estadoMultimedia, actualizarUnidad3D } = useMultimediaLedCiudadela();
+  const [camPreset, setCamPreset] = useState<"aerea" | "escaleras" | "mano" | "comercio">("aerea");
+  const [gpsActivo, setGpsActivo] = useState<boolean>(false);
+  const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
+  const [posMovil, setPosMovil] = useState<{ x: number; z: number }>({ x: 0, z: 1.5 });
+
+  React.useEffect(() => {
+    if (!gpsActivo || typeof navigator === "undefined" || !navigator.geolocation) return;
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        setGpsCoords({ lat, lng });
+        // Mapeo geografico Comuna 13 (6.2545, -75.6225) al plano 3D (-4..4)
+        const nx = Math.max(-4, Math.min(4, Number(((lng + 75.6225) * 1800).toFixed(2))));
+        const nz = Math.max(-4, Math.min(4, Number(((6.2545 - lat) * 1800).toFixed(2))));
+        setPosMovil({ x: nx, z: nz });
+      },
+      () => setGpsActivo(false),
+      { enableHighAccuracy: true, maximumAge: 3000 }
+    );
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [gpsActivo]);
   const [unidadAmpliadaId, setUnidadAmpliadaId] = useState<string | null>(null);
   const unidadAmpliada = useMemo(
     () => (estadoMultimedia.unidades3D || []).find((u) => u.id === unidadAmpliadaId) || null,
@@ -1259,6 +1291,34 @@ export function Diorama3D({
         </div>
       )}
 
+      <div className="pointer-events-auto absolute bottom-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-700/80 bg-slate-950/85 px-3 py-2 text-[11px] backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-1">
+          {(["aerea", "escaleras", "mano", "comercio"] as const).map((preset) => (
+            <button
+              key={preset}
+              type="button"
+              onClick={() => setCamPreset(preset)}
+              className={"rounded-lg px-2.5 py-1 font-bold uppercase " + (camPreset === preset ? "bg-amber-400 text-slate-950" : "bg-slate-800 text-slate-200 hover:bg-slate-700")}
+            >
+              {preset === "aerea" ? "Vista Aérea" : preset === "escaleras" ? "Escaleras" : preset === "mano" ? "Mirador Mano" : "Calle Comercio"}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => setGpsActivo((v) => !v)}
+            className={"rounded-lg px-2.5 py-1 font-black " + (gpsActivo ? "bg-emerald-400 text-slate-950" : "border border-emerald-500/50 bg-emerald-500/15 text-emerald-300")}
+          >
+            {gpsActivo ? "● GPS En Vivo" : "Conectar GPS Real"}
+          </button>
+        </div>
+        <div className="flex items-center gap-1">
+          {gpsCoords && <span className="hidden text-[10px] text-emerald-300 sm:inline">{gpsCoords.lat.toFixed(4)}, {gpsCoords.lng.toFixed(4)}</span>}
+          <button type="button" onClick={() => setPosMovil((p) => ({ ...p, x: Math.max(-4, p.x - 0.4) }))} className="rounded bg-slate-800 px-2.5 py-1 font-bold text-white">◀</button>
+          <button type="button" onClick={() => setPosMovil((p) => ({ ...p, z: Math.max(-4, p.z - 0.4) }))} className="rounded bg-slate-800 px-2.5 py-1 font-bold text-white">▲</button>
+          <button type="button" onClick={() => setPosMovil((p) => ({ ...p, z: Math.min(4, p.z + 0.4) }))} className="rounded bg-slate-800 px-2.5 py-1 font-bold text-white">▼</button>
+          <button type="button" onClick={() => setPosMovil((p) => ({ ...p, x: Math.min(4, p.x + 0.4) }))} className="rounded bg-slate-800 px-2.5 py-1 font-bold text-white">▶</button>
+        </div>
+      </div>
       <Canvas
         shadows
         dpr={[1, 2]}

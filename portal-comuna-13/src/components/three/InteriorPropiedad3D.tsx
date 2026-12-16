@@ -35,6 +35,17 @@ const CAMARAS_LUMEN: Record<VistaCamara, { pos: [number, number, number]; target
   hub: { pos: [0, 2.3, 3.6], target: [0, 0.65, 0.7] },
 };
 
+const PLANOS_8_MODELO: Record<number, { codigo: string; nombre: string; dimensiones: string; areaM2: number; distribucion: string[] }> = {
+  1: { codigo: "P-01", nombre: "Berracas de la 13 · Sede Central", dimensiones: "11.2m × 9.8m · Altura 4.2m", areaM2: 110, distribucion: ["Recepción & Caja POS (2.3m × 0.9m)", "Sala Central con 2 Mesas Ejecutivas (4.2m × 3.8m)", "Vitrina Escudos & Emblemas (2.0m × 0.7m)", "Ventanal Mirador Panorámico (8.4m)"] },
+  2: { codigo: "P-02", nombre: "El Rancho de Guelo", dimensiones: "12.0m × 10.5m · Altura 4.5m", areaM2: 126, distribucion: ["Barra Típica & Parrilla (3.4m × 1.1m)", "Salón Comedor 4 Mesas Familiares (6.5m × 4.8m)", "Tarima Trova & Música en Vivo (3.0m × 2.5m)", "Terraza Mirador Escaleras (4.0m × 2.2m)"] },
+  3: { codigo: "P-03", nombre: "Las Paisitas de la 13", dimensiones: "9.5m × 8.4m · Altura 3.8m", areaM2: 80, distribucion: ["Mostrador Gastronómico Paisa (2.8m × 0.9m)", "Zona de Mesas Artesanales (5.0m × 4.0m)", "Muro Fotográfico Graffiti C13 (4.5m)"] },
+  4: { codigo: "P-04", nombre: "Búnker C13", dimensiones: "10.8m × 9.0m · Altura 4.0m", areaM2: 97, distribucion: ["Barra Coctelería Urbana (3.2m × 1.0m)", "Cabina DJ & Sonido Envolvente (2.4m × 2.0m)", "Lounge Industrial 6 Mesas (5.8m × 4.5m)"] },
+  5: { codigo: "P-05", nombre: "Fonda Familia 13", dimensiones: "11.5m × 9.6m · Altura 4.2m", areaM2: 110, distribucion: ["Barra Fonda Tradicional Antioqueña (3.6m × 1.1m)", "Salón Principal de Madera Noble (6.2m × 5.0m)", "Balcón Colonial Vista Valle (5.5m × 1.8m)"] },
+  6: { codigo: "P-06", nombre: "Meraki 13 Gastrobar", dimensiones: "13.0m × 10.2m · Altura 4.4m", areaM2: 133, distribucion: ["Isla Central Gastrobar & Mixología (4.0m × 1.4m)", "Comedor Lounge Premium (7.0m × 5.2m)", "Pérgola Abierta Terraza Mirador (5.0m × 3.0m)"] },
+  7: { codigo: "P-07", nombre: "El Faro C13", dimensiones: "10.0m × 10.0m · Altura 4.6m", areaM2: 100, distribucion: ["Mirador 360° & Telescopio Urbano (4.5m × 4.5m)", "Café de Altura & Repostería (3.0m × 1.0m)", "Galería de Arte Local (4.8m)"] },
+  8: { codigo: "P-08", nombre: "Cremas Doña Consuelo", dimensiones: "8.8m × 7.6m · Altura 3.6m", areaM2: 67, distribucion: ["Vitrinas Refrigeradas Cremas & Mangos (3.2m × 0.9m)", "Zona de Degustación Familiar (4.4m × 3.6m)", "Patio Solar con Pérgola (3.5m × 2.4m)"] },
+};
+
 const ANFITRION_RESPALDO: PersonajeCiudadela = {
   id: 'anfitrion-local',
   nombre: 'Anfitrion Local C13',
@@ -339,6 +350,7 @@ export default function InteriorPropiedad3D({
   };
 
   const esKraken = nodoId === 1 || comercioNombre.toLowerCase().includes('kraken');
+  const planoModelo = PLANOS_8_MODELO[nodoId] || PLANOS_8_MODELO[((Math.abs(nodoId) - 1) % 8) + 1];
   const anfitrion = useMemo<PersonajeCiudadela>(() => {
     const lista = Array.isArray(PERSONAJES_CIUDADELA) && PERSONAJES_CIUDADELA.length > 0 ? PERSONAJES_CIUDADELA : [ANFITRION_RESPALDO];
     if (esKraken) return lista.find((p) => p.id === 'kraken-oficina') || lista[0] || ANFITRION_RESPALDO;
@@ -537,7 +549,14 @@ export default function InteriorPropiedad3D({
                 </div>
               </div>
             )}
-            <div className="mt-4 border-t border-slate-800 pt-2 text-[11px] text-slate-400">
+            <div className="mt-3 rounded-xl border border-cyan-500/30 bg-slate-900/90 p-2.5 text-[11px]">
+              <p className="font-black uppercase text-cyan-300">Plano Arquitectónico Real · {planoModelo.codigo}</p>
+              <p className="text-slate-300">{planoModelo.dimensiones} ({planoModelo.areaM2} m²)</p>
+              <ul className="mt-1 space-y-0.5 text-[10px] text-slate-400">
+                {planoModelo.distribucion.map((d, idx) => (<li key={idx}>• {d}</li>))}
+              </ul>
+            </div>
+            <div className="mt-3 border-t border-slate-800 pt-2 text-[11px] text-slate-400">
               Modo: <strong className="uppercase text-white">{modoSala}</strong> · Sala <strong className="text-amber-300">{codigoSala}</strong>
             </div>
           </div>
