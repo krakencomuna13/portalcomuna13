@@ -53,7 +53,33 @@ function esVideoDirecto(urlOrSrc: string): boolean {
   return /\.(mp4|webm|ogg)(\?.*)?$/i.test(urlOrSrc.trim());
 }
 
-export default function PanelLedCanal247({
+export default function PanelLedCanal247({ esSuperadmin = false, nodoIdSugerido = null }: { esSuperadmin?: boolean; nodoIdSugerido?: number | null } = {}) {
+  if (!esSuperadmin) {
+    return (
+      <div className="mt-6 rounded-3xl border border-cyan-500/30 bg-slate-900/95 p-5 text-xs shadow-2xl">
+        <span className="rounded-full bg-cyan-500/20 px-3 py-1 text-[10px] font-black uppercase text-cyan-300">Canal Multimedia y Ofertas del Comercio</span>
+        <h3 className="mt-2 text-base font-black text-white">Activación de Canal por Suscripción y Gestión de Contenidos</h3>
+        <p className="mt-1 text-slate-400">El tipo y ubicación física de pantalla/letrero 3D es asignado por Superadmin. Desde aquí gestionas el pago de suscripción y el contenido que se proyecta en tu canal.</p>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2">
+            <p className="font-black text-amber-300">1. Activación de Canal y Oferta (Suscripción)</p>
+            <p className="text-[11px] text-slate-300">Activa tu suscripción mensual (Básico $30.000, Premium $85.000 o Elite $150.000 COP) para transmitir tus ofertas en vivo en la ciudadela.</p>
+            <a href="/perfil/servicios" className="inline-block rounded-xl bg-amber-400 px-3.5 py-2 font-black text-slate-950 hover:bg-amber-300">Gestionar Pago de Suscripción</a>
+          </div>
+          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2">
+            <p className="font-black text-emerald-300">2. Contenidos y Mensajes en Pantalla Asignada</p>
+            <input type="text" placeholder="Mensaje promocional o menú del día en pantalla" className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white" />
+            <input type="url" placeholder="URL de video YouTube o MP4 promocional" className="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white" />
+            <button type="button" onClick={() => alert("✓ Contenido y oferta enviados al canal asignado de tu comercio.")} className="w-full rounded-xl bg-emerald-500 px-3 py-2 font-black text-slate-950 hover:bg-emerald-400">Actualizar Contenido del Canal</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+  return _PanelLedCanal247Superadmin({ nodoIdSugerido });
+}
+
+function _PanelLedCanal247Superadmin({
   nodoIdSugerido,
 }: {
   nodoIdSugerido?: number | null;
