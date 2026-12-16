@@ -17,6 +17,8 @@ import {
 } from '@/data/gobernanzaCiudadela';
 import { useParcelas3D } from '@/data/parcelas3D';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import { doc, setDoc } from 'firebase/firestore';
+import { db } from '@/lib/firebase/config';
 import { PERSONAJES_CIUDADELA, CATALOGO_FACULTADES, PUNTOS_INSTITUCIONALES, FacultadCiudadela } from '@/data/ciudadelaGamificada';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 import { calcularNivel, RANGOS_COMERCIO, RANGOS_TURISTA, useEcosistemaRealComuna13 } from '@/data/gamificacionComuna13';
@@ -54,6 +56,22 @@ export default function AdminCiudadelaPage() {
   const [editRutCom, setEditRutCom] = useState<string>('');
   const [editDirCom, setEditDirCom] = useState<string>('');
   const [propPlanoSel, setPropPlanoSel] = useState<string>('P-01');
+  const [serialNfc, setSerialNfc] = useState<string>('C13-001');
+  const [nodoNfc, setNodoNfc] = useState<number>(1);
+  const [hwNfc, setHwNfc] = useState<string>('tarjeta_negra_vip');
+  const [modoNfc, setModoNfc] = useState<string>('grupo');
+  const [msgNfc, setMsgNfc] = useState<string>('');
+  const guardarSerialFirestore = async () => {
+    const s = serialNfc.trim().toUpperCase();
+    if (!s) return;
+    setMsgNfc('Guardando en nube...');
+    try {
+      await setDoc(doc(db, 'nfc_seriales', s), { serial: s, tipoHardware: hwNfc, nodoId: nodoNfc, modoSala: modoNfc, activo: true, actualizadoEn: new Date().toISOString() }, { merge: true });
+      setMsgNfc(`✓ ${s} enrutado en vivo al Nodo #${nodoNfc} (${modoNfc})`);
+    } catch {
+      setMsgNfc('Error de permisos Firestore para nfc_seriales');
+    }
+  };
   const [poderesMapa, setPoderesMapa] = useState<Record<string, FacultadCiudadela[]>>(() => {
     if (typeof window !== 'undefined') {
       try {
@@ -1313,6 +1331,19 @@ export default function AdminCiudadelaPage() {
               );
             })}
           </div>
+        </section>
+
+        <section className="rounded-2xl border border-cyan-500/40 bg-slate-900/75 p-5">
+          <h2 className="text-base font-black uppercase tracking-wider text-cyan-300">Gestor Cloud NFC · 100+ Tarjetas Blancas, Negras VIP y Llaveros</h2>
+          <p className="mt-1 text-xs text-slate-300">URL permanente del chip: <code className="text-amber-300">https://portalcomuna13.krakendigitalabs.com/nfc/{serialNfc.toUpperCase()}</code></p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-5 text-xs">
+            <input value={serialNfc} onChange={(e) => setSerialNfc(e.target.value)} placeholder="C13-001" className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-bold text-white" />
+            <select value={hwNfc} onChange={(e) => setHwNfc(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"><option value="tarjeta_negra_vip">Tarjeta Negra VIP</option><option value="tarjeta_blanca">Tarjeta Blanca</option><option value="llavero_circular">Llavero Circular</option></select>
+            <select value={nodoNfc} onChange={(e) => setNodoNfc(Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white">{DIRECTORIO_33.map((n) => (<option key={n.id} value={n.id}>Nodo #{n.id} · {n.nombre}</option>))}</select>
+            <select value={modoNfc} onChange={(e) => setModoNfc(e.target.value)} className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"><option value="solo">Solo</option><option value="pareja">En Pareja</option><option value="grupo">En Grupo</option></select>
+            <button type="button" onClick={guardarSerialFirestore} className="rounded-lg bg-cyan-500 px-3 py-2 font-black text-slate-950 hover:bg-cyan-400">Guardar en Nube</button>
+          </div>
+          {msgNfc && <p className="mt-2 text-xs font-bold text-emerald-300">{msgNfc}</p>}
         </section>
 
         <EstudioPlanoPropiedad propiedadId={propPlanoSel} tituloPropiedad={'Propiedad Oficial ' + propPlanoSel} />
