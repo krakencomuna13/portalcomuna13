@@ -22,11 +22,11 @@ const CATALOGO_POR_CATEGORIA: Record<CategoriaNodo, ItemCatalogoNodo[]> = {
   Comida: [
     {
       id: 'com-1',
-      nombre: 'Combo T\u00edpico Paisa / Especialidad de la Casa',
-      descripcion: 'Preparaci\u00f3n artesanal tradicional del corredor de las Escaleras El\u00e9ctricas.',
+      nombre: 'Combo Típico Paisa / Especialidad de la Casa',
+      descripcion: 'Preparación artesanal tradicional del corredor de las Escaleras Eléctricas.',
       precio: 24000,
       tipo: 'producto',
-      duracionOFormato: 'Porci\u00f3n completa + bebida',
+      duracionOFormato: 'Porción completa + bebida',
     },
     {
       id: 'com-2',
@@ -38,17 +38,17 @@ const CATALOGO_POR_CATEGORIA: Record<CategoriaNodo, ItemCatalogoNodo[]> = {
     },
     {
       id: 'com-3',
-      nombre: 'Degustaci\u00f3n Gastron\u00f3mica Guiada',
+      nombre: 'Degustación Gastronómica Guiada',
       descripcion: 'Recorrido de 3 sabores locales con historia del barrio.',
       precio: 45000,
       tipo: 'experiencia',
-      duracionOFormato: '45 min \u00b7 Reserva previa',
+      duracionOFormato: '45 min · Reserva previa',
     },
   ],
-  'Caf\u00e9': [
+  'Café': [
     {
       id: 'caf-1',
-      nombre: 'Caf\u00e9 de Origen Antioque\u00f1o Filtrado (V60 / Chemex)',
+      nombre: 'Café de Origen Antioqueño Filtrado (V60 / Chemex)',
       descripcion: 'Grano seleccionado de altura tostado artesanalmente.',
       precio: 11000,
       tipo: 'producto',
@@ -56,18 +56,18 @@ const CATALOGO_POR_CATEGORIA: Record<CategoriaNodo, ItemCatalogoNodo[]> = {
     },
     {
       id: 'caf-2',
-      nombre: 'Cata de Caf\u00e9 Especial + Mirador',
+      nombre: 'Cata de Café Especial + Mirador',
       descripcion: 'Experiencia sensorial con barista local y vista a La Independencia.',
       precio: 38000,
       tipo: 'experiencia',
-      duracionOFormato: '1 hora \u00b7 Cupos limitados',
+      duracionOFormato: '1 hora · Cupos limitados',
     },
   ],
   Turismo: [
     {
       id: 'tur-1',
-      nombre: 'Acceso Mirador Panor\u00e1mico + Foto Ne\u00f3n',
-      descripcion: 'Ingreso a terraza mirador con puntos fotogr\u00e1ficos urbanos.',
+      nombre: 'Acceso Mirador Panorámico + Foto Neón',
+      descripcion: 'Ingreso a terraza mirador con puntos fotográficos urbanos.',
       precio: 15000,
       tipo: 'experiencia',
       duracionOFormato: 'Acceso libre en horario',
@@ -75,44 +75,44 @@ const CATALOGO_POR_CATEGORIA: Record<CategoriaNodo, ItemCatalogoNodo[]> = {
     {
       id: 'tur-2',
       nombre: 'Taller de Arte Urbano y Stencil en Vivo',
-      descripcion: 'Crea tu propia pieza junto a artistas pl\u00e1sticos de la Comuna 13.',
+      descripcion: 'Crea tu propia pieza junto a artistas plásticos de la Comuna 13.',
       precio: 65000,
       tipo: 'experiencia',
-      duracionOFormato: '1.5 horas \u00b7 Incluye materiales',
+      duracionOFormato: '1.5 horas · Incluye materiales',
     },
   ],
-  'Gu\u00edas': [
+  'Guías': [
     {
       id: 'gui-1',
-      nombre: 'Graffitour Hist\u00f3rico & Escaleras El\u00e9ctricas',
-      descripcion: 'Recorrido guiado por murales, historia de transformaci\u00f3n y shows callejeros.',
+      nombre: 'Graffitour Histórico & Escaleras Eléctricas',
+      descripcion: 'Recorrido guiado por murales, historia de transformación y shows callejeros.',
       precio: 55000,
       tipo: 'experiencia',
-      duracionOFormato: '2.5 horas \u00b7 Espa\u00f1ol / Ingl\u00e9s',
+      duracionOFormato: '2.5 horas · Español / Inglés',
     },
     {
       id: 'gui-2',
-      nombre: 'Tour Privado VIP Miradores y Galer\u00edas',
-      descripcion: 'Ruta personalizada con gu\u00eda certificado local y paradas gastron\u00f3micas.',
+      nombre: 'Tour Privado VIP Miradores y Galerías',
+      descripcion: 'Ruta personalizada con guía certificado local y paradas gastronómicas.',
       precio: 120000,
       tipo: 'experiencia',
-      duracionOFormato: '3 horas \u00b7 Grupo privado',
+      duracionOFormato: '3 horas · Grupo privado',
     },
   ],
   'Centros de Salud': [
     {
       id: 'sal-1',
-      nombre: 'Atenci\u00f3n Primaria y Orientaci\u00f3n en Salud',
-      descripcion: 'Punto de atenci\u00f3n comunitaria y primeros auxilios en el sector.',
+      nombre: 'Atención Primaria y Orientación en Salud',
+      descripcion: 'Punto de atención comunitaria y primeros auxilios en el sector.',
       precio: 0,
       tipo: 'experiencia',
-      duracionOFormato: 'Atenci\u00f3n presencial',
+      duracionOFormato: 'Atención presencial',
     },
   ],
   'Bancos y Cajeros': [
     {
       id: 'ban-1',
-      nombre: 'Retiros, Consultas y Corresponsal\u00eda',
+      nombre: 'Retiros, Consultas y Corresponsalía',
       descripcion: 'Punto financiero disponible para visitantes y residentes.',
       precio: 0,
       tipo: 'producto',
@@ -122,21 +122,21 @@ const CATALOGO_POR_CATEGORIA: Record<CategoriaNodo, ItemCatalogoNodo[]> = {
   Alojamiento: [
     {
       id: 'alo-1',
-      nombre: 'Noche en Habitaci\u00f3n Privada con Vista a la 13',
-      descripcion: 'Alojamiento verificado en el coraz\u00f3n cultural de San Javier.',
+      nombre: 'Noche en Habitación Privada con Vista a la 13',
+      descripcion: 'Alojamiento verificado en el corazón cultural de San Javier.',
       precio: 135000,
       tipo: 'experiencia',
-      duracionOFormato: '1 noche \u00b7 Check-in 14:00',
+      duracionOFormato: '1 noche · Check-in 14:00',
     },
   ],
   Transporte: [
     {
       id: 'tra-1',
-      nombre: 'Conexi\u00f3n Integrada Metro / Metrocable L\u00ednea J',
-      descripcion: 'Acceso directo al sistema de transporte masivo de Medell\u00edn.',
+      nombre: 'Conexión Integrada Metro / Metrocable Línea J',
+      descripcion: 'Acceso directo al sistema de transporte masivo de Medellín.',
       precio: 3650,
       tipo: 'producto',
-      duracionOFormato: 'Trayecto integrado C\u00edvica',
+      duracionOFormato: 'Trayecto integrado Cívica',
     },
   ],
 };

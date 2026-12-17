@@ -11,9 +11,9 @@ import {
 const CATEGORIAS: Array<"Todos" | CategoriaNodo> = [
   "Todos",
   "Comida",
-  "Caf\u00e9",
+  "Café",
   "Turismo",
-  "Gu\u00edas",
+  "Guías",
   "Centros de Salud",
   "Bancos y Cajeros",
   "Alojamiento",

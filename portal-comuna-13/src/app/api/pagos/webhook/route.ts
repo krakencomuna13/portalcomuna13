@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { addDoc, collection, getFirestore, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, getFirestore, serverTimestamp, query, where, getDocs } from 'firebase/firestore';
 import { app } from '@/lib/firebase/config';
 
 export async function POST(req: NextRequest) {
@@ -40,9 +40,18 @@ export async function POST(req: NextRequest) {
 
     if (status === 'APPROVED' && montoCop > 0) {
       const db = getFirestore(app);
+      const transaccionWompiId = String(tx.id || '');
+      if (transaccionWompiId) {
+        const q = query(collection(db, 'transacciones'), where('transaccionWompiId', '==', transaccionWompiId));
+        const snap = await getDocs(q);
+        if (!snap.empty) {
+          return NextResponse.json({ ok: true, duplicate: true, transaccionWompiId, referencia });
+        }
+      }
+
       await addDoc(collection(db, 'transacciones'), {
         referencia,
-        transaccionWompiId: tx.id || '',
+        transaccionWompiId,
         metodoPago: tx.payment_method_type || 'WOMPI',
         moneda: tx.currency || 'COP',
         clienteEmail: tx.customer_email || '',
