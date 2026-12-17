@@ -163,7 +163,7 @@ export default function AliadosDashboardPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {alerta && <span className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">{alerta}</span>}
-            {user?.email === "portalcomuna13@gmail.com" && (
+            {(user?.email || "").toLowerCase() === "portalcomuna13@gmail.com" && (
               <select value={nodoAliadoId} onChange={(e) => setNodoAliadoId(Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-cyan-300">
               {DIRECTORIO_33.map((n) => (<option key={n.id} value={n.id}>Nodo #{n.id} - {comercios[n.id]?.nombre || n.nombre}</option>))}
             </select>
