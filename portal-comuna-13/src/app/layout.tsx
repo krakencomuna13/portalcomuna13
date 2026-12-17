@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import AnalyticsScripts from '@/components/analytics/AnalyticsScripts';
 import './globals.css';
 import GlobalSessionBar from '@/components/GlobalSessionBar';
 
@@ -22,7 +23,8 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body><GlobalSessionBar />
-          {children}</body>
+          {children}        <AnalyticsScripts />
+      </body>
     </html>
   );
 }
