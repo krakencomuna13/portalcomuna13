@@ -163,9 +163,11 @@ export default function AliadosDashboardPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {alerta && <span className="rounded-lg border border-emerald-400/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300">{alerta}</span>}
-            <select value={nodoAliadoId} onChange={(e) => setNodoAliadoId(Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-cyan-300">
+            {user?.email === "portalcomuna13@gmail.com" && (
+              <select value={nodoAliadoId} onChange={(e) => setNodoAliadoId(Number(e.target.value))} className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-bold text-cyan-300">
               {DIRECTORIO_33.map((n) => (<option key={n.id} value={n.id}>Nodo #{n.id} - {comercios[n.id]?.nombre || n.nombre}</option>))}
             </select>
+            )}
             <button type="button" onClick={() => setEditandoComercio((v) => !v)} className="rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs font-bold text-amber-300">Editar Datos Comercio</button>
             <Link href="/" className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white">Mapa 3D</Link>
             <button type="button" onClick={handleLogout} className="rounded-lg bg-rose-600 px-3.5 py-2 text-xs font-bold text-white">Salir</button>
