@@ -84,7 +84,7 @@ export default function HomePage() {
             href="/aliados/dashboard"
             className="rounded-lg border border-slate-700 px-4 py-2 hover:bg-slate-900"
           >
-            Panel Aliados (90/10)
+            Panel Aliados
           </Link>
         </nav>
       </header>
