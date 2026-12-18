@@ -649,6 +649,12 @@ function ParcelaMesh({
   const esPlantaJardin = nombreLow.includes("planta") || nombreLow.includes("jardín") || nombreLow.includes("jardin");
   const esParqueLleras = nombreLow.includes("poblado") || nombreLow.includes("lleras");
   const esEstadio = nombreLow.includes("estadio") || nombreLow.includes("atanasio");
+  const esCarretera = nombreLow.includes("carretera") || nombreLow.includes("calle") || nombreLow.includes("via");
+  const esMoto = nombreLow.includes("moto");
+  const esCarro = nombreLow.includes("carro particular") || (nombreLow.includes("carro") && !nombreLow.includes("basura"));
+  const esCarroBasura = nombreLow.includes("basura") || nombreLow.includes("emvarias");
+  const esBusMetro = nombreLow.includes("bus") || nombreLow.includes("integrado");
+  const esEscalera = nombreLow.includes("escalera") || nombreLow.includes("escala");
   const baseH = getAlturaTerraza(z, x);
   const alturaTotal = Math.max(0.35, diseno.altura * (0.7 + diseno.pisos * 0.3));
 
@@ -692,7 +698,147 @@ function ParcelaMesh({
         />
       </mesh>
 
-      {esParqueLleras ? (
+      {esCarretera ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          {/* Asfalto plano */}
+          <mesh position={[0, 0.03, 0]} receiveShadow>
+            <boxGeometry args={[diseno.ancho, 0.06, diseno.profundidad]} />
+            <meshStandardMaterial color="#1f2937" roughness={0.95} />
+          </mesh>
+          {/* Andenes laterales */}
+          <mesh position={[-diseno.ancho * 0.44, 0.065, 0]} receiveShadow>
+            <boxGeometry args={[diseno.ancho * 0.12, 0.03, diseno.profundidad]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.9} />
+          </mesh>
+          <mesh position={[diseno.ancho * 0.44, 0.065, 0]} receiveShadow>
+            <boxGeometry args={[diseno.ancho * 0.12, 0.03, diseno.profundidad]} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.9} />
+          </mesh>
+          {/* Lineas viales amarillas discontinuas */}
+          {[-0.6, 0, 0.6].map((lz, i) => (
+            <mesh key={i} position={[0, 0.063, lz]}>
+              <boxGeometry args={[0.06, 0.01, 0.32]} />
+              <meshStandardMaterial color="#facc15" />
+            </mesh>
+          ))}
+        </group>
+      ) : esMoto ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.16, 0]} castShadow>
+            <boxGeometry args={[0.16, 0.16, 0.56]} />
+            <meshStandardMaterial color="#ef4444" roughness={0.4} metalness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.28, -0.05]} castShadow>
+            <boxGeometry args={[0.14, 0.08, 0.26]} />
+            <meshStandardMaterial color="#0f172a" roughness={0.8} />
+          </mesh>
+          <mesh position={[0, 0.34, 0.2]}>
+            <boxGeometry args={[0.32, 0.04, 0.04]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.8} />
+          </mesh>
+          {[-0.22, 0.22].map((wz, i) => (
+            <mesh key={i} position={[0, 0.11, wz]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.11, 0.11, 0.07, 12]} />
+              <meshStandardMaterial color="#09090b" roughness={0.9} />
+            </mesh>
+          ))}
+          <mesh position={[0, 0.22, 0.29]}>
+            <boxGeometry args={[0.1, 0.06, 0.03]} />
+            <meshStandardMaterial color="#fef08a" emissive="#fef08a" emissiveIntensity={1.6} />
+          </mesh>
+        </group>
+      ) : esCarro ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.18, 0]} castShadow>
+            <boxGeometry args={[0.66, 0.22, 1.32]} />
+            <meshStandardMaterial color="#3b82f6" roughness={0.35} metalness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.36, -0.06]} castShadow>
+            <boxGeometry args={[0.58, 0.2, 0.72]} />
+            <meshStandardMaterial color="#dbeafe" roughness={0.25} />
+          </mesh>
+          {[[-0.33, -0.38], [0.33, -0.38], [-0.33, 0.38], [0.33, 0.38]].map(([wx, wz], i) => (
+            <mesh key={i} position={[wx, 0.12, wz]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.12, 0.12, 0.09, 12]} />
+              <meshStandardMaterial color="#09090b" roughness={0.9} />
+            </mesh>
+          ))}
+          {[-0.2, 0.2].map((lx, i) => (
+            <mesh key={i} position={[lx, 0.2, 0.67]}>
+              <boxGeometry args={[0.12, 0.06, 0.03]} />
+              <meshStandardMaterial color="#fef08a" emissive="#fef08a" emissiveIntensity={1.5} />
+            </mesh>
+          ))}
+        </group>
+      ) : esCarroBasura ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.34, 0.68]} castShadow>
+            <boxGeometry args={[0.78, 0.48, 0.56]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0.42, -0.26]} castShadow>
+            <boxGeometry args={[0.82, 0.64, 1.32]} />
+            <meshStandardMaterial color="#16a34a" roughness={0.6} />
+          </mesh>
+          <mesh position={[0, 0.44, 0.96]}>
+            <boxGeometry args={[0.68, 0.2, 0.03]} />
+            <meshStandardMaterial color="#38bdf8" roughness={0.2} />
+          </mesh>
+          {[[-0.4, -0.68], [0.4, -0.68], [-0.4, 0.0], [0.4, 0.0], [-0.4, 0.68], [0.4, 0.68]].map(([wx, wz], i) => (
+            <mesh key={i} position={[wx, 0.15, wz]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.15, 0.15, 0.12, 12]} />
+              <meshStandardMaterial color="#09090b" roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
+      ) : esBusMetro ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.46, 0]} castShadow>
+            <boxGeometry args={[0.86, 0.7, 2.3]} />
+            <meshStandardMaterial color="#15803d" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0.83, 0]} castShadow>
+            <boxGeometry args={[0.86, 0.08, 2.3]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+          </mesh>
+          <mesh position={[0, 0.54, 1.16]}>
+            <boxGeometry args={[0.74, 0.34, 0.03]} />
+            <meshStandardMaterial color="#bae6fd" roughness={0.2} />
+          </mesh>
+          {[-0.44, 0.44].map((sx, i) => (
+            <mesh key={i} position={[sx, 0.54, 0]}>
+              <boxGeometry args={[0.02, 0.26, 1.9]} />
+              <meshStandardMaterial color="#0f172a" roughness={0.2} />
+            </mesh>
+          ))}
+          {[[-0.42, -0.78], [0.42, -0.78], [-0.42, 0.78], [0.42, 0.78]].map(([wx, wz], i) => (
+            <mesh key={i} position={[wx, 0.15, wz]} rotation={[0, 0, Math.PI / 2]} castShadow>
+              <cylinderGeometry args={[0.15, 0.15, 0.12, 12]} />
+              <meshStandardMaterial color="#09090b" roughness={0.9} />
+            </mesh>
+          ))}
+        </group>
+      ) : esEscalera ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          {/* Rampa inclinada */}
+          <mesh position={[0, 0.36, 0]} rotation={[0.42, 0, 0]} castShadow>
+            <boxGeometry args={[0.72, 0.14, 1.9]} />
+            <meshStandardMaterial color="#475569" roughness={0.6} metalness={0.5} />
+          </mesh>
+          {/* Pasamanos laterales */}
+          {[-0.34, 0.34].map((px, i) => (
+            <mesh key={i} position={[px, 0.5, 0]} rotation={[0.42, 0, 0]} castShadow>
+              <boxGeometry args={[0.06, 0.22, 1.92]} />
+              <meshStandardMaterial color="#f8fafc" roughness={0.4} />
+            </mesh>
+          ))}
+          {/* Cubierta naranja estilo Comuna 13 */}
+          <mesh position={[0, 0.84, 0]} rotation={[0.42, 0, 0]} castShadow>
+            <boxGeometry args={[0.88, 0.06, 1.98]} />
+            <meshStandardMaterial color="#f97316" roughness={0.5} />
+          </mesh>
+        </group>
+      ) : esParqueLleras ? (
         <group position={[0, -alturaTotal / 2, 0]}>
           {/* Plaza Parque Lleras */}
           <mesh position={[0, 0.04, 0]} receiveShadow>
