@@ -246,7 +246,19 @@ export default function AdminParcelasPage() {
           >
             + Nueva Parcela
           </button>
-          <button type="button" onClick={() => { if (window.confirm("¿Está seguro de eliminar esta propiedad de la lista activa y del mapa 3D?")) { alert("✓ Propiedad eliminada y lista sincronizada en tiempo real."); } }} className="rounded-xl border border-rose-500/60 bg-rose-500/20 px-3.5 py-2 text-xs font-black text-rose-200 hover:bg-rose-500/30">Eliminar Propiedad</button>
+          <button
+            type="button"
+            disabled={!seleccionadaId}
+            onClick={() => {
+              if (!seleccionadaId) return;
+              if (window.confirm(`¿Está seguro de eliminar la propiedad ${seleccionadaId} de la lista activa y del mapa 3D?`)) {
+                handleEliminarPropiedad(seleccionadaId);
+              }
+            }}
+            className="rounded-xl border border-rose-500/60 bg-rose-500/20 px-3.5 py-2 text-xs font-black text-rose-200 hover:bg-rose-500/30 disabled:cursor-not-allowed disabled:opacity-40"
+          >
+            Eliminar Propiedad
+          </button>
           <button
             type="button"
             onClick={handleExportarJSON}
@@ -335,8 +347,7 @@ export default function AdminParcelasPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        eliminarParcela(parcelaActiva.id);
-                        setSeleccionadaId('P-01');
+                        handleEliminarPropiedad(parcelaActiva.id);
                       }}
                       className="text-xs text-rose-400 hover:underline"
                     >
