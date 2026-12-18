@@ -186,78 +186,6 @@ function ZoomController({
   return null;
 }
 
-function MiradorManoNeon({ neonInt }: { neonInt: number }) {
-  const glowRef = useRef<THREE.Group>(null);
-
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime();
-    const pulse = (0.75 + 0.25 * Math.sin(t * 2.4)) * neonInt;
-    if (!glowRef.current) return;
-    glowRef.current.children.forEach((child) => {
-      if (child instanceof THREE.Mesh) {
-        const mat = child.material as THREE.MeshStandardMaterial;
-        mat.emissiveIntensity = pulse;
-      }
-    });
-  });
-
-  const dedos: Array<{
-    pos: [number, number, number];
-    size: [number, number, number];
-    rotZ?: number;
-  }> = [
-    { pos: [-0.26, 0.42, 0], size: [0.1, 0.34, 0.14], rotZ: 0.28 },
-    { pos: [-0.14, 0.62, 0], size: [0.1, 0.42, 0.14] },
-    { pos: [-0.01, 0.67, 0], size: [0.1, 0.48, 0.14] },
-    { pos: [0.12, 0.63, 0], size: [0.1, 0.44, 0.14] },
-    { pos: [0.24, 0.54, 0], size: [0.09, 0.34, 0.14], rotZ: -0.1 },
-  ];
-
-  return (
-    <group position={[0, 2.86, -2.35]}>
-      <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
-        <boxGeometry args={[2.1, 0.2, 1.35]} />
-        <meshStandardMaterial color="#1e293b" roughness={0.65} />
-      </mesh>
-      <mesh position={[0, 0.28, 0.62]}>
-        <boxGeometry args={[2.0, 0.12, 0.05]} />
-        <meshStandardMaterial
-          color="#22d3ee"
-          emissive="#06b6d4"
-          emissiveIntensity={0.45 * neonInt}
-          roughness={0.3}
-        />
-      </mesh>
-      <mesh position={[0, 0.32, -0.05]} castShadow>
-        <boxGeometry args={[0.72, 0.24, 0.5]} />
-        <meshStandardMaterial color="#0f172a" roughness={0.5} />
-      </mesh>
-
-      <group ref={glowRef} position={[0, 0.46, -0.05]}>
-        <mesh position={[0, 0.28, 0]} castShadow>
-          <boxGeometry args={[0.42, 0.36, 0.16]} />
-          <meshStandardMaterial
-            color="#38bdf8"
-            emissive="#22d3ee"
-            emissiveIntensity={neonInt}
-            roughness={0.25}
-          />
-        </mesh>
-        {dedos.map((d, idx) => (
-          <mesh key={idx} position={d.pos} rotation={[0, 0, d.rotZ ?? 0]} castShadow>
-            <boxGeometry args={d.size} />
-            <meshStandardMaterial
-              color="#67e8f9"
-              emissive="#22d3ee"
-              emissiveIntensity={neonInt}
-              roughness={0.22}
-            />
-          </mesh>
-        ))}
-      </group>
-    </group>
-  );
-}
 
 function Metrocable({ windowGlow }: { windowGlow: number }) {
   const cabinaRef = useRef<THREE.Group>(null);
@@ -1359,7 +1287,6 @@ function LaderaYCasas({
             if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
           }}
         >
-          <MiradorManoNeon neonInt={neonInt} />
         </group>
         <mesh position={[0, 2.65, -2.55]}>
           <boxGeometry args={[1.65, 0.92, 0.08]} />
