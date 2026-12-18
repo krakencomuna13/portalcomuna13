@@ -156,75 +156,6 @@ function crearTexturaFachada(
   return texture;
 }
 
-function EscalerasElectricas({ neonInt }: { neonInt: number }) {
-  const tramos = useMemo<TramoEscalera[]>(
-    () => [
-      { pos: [-1.12, 1.22, 1.75], rotY: -0.18 },
-      { pos: [-0.95, 1.66, 0.72], rotY: -0.28 },
-      { pos: [-0.18, 2.12, -0.32], rotY: -0.36 },
-      { pos: [0.35, 2.58, -1.32], rotY: -0.22 },
-    ],
-    []
-  );
-
-  return (
-    <group>
-      {tramos.map((tramo, idx) => (
-        <group key={idx} position={tramo.pos} rotation={[0, tramo.rotY, 0]}>
-          <mesh position={[0, -0.18, 0.64]} castShadow receiveShadow>
-            <boxGeometry args={[0.88, 0.18, 0.42]} />
-            <meshStandardMaterial color="#475569" roughness={0.75} />
-          </mesh>
-
-          <group rotation={[-0.36, 0, 0]}>
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[0.78, 0.2, 1.38]} />
-              <meshStandardMaterial color="#334155" metalness={0.35} roughness={0.55} />
-            </mesh>
-
-            <mesh position={[0, 0.11, 0]}>
-              <boxGeometry args={[0.52, 0.03, 1.3]} />
-              <meshStandardMaterial
-                color="#fb923c"
-                emissive="#f97316"
-                emissiveIntensity={0.25 * neonInt}
-                roughness={0.4}
-              />
-            </mesh>
-
-            <mesh position={[-0.34, 0.26, 0]}>
-              <boxGeometry args={[0.045, 0.34, 1.34]} />
-              <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.35} />
-            </mesh>
-            <mesh position={[0.34, 0.26, 0]}>
-              <boxGeometry args={[0.045, 0.34, 1.34]} />
-              <meshStandardMaterial color="#cbd5e1" metalness={0.5} roughness={0.35} />
-            </mesh>
-
-            <mesh position={[0, 0.38, 0]} rotation={[Math.PI / 2, 0, 0]} castShadow>
-              <cylinderGeometry
-                args={[0.42, 0.42, 1.38, 18, 1, true, -Math.PI / 2, Math.PI]}
-              />
-              <meshStandardMaterial
-                color="#f97316"
-                roughness={0.42}
-                metalness={0.1}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-
-            {[-0.65, 0, 0.65].map((offsetZ) => (
-              <mesh key={offsetZ} position={[0, 0.38, offsetZ]}>
-                <torusGeometry args={[0.42, 0.025, 8, 18, Math.PI]} />
-                <meshStandardMaterial color="#ea580c" metalness={0.4} roughness={0.4} />
-              </mesh>
-            ))}
-          </group>
-        </group>
-      ))}
-    </group>
-  );
-}
 
 
 function ZoomController({
@@ -1368,8 +1299,6 @@ function LaderaYCasas({
           onSelectParcela={onSelectParcela}
         />
       ))}
-
-      <EscalerasElectricas neonInt={neonInt} />
       <group>
         <group
           onClick={(e) => {
