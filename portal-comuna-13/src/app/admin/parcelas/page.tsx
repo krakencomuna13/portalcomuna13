@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { SuperadminGuard } from '@/components/auth/SuperadminGuard';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import { CATALOGO_OBJETOS_3D, crearParcelaDesdePlantilla, TipoObjeto3D } from '@/data/catalogoObjetos3D';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 import {
   esParcelaValida,
@@ -37,6 +38,7 @@ export default function AdminParcelasPage() {
 
   const [seleccionadaId, setSeleccionadaId] = useState<string>('P-01');
   const [copiarDesdeId, setCopiarDesdeId] = useState<string>('P-01');
+  const [plantillaSel, setPlantillaSel] = useState<TipoObjeto3D>('iglesia');
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<string>('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -98,6 +100,15 @@ export default function AdminParcelasPage() {
       ...prev,
       ...campo,
     }));
+  };
+
+  const handleAgregarPlantillaCiudadela = () => {
+    const plantilla = CATALOGO_OBJETOS_3D.find((item) => item.tipo === plantillaSel);
+    if (!plantilla) return;
+    const nueva = crearParcelaDesdePlantilla(plantilla, parcelas);
+    agregarParcela(nueva);
+    setSeleccionadaId(nueva.id);
+    notificar(`${plantilla.etiqueta} creada como ${nueva.id}`);
   };
 
   const handleCrearParcela = () => {
@@ -238,6 +249,24 @@ export default function AdminParcelasPage() {
             }`}
           >
             {guardando ? 'Guardando...' : 'Guardar Cambios Generales'}
+          </button>
+          <select
+            value={plantillaSel}
+            onChange={(e) => setPlantillaSel(e.target.value as TipoObjeto3D)}
+            className="rounded-lg border border-cyan-500/40 bg-slate-900 px-2.5 py-1.5 text-xs font-semibold text-cyan-200"
+          >
+            {CATALOGO_OBJETOS_3D.map((item) => (
+              <option key={item.tipo} value={item.tipo}>
+                {item.categoria === "Hito Ciudadela" ? "★ " : ""}{item.etiqueta}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={handleAgregarPlantillaCiudadela}
+            className="rounded-lg bg-emerald-500 px-3 py-1.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+          >
+            + Agregar Objeto 3D
           </button>
           <button
             type="button"
