@@ -653,6 +653,134 @@ function PantallaLedTokioMesh({
   );
 }
 
+
+function EscalerasElectricasPro({
+  neonInt,
+  alturaTotal,
+}: {
+  neonInt: number;
+  alturaTotal: number;
+}) {
+  const stepsRef = useRef<THREE.Group>(null);
+  const NUM_STEPS = 12;
+
+  useFrame(({ clock }) => {
+    if (!stepsRef.current) return;
+    const t = clock.getElapsedTime() * 0.45;
+    stepsRef.current.children.forEach((child, idx) => {
+      const phase = ((idx / NUM_STEPS) + t) % 1;
+      const z = -0.82 + phase * 1.64;
+      const y = 0.08 + phase * 0.72;
+      child.position.set(0, y, z);
+    });
+  });
+
+  return (
+    <group position={[0, -alturaTotal / 2, 0]}>
+      {/* Plataforma inferior de embarque */}
+      <mesh position={[0, 0.06, -0.98]} receiveShadow castShadow>
+        <boxGeometry args={[1.08, 0.12, 0.42]} />
+        <meshStandardMaterial color="#334155" roughness={0.85} />
+      </mesh>
+      {/* Plataforma superior de desembarque */}
+      <mesh position={[0, 0.78, 0.98]} receiveShadow castShadow>
+        <boxGeometry args={[1.08, 0.12, 0.42]} />
+        <meshStandardMaterial color="#334155" roughness={0.85} />
+      </mesh>
+      {/* Columnas de soporte del extremo superior */}
+      {[-0.42, 0.42].map((cx, i) => (
+        <mesh key={i} position={[cx, 0.36, 0.98]} castShadow>
+          <cylinderGeometry args={[0.045, 0.055, 0.72, 12]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.8} roughness={0.3} />
+        </mesh>
+      ))}
+
+      {/* Chasis metalico inclinado */}
+      <mesh position={[0, 0.38, 0]} rotation={[-0.41, 0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[0.92, 0.16, 1.98]} />
+        <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.35} />
+      </mesh>
+
+      {/* Peldanos animados */}
+      <group ref={stepsRef}>
+        {Array.from({ length: NUM_STEPS }).map((_, i) => (
+          <mesh key={i} castShadow receiveShadow>
+            <boxGeometry args={[0.72, 0.06, 0.14]} />
+            <meshStandardMaterial color="#64748b" metalness={0.85} roughness={0.28} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Balaustradas de vidrio templado */}
+      {[-0.39, 0.39].map((bx, i) => (
+        <mesh key={i} position={[bx, 0.56, 0]} rotation={[-0.41, 0, 0]}>
+          <boxGeometry args={[0.03, 0.28, 1.94]} />
+          <meshStandardMaterial
+            color="#bae6fd"
+            transparent
+            opacity={0.35}
+            roughness={0.08}
+            metalness={0.9}
+          />
+        </mesh>
+      ))}
+
+      {/* Pasamanos negros continuos */}
+      {[-0.39, 0.39].map((hx, i) => (
+        <mesh key={i} position={[hx, 0.71, 0]} rotation={[-0.41, 0, 0]} castShadow>
+          <boxGeometry args={[0.06, 0.04, 1.98]} />
+          <meshStandardMaterial color="#09090b" roughness={0.4} metalness={0.5} />
+        </mesh>
+      ))}
+
+      {/* Tiras LED en zocalos laterales */}
+      {[-0.36, 0.36].map((lx, i) => (
+        <mesh key={i} position={[lx, 0.45, 0]} rotation={[-0.41, 0, 0]}>
+          <boxGeometry args={[0.025, 0.025, 1.92]} />
+          <meshStandardMaterial
+            color="#38bdf8"
+            emissive="#38bdf8"
+            emissiveIntensity={Math.max(0.8, neonInt * 1.4)}
+            toneMapped={false}
+          />
+        </mesh>
+      ))}
+
+      {/* Arcos metalicos que sostienen la cubierta */}
+      {[-0.68, 0, 0.68].map((az, i) => {
+        const ay = 0.72 + (az + 0.68) * 0.29;
+        return (
+          <group key={i} position={[0, ay, az]}>
+            {[-0.44, 0.44].map((px, pi) => (
+              <mesh key={pi} position={[px, 0.05, 0]} castShadow>
+                <boxGeometry args={[0.04, 0.65, 0.04]} />
+                <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.3} />
+              </mesh>
+            ))}
+            <mesh position={[0, 0.36, 0]} castShadow>
+              <boxGeometry args={[0.96, 0.04, 0.05]} />
+              <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.3} />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Cubierta naranja iconica Comuna 13 */}
+      <mesh position={[0, 1.15, 0]} rotation={[-0.41, 0, 0]} castShadow>
+        <boxGeometry args={[1.08, 0.05, 2.08]} />
+        <meshStandardMaterial
+          color="#f97316"
+          emissive="#ea580c"
+          emissiveIntensity={Math.min(0.45, neonInt * 0.18)}
+          roughness={0.35}
+          transparent
+          opacity={0.88}
+        />
+      </mesh>
+    </group>
+  );
+}
+
 function ParcelaMesh({
   parcela,
   seleccionada,
@@ -848,25 +976,7 @@ function ParcelaMesh({
           ))}
         </group>
       ) : esEscalera ? (
-        <group position={[0, -alturaTotal / 2, 0]}>
-          {/* Rampa inclinada */}
-          <mesh position={[0, 0.36, 0]} rotation={[0.42, 0, 0]} castShadow>
-            <boxGeometry args={[0.72, 0.14, 1.9]} />
-            <meshStandardMaterial color="#475569" roughness={0.6} metalness={0.5} />
-          </mesh>
-          {/* Pasamanos laterales */}
-          {[-0.34, 0.34].map((px, i) => (
-            <mesh key={i} position={[px, 0.5, 0]} rotation={[0.42, 0, 0]} castShadow>
-              <boxGeometry args={[0.06, 0.22, 1.92]} />
-              <meshStandardMaterial color="#f8fafc" roughness={0.4} />
-            </mesh>
-          ))}
-          {/* Cubierta naranja estilo Comuna 13 */}
-          <mesh position={[0, 0.84, 0]} rotation={[0.42, 0, 0]} castShadow>
-            <boxGeometry args={[0.88, 0.06, 1.98]} />
-            <meshStandardMaterial color="#f97316" roughness={0.5} />
-          </mesh>
-        </group>
+        <EscalerasElectricasPro neonInt={neonInt} alturaTotal={alturaTotal} />
       ) : esParqueLleras ? (
         <group position={[0, -alturaTotal / 2, 0]}>
           {/* Plaza Parque Lleras */}
