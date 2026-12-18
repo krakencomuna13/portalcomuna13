@@ -36,6 +36,7 @@ export default function AdminParcelasPage() {
     restaurarFabrica,
   } = useParcelas3D();
 
+  const [sensibilidad, setSensibilidad] = useState<number>(0.25);
   const [seleccionadaId, setSeleccionadaId] = useState<string>('P-01');
   const [copiarDesdeId, setCopiarDesdeId] = useState<string>('P-01');
   const [plantillaSel, setPlantillaSel] = useState<TipoObjeto3D>('iglesia');
@@ -328,6 +329,28 @@ export default function AdminParcelasPage() {
       <div className="grid grid-cols-1 lg:grid-cols-12">
         {/* Visor 3D en vivo */}
         <div className="h-[520px] border-b border-slate-800 lg:col-span-7 lg:h-[calc(100vh-77px)] lg:border-b-0 lg:border-r">
+          <div className="mb-2 flex items-center justify-end gap-2 text-xs">
+            <span className="font-semibold text-slate-300">Sensibilidad:</span>
+            {[
+              { label: "Fino (0.05)", val: 0.05 },
+              { label: "Normal (0.25)", val: 0.25 },
+              { label: "Rapido (1.0)", val: 1.0 },
+            ].map((opt) => (
+              <button
+                key={opt.val}
+                type="button"
+                onClick={() => setSensibilidad(opt.val)}
+                className={
+                  "rounded-lg px-2.5 py-1 font-bold transition " +
+                  (sensibilidad === opt.val
+                    ? "bg-amber-400 text-slate-950"
+                    : "bg-slate-800 text-slate-200 hover:bg-slate-700")
+                }
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           <Diorama3D
             parcelaSeleccionadaId={parcelaActiva?.id ?? null}
             onSeleccionarParcela={(p) => setSeleccionadaId(p.id)}
@@ -431,7 +454,7 @@ export default function AdminParcelasPage() {
                       type="range"
                       min={-3.6}
                       max={3.6}
-                      step={0.05}
+                      step={sensibilidad}
                       value={parcelaActiva.x}
                       onChange={(e) => patchPropiedad({ x: Number(e.target.value) })}
                       className="w-full accent-amber-500"
@@ -446,7 +469,7 @@ export default function AdminParcelasPage() {
                       type="range"
                       min={-2.6}
                       max={2.4}
-                      step={0.05}
+                      step={sensibilidad}
                       value={parcelaActiva.z}
                       onChange={(e) => {
                         const nuevoZ = Number(e.target.value);
@@ -476,7 +499,7 @@ export default function AdminParcelasPage() {
                       type="range"
                       min={0.45}
                       max={1.8}
-                      step={0.05}
+                      step={sensibilidad}
                       value={parcelaActiva.diseno.ancho}
                       onChange={(e) => patchDiseno({ ancho: Number(e.target.value) })}
                       className="w-full accent-cyan-400"
@@ -491,7 +514,7 @@ export default function AdminParcelasPage() {
                       type="range"
                       min={0.45}
                       max={1.8}
-                      step={0.05}
+                      step={sensibilidad}
                       value={parcelaActiva.diseno.profundidad}
                       onChange={(e) => patchDiseno({ profundidad: Number(e.target.value) })}
                       className="w-full accent-cyan-400"
@@ -506,7 +529,7 @@ export default function AdminParcelasPage() {
                       type="range"
                       min={0.35}
                       max={2.2}
-                      step={0.05}
+                      step={sensibilidad}
                       value={parcelaActiva.diseno.altura}
                       onChange={(e) => patchDiseno({ altura: Number(e.target.value) })}
                       className="w-full accent-cyan-400"
@@ -640,7 +663,7 @@ export default function AdminParcelasPage() {
                       type="range"
                       min={0.05}
                       max={1}
-                      step={0.05}
+                      step={sensibilidad}
                       value={parcelaActiva.diseno.rugosidad}
                       onChange={(e) => patchDiseno({ rugosidad: Number(e.target.value) })}
                       className="w-full accent-cyan-400"
@@ -655,7 +678,7 @@ export default function AdminParcelasPage() {
                       type="range"
                       min={0}
                       max={1}
-                      step={0.05}
+                      step={sensibilidad}
                       value={parcelaActiva.diseno.metalicidad}
                       onChange={(e) => patchDiseno({ metalicidad: Number(e.target.value) })}
                       className="w-full accent-cyan-400"
