@@ -665,6 +665,7 @@ function ParcelaMesh({
   const esPlantaJardin = nombreLow.includes("planta") || nombreLow.includes("jardín") || nombreLow.includes("jardin");
   const esParqueLleras = nombreLow.includes("poblado") || nombreLow.includes("lleras");
   const esEstadio = nombreLow.includes("estadio") || nombreLow.includes("atanasio");
+  const esLugarEmblematico = esParqueLleras || esEstadio;
   const esCarretera = nombreLow.includes("carretera") || nombreLow.includes("calle") || nombreLow.includes("via");
   const esMoto = nombreLow.includes("moto");
   const esCarro = nombreLow.includes("carro particular") || (nombreLow.includes("carro") && !nombreLow.includes("basura"));
@@ -926,6 +927,119 @@ function ParcelaMesh({
             </group>
           ))}
         </group>
+      ) : esParqueLleras ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.06, 0]} receiveShadow>
+            <boxGeometry args={[1.8, 0.1, 1.8]} />
+            <meshStandardMaterial color="#64748b" roughness={0.88} />
+          </mesh>
+          {Array.from({ length: 49 }, (_, idx) => {
+            const col = idx % 7;
+            const row = Math.floor(idx / 7);
+            return (
+              <mesh key={idx} position={[-0.78 + col * 0.26, 0.12, -0.78 + row * 0.26]} receiveShadow>
+                <boxGeometry args={[0.24, 0.025, 0.24]} />
+                <meshStandardMaterial color={(col + row) % 2 === 0 ? "#a8a29e" : "#78716c"} roughness={0.92} />
+              </mesh>
+            );
+          })}
+          <group position={[0, 0.14, 0]}>
+            <mesh position={[0, 0.08, 0]} castShadow>
+              <cylinderGeometry args={[0.3, 0.34, 0.16, 24]} />
+              <meshStandardMaterial color="#e2e8f0" roughness={0.42} />
+            </mesh>
+            <mesh position={[0, 0.19, 0]}>
+              <cylinderGeometry args={[0.23, 0.23, 0.035, 24]} />
+              <meshStandardMaterial color="#0ea5e9" emissive="#0284c7" emissiveIntensity={0.8 * neonInt} roughness={0.2} metalness={0.25} />
+            </mesh>
+            <mesh position={[0, 0.31, 0]}>
+              <cylinderGeometry args={[0.045, 0.07, 0.24, 12]} />
+              <meshStandardMaterial color="#38bdf8" emissive="#0ea5e9" emissiveIntensity={1.2 * neonInt} transparent opacity={0.88} />
+            </mesh>
+          </group>
+          {[-0.55, 0.55].map((barX, idx) => (
+            <group key={barX} position={[barX, 0.14, 0]}>
+              <mesh position={[0, 0.22, 0]} castShadow receiveShadow>
+                <boxGeometry args={[0.42, 0.42, 0.7]} />
+                <meshStandardMaterial color={idx === 0 ? "#1e293b" : "#334155"} metalness={0.45} roughness={0.4} />
+              </mesh>
+              <mesh position={[0, 0.45, 0]}>
+                <boxGeometry args={[0.46, 0.035, 0.74]} />
+                <meshStandardMaterial color="#0f172a" metalness={0.55} roughness={0.3} />
+              </mesh>
+              <mesh position={[0, 0.3, 0.356]}>
+                <boxGeometry args={[0.36, 0.045, 0.025]} />
+                <meshStandardMaterial color="#34d399" emissive="#10b981" emissiveIntensity={1.4 * neonInt} toneMapped={false} />
+              </mesh>
+              <mesh position={[0, 0.11, 0.38]}>
+                <boxGeometry args={[0.34, 0.13, 0.025]} />
+                <meshStandardMaterial color="#0f172a" roughness={0.35} />
+              </mesh>
+            </group>
+          ))}
+          {[[-0.76, -0.76], [0.76, -0.76], [-0.76, 0.76], [0.76, 0.76]].map(([treeX, treeZ], idx) => (
+            <group key={idx} position={[treeX, 0.12, treeZ]}>
+              <mesh position={[0, 0.25, 0]} castShadow>
+                <cylinderGeometry args={[0.045, 0.065, 0.5, 8]} />
+                <meshStandardMaterial color="#78350f" roughness={0.9} />
+              </mesh>
+              <mesh position={[0, 0.58, 0]} castShadow>
+                <dodecahedronGeometry args={[0.24, 1]} />
+                <meshStandardMaterial color="#15803d" roughness={0.82} />
+              </mesh>
+            </group>
+          ))}
+        </group>
+      ) : esEstadio ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.1, 0]} castShadow receiveShadow>
+            <boxGeometry args={[3.5, 0.2, 2.7]} />
+            <meshStandardMaterial color="#64748b" roughness={0.78} />
+          </mesh>
+          <mesh position={[0, 0.22, 0]} receiveShadow>
+            <boxGeometry args={[2.05, 0.04, 1.22]} />
+            <meshStandardMaterial color="#16a34a" roughness={0.72} />
+          </mesh>
+          <mesh position={[0, 0.245, 0]}>
+            <boxGeometry args={[0.025, 0.012, 1.18]} />
+            <meshBasicMaterial color="#f8fafc" />
+          </mesh>
+          <mesh position={[0, 0.247, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <torusGeometry args={[0.16, 0.012, 6, 24]} />
+            <meshBasicMaterial color="#f8fafc" />
+          </mesh>
+          {[
+            { key: "norte", position: [0, 0.34, -0.91] as [number, number, number], size: [2.4, 0.28, 0.48] as [number, number, number] },
+            { key: "sur", position: [0, 0.34, 0.91] as [number, number, number], size: [2.4, 0.28, 0.48] as [number, number, number] },
+            { key: "occidental", position: [-1.25, 0.34, 0] as [number, number, number], size: [0.48, 0.28, 1.38] as [number, number, number] },
+            { key: "oriental", position: [1.25, 0.34, 0] as [number, number, number], size: [0.48, 0.28, 1.38] as [number, number, number] },
+          ].map((grada) => (
+            <group key={grada.key} position={grada.position}>
+              <mesh castShadow receiveShadow>
+                <boxGeometry args={grada.size} />
+                <meshStandardMaterial color="#94a3b8" roughness={0.68} />
+              </mesh>
+              {[0, 1, 2].map((nivel) => (
+                <mesh key={nivel} position={[0, 0.1 + nivel * 0.065, 0]}>
+                  <boxGeometry args={[grada.size[0] * (1 - nivel * 0.08), 0.025, grada.size[2] * (1 - nivel * 0.08)]} />
+                  <meshStandardMaterial color={nivel === 2 ? "#cbd5e1" : "#64748b"} roughness={0.62} />
+                </mesh>
+              ))}
+            </group>
+          ))}
+          {[[-1.48, -1.08], [1.48, -1.08], [-1.48, 1.08], [1.48, 1.08]].map(([towerX, towerZ], idx) => (
+            <group key={idx} position={[towerX, 0.2, towerZ]}>
+              <mesh position={[0, 0.52, 0]} castShadow>
+                <cylinderGeometry args={[0.035, 0.055, 1.04, 8]} />
+                <meshStandardMaterial color="#475569" metalness={0.55} roughness={0.38} />
+              </mesh>
+              <mesh position={[0, 1.08, 0]}>
+                <boxGeometry args={[0.2, 0.12, 0.14]} />
+                <meshStandardMaterial color="#fef3c7" emissive="#fbbf24" emissiveIntensity={1.3 * neonInt} toneMapped={false} />
+              </mesh>
+            </group>
+          ))}
+        </group>
       ) : esArbolFrutal ? (
         <group position={[0, -alturaTotal / 2, 0]}>
           <mesh position={[0, 0.35, 0]} castShadow>
@@ -981,6 +1095,8 @@ function ParcelaMesh({
         </mesh>
       )}
 
+      {!esLugarEmblematico && (
+        <>
       {/* Cubierta según diseño */}
       {diseno.tipoTecho === 'plano' && (
         <mesh position={[0, alturaTotal / 2 + 0.045, 0]} castShadow>
@@ -1126,6 +1242,9 @@ function ParcelaMesh({
             onSelectUnidad={onSelectUnidad}
           />
         ))}
+
+        </>
+      )}
 
       {/* Placa numerada de parcela P-01..P-25 */}
       {(mostrarEtiqueta || seleccionada) && (
