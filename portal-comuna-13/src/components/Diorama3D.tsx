@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
@@ -224,6 +224,35 @@ function EscalerasElectricas({ neonInt }: { neonInt: number }) {
       ))}
     </group>
   );
+}
+
+
+function ZoomController({
+  zoomFactor,
+  baseDistance = 11.5,
+}: {
+  zoomFactor: number;
+  baseDistance?: number;
+}) {
+  const { camera, controls } = useThree();
+  const prevZoomRef = useRef(zoomFactor);
+
+  useFrame(() => {
+    if (Math.abs(prevZoomRef.current - zoomFactor) < 0.001) return;
+    prevZoomRef.current = zoomFactor;
+
+    const targetDist = Math.max(4.2, Math.min(18, baseDistance / Math.max(0.5, zoomFactor)));
+    const ctrl = controls as unknown as { target?: THREE.Vector3; update?: () => void } | null;
+    const target = ctrl?.target ?? new THREE.Vector3(0, 1.6, -0.2);
+
+    const dir = new THREE.Vector3().subVectors(camera.position, target);
+    if (dir.lengthSq() < 0.0001) return;
+    dir.normalize().multiplyScalar(targetDist);
+    camera.position.lerp(target.clone().add(dir), 0.35);
+    ctrl?.update?.();
+  });
+
+  return null;
 }
 
 function MiradorManoNeon({ neonInt }: { neonInt: number }) {
@@ -1232,7 +1261,67 @@ function LaderaYCasas({
 
       <EscalerasElectricas neonInt={neonInt} />
       <group>
-        <MiradorManoNeon neonInt={neonInt} />
+        <group
+          onClick={(e) => {
+            e.stopPropagation();
+            if (!onSelectParcela) return;
+            const existente = parcelas.find(
+              (par) =>
+                par.id.toLowerCase().includes('mano') ||
+                par.nombreLote.toLowerCase().includes('mano')
+            );
+            if (existente) {
+              onSelectParcela(existente);
+              return;
+            }
+            const manoEditable: ParcelaPropiedad = {
+              id: 'OBJ-MANO',
+              numero: 99,
+              nombreLote: 'Monumento Mano (Ciudadela)',
+              sector: 'Terraza 5 · Cima Mirador',
+              x: 0,
+              z: -2.5,
+              nodoId: null,
+              estado: 'destacada',
+              diseno: {
+                ancho: 0.85,
+                profundidad: 0.65,
+                altura: 1.6,
+                pisos: 3,
+                rotacionY: 0,
+                colorFachada: '#bae6fd',
+                colorTecho: '#0f172a',
+                colorDetalles: '#38bdf8',
+                colorVentanas: '#e0f2fe',
+                rugosidad: 0.4,
+                metalicidad: 0.3,
+                tipoTecho: 'plano',
+                textura: 'lisa',
+                textoMural: 'MANO',
+                textoNeon: 'MIRADOR MANO',
+                colorNeon: '#38bdf8',
+                intensidadNeon: 1.8,
+                luzPropia: true,
+                colorLuzPropia: '#38bdf8',
+                toldo: false,
+                colorToldo: '#0ea5e9',
+                antena: false,
+                vegetacion: false,
+                mesasTerraza: false,
+              },
+            };
+            onSelectParcela(manoEditable);
+          }}
+          onPointerOver={(e) => {
+            e.stopPropagation();
+            if (typeof document !== 'undefined') document.body.style.cursor = 'pointer';
+          }}
+          onPointerOut={() => {
+            if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
+          }}
+        >
+          <MiradorManoNeon neonInt={neonInt} />
+        </group>
         <mesh position={[0, 2.65, -2.55]}>
           <boxGeometry args={[1.65, 0.92, 0.08]} />
           <meshStandardMaterial color="#020617" metalness={0.8} roughness={0.2} />
@@ -1713,7 +1802,8 @@ export function Diorama3D({
               </mesh>
             </group>
           )}
-          <OrbitControls
+          <ZoomController zoomFactor={zoomFactor} />
+        <OrbitControls
           makeDefault
           enableDamping
           dampingFactor={0.05}
