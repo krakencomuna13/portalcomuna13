@@ -1269,6 +1269,7 @@ export function Diorama3D({
   const { parcelas } = useParcelas3D();
   const { estado: estadoMultimedia, actualizarUnidad3D } = useMultimediaLedCiudadela();
   const [camPreset, setCamPreset] = useState<"aerea" | "escaleras" | "mano" | "comercio">("aerea");
+  const [zoomFactor, setZoomFactor] = useState(1);
   const [gpsActivo, setGpsActivo] = useState<boolean>(false);
   const [gpsCoords, setGpsCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [posMovil, setPosMovil] = useState<{ x: number; z: number }>({ x: 0, z: 1.5 });
