@@ -39,6 +39,7 @@ export default function AdminParcelasPage() {
   const [seleccionadaId, setSeleccionadaId] = useState<string>('P-01');
   const [copiarDesdeId, setCopiarDesdeId] = useState<string>('P-01');
   const [plantillaSel, setPlantillaSel] = useState<TipoObjeto3D>('iglesia');
+  const [modoMoverPuntero, setModoMoverPuntero] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState<string>('');
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -261,6 +262,7 @@ export default function AdminParcelasPage() {
               </option>
             ))}
           </select>
+          <button type="button" onClick={() => setModoMoverPuntero((v) => !v)} className={`rounded-lg px-3 py-1.5 text-xs font-bold transition ${modoMoverPuntero ? "bg-amber-400 text-slate-950 ring-2 ring-amber-200" : "border border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25"}`}>{modoMoverPuntero ? "Puntero: MOVER ACTIVO (clic piso)" : "Puntero: Mover"}</button>
           <button
             type="button"
             onClick={handleAgregarPlantillaCiudadela}
@@ -329,7 +331,7 @@ export default function AdminParcelasPage() {
           <Diorama3D
             parcelaSeleccionadaId={parcelaActiva?.id ?? null}
             onSeleccionarParcela={(p) => setSeleccionadaId(p.id)}
-            forzarMostrarParcelas
+            forzarMostrarParcelas modoPuntero={modoMoverPuntero} onMoverEnMapa={(coords: { x: number; z: number }) => { if (!seleccionadaId) return; actualizarParcela(seleccionadaId, (prev) => ({ ...prev, x: coords.x, z: coords.z })); notificar(`${seleccionadaId} movida a (${coords.x}, ${coords.z})`); }}
             ocultarPinesNegocio
           />
         </div>

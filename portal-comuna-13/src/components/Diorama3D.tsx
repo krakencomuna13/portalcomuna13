@@ -644,6 +644,9 @@ function ParcelaMesh({
   onSelectParcela?: (p: ParcelaPropiedad) => void;
 }) {
   const { diseno, x, z } = parcela;
+  const nombreLow = (parcela.nombreLote || "").toLowerCase();
+  const esArbolFrutal = nombreLow.includes("árbol") || nombreLow.includes("arbol") || nombreLow.includes("frutal");
+  const esPlantaJardin = nombreLow.includes("planta") || nombreLow.includes("jardín") || nombreLow.includes("jardin");
   const baseH = getAlturaTerraza(z, x);
   const alturaTotal = Math.max(0.35, diseno.altura * (0.7 + diseno.pisos * 0.3));
 
@@ -687,17 +690,60 @@ function ParcelaMesh({
         />
       </mesh>
 
-      {/* Volumen principal de la propiedad */}
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[diseno.ancho, alturaTotal, diseno.profundidad]} />
-        <meshStandardMaterial
-          key={textura ? 'textured' : 'flat'}
-          color={textura ? '#ffffff' : diseno.colorFachada}
-          map={textura}
-          roughness={diseno.rugosidad}
-          metalness={diseno.metalicidad}
-        />
-      </mesh>
+      {esArbolFrutal ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.35, 0]} castShadow>
+            <cylinderGeometry args={[0.06, 0.1, 0.7, 10]} />
+            <meshStandardMaterial color="#78350f" roughness={0.9} />
+          </mesh>
+          <mesh position={[0, 0.78, 0]} castShadow>
+            <dodecahedronGeometry args={[0.38, 1]} />
+            <meshStandardMaterial color="#15803d" roughness={0.8} />
+          </mesh>
+          <mesh position={[0.2, 0.68, 0.14]} castShadow>
+            <dodecahedronGeometry args={[0.24, 1]} />
+            <meshStandardMaterial color="#16a34a" roughness={0.8} />
+          </mesh>
+          <mesh position={[-0.18, 0.7, -0.12]} castShadow>
+            <dodecahedronGeometry args={[0.25, 1]} />
+            <meshStandardMaterial color="#22c55e" roughness={0.8} />
+          </mesh>
+          {[[0.22,0.82,0.28],[-0.2,0.75,0.26],[0.08,0.98,0.2],[0.26,0.68,-0.16],[-0.22,0.84,-0.18],[0.02,0.72,0.34]].map(([fx,fy,fz], idx) => (
+            <mesh key={idx} position={[fx, fy, fz]}>
+              <sphereGeometry args={[0.055, 8, 8]} />
+              <meshStandardMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={0.25} />
+            </mesh>
+          ))}
+        </group>
+      ) : esPlantaJardin ? (
+        <group position={[0, -alturaTotal / 2, 0]}>
+          <mesh position={[0, 0.12, 0]} castShadow>
+            <cylinderGeometry args={[0.16, 0.12, 0.24, 10]} />
+            <meshStandardMaterial color="#b45309" roughness={0.85} />
+          </mesh>
+          <mesh position={[0, 0.28, 0]} castShadow>
+            <dodecahedronGeometry args={[0.22, 0]} />
+            <meshStandardMaterial color="#16a34a" roughness={0.75} />
+          </mesh>
+          {[[0.1,0.38,0.08],[-0.1,0.36,0.09],[0,0.42,-0.09]].map(([fx,fy,fz], idx) => (
+            <mesh key={idx} position={[fx, fy, fz]}>
+              <sphereGeometry args={[0.045, 8, 8]} />
+              <meshStandardMaterial color={idx === 1 ? "#facc15" : "#ec4899"} />
+            </mesh>
+          ))}
+        </group>
+      ) : (
+        <mesh castShadow receiveShadow>
+          <boxGeometry args={[diseno.ancho, alturaTotal, diseno.profundidad]} />
+          <meshStandardMaterial
+            key={textura ? "textured" : "flat"}
+            color={textura ? "#ffffff" : diseno.colorFachada}
+            map={textura}
+            roughness={diseno.rugosidad}
+            metalness={diseno.metalicidad}
+          />
+        </mesh>
+      )}
 
       {/* Cubierta según diseño */}
       {diseno.tipoTecho === 'plano' && (
@@ -970,6 +1016,8 @@ export function Diorama3D({
   onSeleccionarParcela,
   forzarMostrarParcelas = false,
   ocultarPinesNegocio = false,
+  modoPuntero = false,
+  onMoverEnMapa,
 }: {
   seleccionadoId?: number | null;
   onSeleccionar?: (nodo: NodoComuna13) => void;
@@ -977,6 +1025,8 @@ export function Diorama3D({
   onSeleccionarParcela?: (parcela: ParcelaPropiedad) => void;
   forzarMostrarParcelas?: boolean;
   ocultarPinesNegocio?: boolean;
+  modoPuntero?: boolean;
+  onMoverEnMapa?: (coords: { x: number; z: number }) => void;
 }) {
   const { parcelas } = useParcelas3D();
   const { estado: estadoMultimedia, actualizarUnidad3D } = useMultimediaLedCiudadela();
@@ -1403,7 +1453,28 @@ export function Diorama3D({
           <meshStandardMaterial color="#10b981" emissive="#059669" emissiveIntensity={1.2} />
         </mesh>
 
-        <OrbitControls
+        {forzarMostrarParcelas && (
+            <group>
+              <gridHelper args={[24, 24, "#22d3ee", "#1e293b"]} position={[0, 0.02, 0]} />
+              <mesh
+                rotation={[-Math.PI / 2, 0, 0]}
+                position={[0, -0.02, 0]}
+                receiveShadow
+                onClick={(e) => {
+                  if (!modoPuntero || !onMoverEnMapa) return;
+                  e.stopPropagation();
+                  onMoverEnMapa({
+                    x: Number(e.point.x.toFixed(2)),
+                    z: Number(e.point.z.toFixed(2)),
+                  });
+                }}
+              >
+                <planeGeometry args={[24, 24]} />
+                <meshStandardMaterial color="#0b1120" roughness={0.95} />
+              </mesh>
+            </group>
+          )}
+          <OrbitControls
           makeDefault
           enableDamping
           dampingFactor={0.05}

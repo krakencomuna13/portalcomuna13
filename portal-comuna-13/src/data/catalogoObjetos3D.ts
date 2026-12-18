@@ -735,7 +735,7 @@ const RAW: [string, string, PlantillaObjeto3D['categoria'], PlantillaObjeto3D['p
   ],
   [
     "arbol",
-    "Árbol Urbano",
+    "Árbol Frutal",
     "Vialidad y Naturaleza",
     "OBJ",
     "#15803d",
@@ -750,7 +750,7 @@ const RAW: [string, string, PlantillaObjeto3D['categoria'], PlantillaObjeto3D['p
   ],
   [
     "planta",
-    "Planta / Jardín",
+    "Planta de Jardín",
     "Vialidad y Naturaleza",
     "OBJ",
     "#22c55e",
