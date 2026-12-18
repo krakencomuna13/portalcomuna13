@@ -6,7 +6,7 @@ export type TipoObjeto3D = string;
 export interface PlantillaObjeto3D {
   tipo: TipoObjeto3D;
   etiqueta: string;
-  categoria: 'Propiedad' | 'Salud y Seguridad' | 'Turismo y Cultura' | 'Zonas Medellín' | 'Vialidad y Naturaleza' | 'Hito Ciudadela';
+  categoria: 'Propiedad' | 'Salud y Seguridad' | 'Turismo y Cultura' | 'Zonas Medellín' | 'Vialidad y Naturaleza' | 'Hito Ciudadela' | 'Transporte';
   prefijo: 'P' | 'OBJ' | 'ZONA';
   descripcion: string;
   diseno: Partial<ParcelaDiseno>;
@@ -759,6 +759,66 @@ const RAW: [string, string, PlantillaObjeto3D['categoria'], PlantillaObjeto3D['p
     0.45,
     0.45,
     0.35,
+    1,
+    "plano",
+    "lisa"
+  ],
+  [
+    "moto_urbana",
+    "Moto Urbana",
+    "Transporte",
+    "OBJ",
+    "#ef4444",
+    "#1e293b",
+    "#facc15",
+    0.35,
+    0.85,
+    0.55,
+    1,
+    "plano",
+    "lisa"
+  ],
+  [
+    "carro_particular",
+    "Carro Particular",
+    "Transporte",
+    "OBJ",
+    "#3b82f6",
+    "#dbeafe",
+    "#fef08a",
+    0.75,
+    1.45,
+    0.58,
+    1,
+    "plano",
+    "lisa"
+  ],
+  [
+    "carro_basura",
+    "Carro de Basura (Emvarias)",
+    "Transporte",
+    "OBJ",
+    "#f8fafc",
+    "#16a34a",
+    "#f97316",
+    0.9,
+    2.1,
+    1.05,
+    1,
+    "plano",
+    "lisa"
+  ],
+  [
+    "bus_integrado_metro",
+    "Bus Integrado Metro",
+    "Transporte",
+    "OBJ",
+    "#15803d",
+    "#f8fafc",
+    "#86efac",
+    0.95,
+    2.5,
+    1.15,
     1,
     "plano",
     "lisa"
