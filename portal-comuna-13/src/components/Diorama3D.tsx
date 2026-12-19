@@ -1442,6 +1442,18 @@ export function Diorama3D({
 }) {
   const { parcelas } = useParcelas3D();
   const { estado: estadoMultimedia, actualizarUnidad3D } = useMultimediaLedCiudadela();
+  const controlsRefZoom = useRef<any>(null);
+  const aplicarZoom = (factor: number) => {
+    const ctrl = controlsRefZoom.current;
+    if (!ctrl || !ctrl.object || !ctrl.target) return;
+    const cam = ctrl.object;
+    const target = ctrl.target;
+    const dir = cam.position.clone().sub(target);
+    const nuevaDist = Math.max(4.2, Math.min(18, dir.length() * factor));
+    dir.setLength(nuevaDist);
+    cam.position.copy(target).add(dir);
+    ctrl.update();
+  };
   const [camPreset, setCamPreset] = useState<"aerea" | "escaleras" | "mano" | "comercio">("aerea");
   const [zoomFactor, setZoomFactor] = useState(1);
   const [gpsActivo, setGpsActivo] = useState<boolean>(false);
@@ -1782,6 +1794,24 @@ export function Diorama3D({
           <button type="button" onClick={() => setPosMovil((p) => ({ ...p, x: Math.min(4, p.x + 0.4) }))} className="rounded bg-slate-800 px-2.5 py-1 font-bold text-white">▶</button>
         </div>
       </div>
+      <div className="pointer-events-auto absolute bottom-16 right-3 z-30 flex flex-col gap-1.5 rounded-2xl border border-slate-700/80 bg-slate-950/90 p-1.5 shadow-xl backdrop-blur-md">
+        <button
+          type="button"
+          onClick={() => aplicarZoom(0.82)}
+          aria-label="Acercar zoom"
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-lg font-black text-amber-300 transition hover:bg-amber-400 hover:text-slate-950 active:scale-95"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          onClick={() => aplicarZoom(1.22)}
+          aria-label="Alejar zoom"
+          className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-lg font-black text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950 active:scale-95"
+        >
+          −
+        </button>
+      </div>
       <Canvas
         shadows
         dpr={[1, 2]}
@@ -1888,7 +1918,7 @@ export function Diorama3D({
             </group>
           )}
           <ZoomController zoomFactor={zoomFactor} />
-        <OrbitControls
+        <OrbitControls ref={controlsRefZoom}
           makeDefault
           enableDamping
           dampingFactor={0.05}
