@@ -295,17 +295,7 @@ function IluminacionYAtmosfera({
         frames={1}
       />
 
-      {ambiente === 'noche' && (
-        <EffectComposer multisampling={0}>
-          <Bloom
-            mipmapBlur
-            luminanceThreshold={1.0}
-            luminanceSmoothing={0.25}
-            intensity={0.7}
-          />
-          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-        </EffectComposer>
-      )}
+      <EffectComposer multisampling={0}><Bloom mipmapBlur luminanceThreshold={ambiente === "noche" ? 1.0 : 1.35} luminanceSmoothing={0.25} intensity={ambiente === "noche" ? 0.72 : 0.22} /><ToneMapping mode={ToneMappingMode.ACES_FILMIC} /></EffectComposer>
     </>
   );
 }
@@ -1565,6 +1555,22 @@ function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: Parc
   );
 }
 
+function EscalinatasCentralesMaqueta({ windowGlow }: { windowGlow: number }) {
+  const tramos = [
+    { z1: 2.55, z2: 1.55, y1: 0.98, y2: 1.40, x: -0.28 },
+    { z1: 1.35, z2: 0.25, y1: 1.40, y2: 1.85, x: 0.28 },
+    { z1: 0.05, z2: -1.05, y1: 1.85, y2: 2.33, x: -0.28 },
+    { z1: -1.25, z2: -2.15, y1: 2.33, y2: 2.86, x: 0.28 },
+  ];
+  return (<group>{tramos.map((t, i) => {
+    const dz = t.z2 - t.z1, dy = t.y2 - t.y1, l = Math.hypot(dz, dy), ax = Math.atan2(dy, -dz);
+    return (<group key={i} position={[t.x, (t.y1 + t.y2) / 2, (t.z1 + t.z2) / 2]} rotation={[ax, 0, 0]}>
+      <mesh castShadow receiveShadow><boxGeometry args={[0.42, 0.08, l + 0.14]} /><meshStandardMaterial color="#cbd5e1" roughness={0.7} /></mesh>
+      {[-0.35, -0.18, 0, 0.18, 0.35].map((o, j) => (<mesh key={j} position={[0, 0.045, o * l]} receiveShadow><boxGeometry args={[0.34, 0.025, 0.09]} /><meshStandardMaterial color="#64748b" roughness={0.8} /></mesh>))}
+      <mesh position={[0, 0.29, 0]} castShadow><boxGeometry args={[0.46, 0.03, l + 0.22]} /><meshStandardMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={Math.max(0.08, windowGlow * 0.55)} roughness={0.38} metalness={0.15} /></mesh>
+    </group>);
+  })}</group>);
+}
 function LaderaYCasas({
   parcelas,
   unidades3D = [],
@@ -1586,17 +1592,13 @@ function LaderaYCasas({
 }) {
   return (
     <group>
-      {/* Bloque isométrico de tierra estratificada en corte */}
-      <mesh position={[0, 0.25, 0]} receiveShadow>
-        <boxGeometry args={[8.6, 0.5, 7.6]} />
-        <meshStandardMaterial color="#3d2417" roughness={0.95} />
-      </mesh>
-      <mesh position={[0, 0.65, -0.05]} receiveShadow>
-        <boxGeometry args={[8.5, 0.35, 7.4]} />
-        <meshStandardMaterial color="#5c3824" roughness={0.9} />
-      </mesh>
-
-      {/* Terrazas escalonadas verdes y urbanas */}
+      {/* Plinto y corte geológico estratificado */}
+        <mesh position={[0, 0.04, 0]} receiveShadow><boxGeometry args={[8.85, 0.08, 7.85]} /><meshStandardMaterial color="#0f172a" roughness={0.45} metalness={0.35} /></mesh>
+        <mesh position={[0, 0.20, 0]} receiveShadow><boxGeometry args={[8.64, 0.24, 7.64]} /><meshStandardMaterial color="#231712" roughness={0.96} /></mesh>
+        <mesh position={[0, 0.41, -0.02]} receiveShadow><boxGeometry args={[8.58, 0.18, 7.56]} /><meshStandardMaterial color="#3d2417" roughness={0.93} /></mesh>
+        <mesh position={[0, 0.58, -0.04]} receiveShadow><boxGeometry args={[8.52, 0.16, 7.46]} /><meshStandardMaterial color="#6b3e26" roughness={0.9} /></mesh>
+        <mesh position={[0, 0.74, -0.05]} receiveShadow><boxGeometry args={[8.46, 0.16, 7.38]} /><meshStandardMaterial color="#4a321f" roughness={0.88} /></mesh>
+        {/* Terrazas escalonadas verdes y urbanas */}
       <mesh position={[0, 0.88, 2.0]} receiveShadow>
         <boxGeometry args={[8.3, 0.18, 3.1]} />
         <meshStandardMaterial color="#3a5a40" roughness={0.85} />
@@ -1631,6 +1633,7 @@ function LaderaYCasas({
       ))}
 
       <ArquitecturaMaquetaInstanced parcelas={parcelas} windowGlow={windowGlow} />
+        <EscalinatasCentralesMaqueta windowGlow={windowGlow} />
 
         {/* Propiedades parceladas */}
       {parcelas.map((parcela) => (
