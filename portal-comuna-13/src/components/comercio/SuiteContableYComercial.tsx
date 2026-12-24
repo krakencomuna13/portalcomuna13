@@ -1,7 +1,8 @@
 /* eslint-disable @next/next/no-img-element */
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { guardarSuiteContable, suscribirSuiteContable } from "@/data/suiteContableStore";
 import { User } from "firebase/auth";
 
 interface AsientoDiario {
@@ -62,6 +63,18 @@ export default function SuiteContableYComercial({
   const [ofertaTexto, setOfertaTexto] = useState("20% de descuento en tu próxima visita presentando este cupón en Comuna 13");
   const [mensajeEstado, setMensajeEstado] = useState("");
 
+  useEffect(() => {
+    const email = user?.email?.trim().toLowerCase();
+    if (!email) return;
+    return suscribirSuiteContable(email, (data) => {
+      if (typeof data.metrosCuadrados === "number") setMetrosCuadrados(data.metrosCuadrados);
+      if (typeof data.impuestosPagados === "number") setImpuestosPagados(data.impuestosPagados);
+      if (typeof data.camaraComercioAlDia === "boolean") setCamaraComercioAlDia(data.camaraComercioAlDia);
+      if (Array.isArray(data.asientos) && data.asientos.length > 0) setAsientos(data.asientos as unknown as AsientoDiario[]);
+      if (Array.isArray(data.clientes)) setClientes(data.clientes as unknown as ClienteCrm[]);
+    });
+  }, [user?.email]);
+
   const rangoActual = useMemo(() => {
     let actual = DESAFIOS_RANGO[0];
     for (const d of DESAFIOS_RANGO) {
@@ -72,11 +85,15 @@ export default function SuiteContableYComercial({
 
   const registrarAsientoDoble = (cuentaDebito: string, cuentaCredito: string, detalle: string, valor: number) => {
     const fecha = new Date().toLocaleDateString("es-CO");
-    setAsientos((prev) => [
-      ...prev,
-      { id: "D-" + Date.now(), fecha, cuenta: cuentaDebito, detalle, debito: valor, credito: 0 },
-      { id: "C-" + (Date.now() + 1), fecha, cuenta: cuentaCredito, detalle, debito: 0, credito: valor },
-    ]);
+    setAsientos((prev) => {
+      const next = [
+        ...prev,
+        { id: "D-" + Date.now(), fecha, cuenta: cuentaDebito, detalle, debito: valor, credito: 0 },
+        { id: "C-" + (Date.now() + 1), fecha, cuenta: cuentaCredito, detalle, debito: 0, credito: valor },
+      ];
+      guardarSuiteContable(user?.email, { asientos: next as unknown as Record<string, unknown>[] }).catch((e) => console.error("Error guardando asientos en Firestore:", e));
+      return next;
+    });
   };
 
   const totalDebito = useMemo(() => asientos.reduce((acc, a) => acc + a.debito, 0) + ventasTotalesCop, [asientos, ventasTotalesCop]);
@@ -140,7 +157,7 @@ export default function SuiteContableYComercial({
               </div>
               <div className="mt-4">
                 <p className="text-sm font-black text-emerald-400">${item.precio.toLocaleString("es-CO")} COP</p>
-                <button type="button" onClick={() => { if (item.m2 > 0) setMetrosCuadrados((m) => m + item.m2); registrarAsientoDoble("1516 Construcciones y Mejoras", "1110 Bancos / Wompi", item.titulo, item.precio); onComprarInventario(item.titulo, item.precio); setMensajeEstado("✓ " + item.titulo + " agregado al carrito Wompi y contabilizado."); }} className="mt-2 w-full rounded-xl bg-cyan-400 px-3 py-2 font-black text-slate-950 hover:bg-cyan-300">
+                <button type="button" onClick={() => { if (item.m2 > 0) setMetrosCuadrados((m) => { const next = m + item.m2; guardarSuiteContable(user?.email, { metrosCuadrados: next }).catch((e) => console.error("Error guardando en Firestore:", e)); return next; }); registrarAsientoDoble("1516 Construcciones y Mejoras", "1110 Bancos / Wompi", item.titulo, item.precio); onComprarInventario(item.titulo, item.precio); setMensajeEstado("✓ " + item.titulo + " agregado al carrito Wompi y contabilizado."); }} className="mt-2 w-full rounded-xl bg-cyan-400 px-3 py-2 font-black text-slate-950 hover:bg-cyan-300">
                   Adquirir y Contabilizar
                 </button>
               </div>
@@ -164,10 +181,10 @@ export default function SuiteContableYComercial({
             </div>
             <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 space-y-2">
               <p className="font-black uppercase text-rose-300">Obligaciones Legales Colombia</p>
-              <button type="button" onClick={() => { const monto = Math.max(15000, ivaEstimado + icaEstimado); setImpuestosPagados((p) => p + monto); registrarAsientoDoble("2408 Impuestos por Pagar (IVA/ICA)", "1110 Bancos / Wompi", "Pago Impuestos DIAN / Municipio", monto); onComprarInventario("Pago Impuestos IVA / ICA", monto); setMensajeEstado("✓ Pago de impuestos enviado a pasarela y registrado en Libro Diario."); }} className="w-full rounded-lg bg-rose-500/20 border border-rose-500/50 px-3 py-1.5 font-bold text-rose-200">
+              <button type="button" onClick={() => { const monto = Math.max(15000, ivaEstimado + icaEstimado); setImpuestosPagados((p) => { const next = p + monto; guardarSuiteContable(user?.email, { impuestosPagados: next }).catch((e) => console.error("Error guardando en Firestore:", e)); return next; }); registrarAsientoDoble("2408 Impuestos por Pagar (IVA/ICA)", "1110 Bancos / Wompi", "Pago Impuestos DIAN / Municipio", monto); onComprarInventario("Pago Impuestos IVA / ICA", monto); setMensajeEstado("✓ Pago de impuestos enviado a pasarela y registrado en Libro Diario."); }} className="w-full rounded-lg bg-rose-500/20 border border-rose-500/50 px-3 py-1.5 font-bold text-rose-200">
                 Pagar Impuestos IVA/ICA (${Math.max(15000, ivaEstimado + icaEstimado).toLocaleString("es-CO")})
               </button>
-              <button type="button" onClick={() => { setCamaraComercioAlDia(true); registrarAsientoDoble("5140 Gastos Legales Cámara Comercio", "1110 Bancos / Wompi", "Renovación Matrícula Mercantil", 185000); onComprarInventario("Renovación Cámara de Comercio Medellín", 185000); setMensajeEstado("✓ Renovación Cámara de Comercio registrada y enviada a pago."); }} className="w-full rounded-lg bg-emerald-500/20 border border-emerald-500/50 px-3 py-1.5 font-bold text-emerald-200">
+              <button type="button" onClick={() => { setCamaraComercioAlDia(true); guardarSuiteContable(user?.email, { camaraComercioAlDia: true }).catch((e) => console.error("Error guardando en Firestore:", e)); registrarAsientoDoble("5140 Gastos Legales Cámara Comercio", "1110 Bancos / Wompi", "Renovación Matrícula Mercantil", 185000); onComprarInventario("Renovación Cámara de Comercio Medellín", 185000); setMensajeEstado("✓ Renovación Cámara de Comercio registrada y enviada a pago."); }} className="w-full rounded-lg bg-emerald-500/20 border border-emerald-500/50 px-3 py-1.5 font-bold text-emerald-200">
                 {camaraComercioAlDia ? "✓ Cámara de Comercio Renovada" : "Pagar Cámara de Comercio ($185.000)"}
               </button>
             </div>
@@ -218,7 +235,7 @@ export default function SuiteContableYComercial({
                 <input value={nuevoCliEmail} onChange={(e) => setNuevoCliEmail(e.target.value)} placeholder="Correo electrónico" className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white" />
                 <input value={nuevoCliTel} onChange={(e) => setNuevoCliTel(e.target.value)} placeholder="WhatsApp" className="rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-white" />
               </div>
-              <button type="button" onClick={() => { if (!nuevoCliNombre.trim()) return; setClientes((prev) => [...prev, { id: "C-" + Date.now(), nombre: nuevoCliNombre.trim(), documento: nuevoCliDoc, email: nuevoCliEmail, telefono: nuevoCliTel }]); setNuevoCliNombre(""); setNuevoCliDoc(""); setNuevoCliEmail(""); setNuevoCliTel(""); setMensajeEstado("✓ Cliente registrado en CRM."); }} className="w-full rounded-xl bg-emerald-500 px-3 py-2 font-black text-slate-950">
+              <button type="button" onClick={() => { if (!nuevoCliNombre.trim()) return; setClientes((prev) => { const next = [...prev, { id: "C-" + Date.now(), nombre: nuevoCliNombre.trim(), documento: nuevoCliDoc, email: nuevoCliEmail, telefono: nuevoCliTel }]; guardarSuiteContable(user?.email, { clientes: next as unknown as Record<string, unknown>[] }).catch((e) => console.error("Error guardando clientes en Firestore:", e)); return next; }); setNuevoCliNombre(""); setNuevoCliDoc(""); setNuevoCliEmail(""); setNuevoCliTel(""); setMensajeEstado("✓ Cliente registrado en CRM."); }} className="w-full rounded-xl bg-emerald-500 px-3 py-2 font-black text-slate-950">
                 + Guardar Cliente en Base de Datos
               </button>
             </div>

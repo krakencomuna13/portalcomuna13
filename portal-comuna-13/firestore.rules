@@ -66,5 +66,20 @@ service cloud.firestore {
       allow read: if true;
       allow write: if isAuthenticated();
     }
+
+    // 7. Solicitudes y aprobaciones de comercios + Suite Contable
+    match /comercios_c13/{emailId} {
+      allow read: if isSuperAdmin() ||
+        (isAuthenticated() && request.auth.token.email.lower() == emailId);
+      allow create: if isAuthenticated() &&
+        request.auth.token.email.lower() == emailId &&
+        request.resource.data.estado == 'pendiente_aprobacion';
+      allow update, delete: if isSuperAdmin();
+
+      match /suite/{docId} {
+        allow read, write: if isSuperAdmin() ||
+          (isAuthenticated() && request.auth.token.email.lower() == emailId);
+      }
+    }
   }
 }
