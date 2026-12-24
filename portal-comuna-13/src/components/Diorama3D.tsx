@@ -1420,6 +1420,151 @@ function ParcelaMesh({
   );
 }
 
+
+function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: ParcelaPropiedad[]; windowGlow: number }) {
+  const casasRef = React.useRef<THREE.InstancedMesh>(null);
+  const cornisasRef = React.useRef<THREE.InstancedMesh>(null);
+  const ventanasRef = React.useRef<THREE.InstancedMesh>(null);
+  const troncosRef = React.useRef<THREE.InstancedMesh>(null);
+  const copasRef = React.useRef<THREE.InstancedMesh>(null);
+  const postesRef = React.useRef<THREE.InstancedMesh>(null);
+
+  const layout = React.useMemo(() => {
+    const paleta = ["#e07a5f", "#f4a261", "#e9c46a", "#f1faee", "#457b9d", "#d66853", "#cbd5e1"];
+    const pts: Array<[number, number, number, number, number, number]> = [
+      [-3.55, 2.25, 0.62, 0.58, 0.56, 0.08], [-3.45, 1.55, 0.68, 0.72, 0.62, -0.06],
+      [3.55, 2.2, 0.64, 0.55, 0.58, -0.08], [3.48, 1.5, 0.66, 0.74, 0.6, 0.06],
+      [-3.5, 0.85, 0.7, 0.82, 0.64, 0.05], [-2.85, 1.05, 0.58, 0.64, 0.54, -0.04],
+      [3.5, 0.82, 0.72, 0.85, 0.64, -0.05], [2.82, 1.02, 0.58, 0.62, 0.54, 0.04],
+      [-3.42, -0.15, 0.74, 0.92, 0.66, 0.07], [-2.75, -0.35, 0.62, 0.78, 0.58, -0.05],
+      [3.42, -0.18, 0.74, 0.95, 0.66, -0.07], [2.72, -0.38, 0.64, 0.8, 0.58, 0.05],
+      [-3.32, -1.2, 0.76, 1.05, 0.68, 0.04], [-2.62, -1.35, 0.66, 0.88, 0.6, -0.06],
+      [-1.95, -1.5, 0.58, 0.76, 0.54, 0.03], [3.32, -1.22, 0.76, 1.08, 0.68, -0.04],
+      [2.62, -1.38, 0.66, 0.9, 0.6, 0.06], [1.95, -1.52, 0.58, 0.78, 0.54, -0.03],
+      [-3.18, -2.28, 0.78, 1.12, 0.66, 0.06], [-2.45, -2.42, 0.68, 0.96, 0.6, -0.04],
+      [-1.72, -2.52, 0.62, 0.84, 0.56, 0.05], [3.18, -2.3, 0.78, 1.15, 0.66, -0.06],
+      [2.45, -2.44, 0.68, 0.98, 0.6, 0.04], [1.72, -2.54, 0.62, 0.86, 0.56, -0.05],
+    ];
+    const casas = pts
+      .filter(([x, z]) => !parcelas.some((p) => Math.abs(p.x - x) < 0.85 && Math.abs(p.z - z) < 0.85))
+      .map(([x, z, w, h, d, rotY], i) => ({ x, y: getAlturaTerraza(z, x) + h / 2, z, w, h, d, rotY, color: paleta[i % paleta.length] }));
+
+    const ptsA: Array<[number, number, number]> = [
+      [-3.85, 2.55, 0.95], [-3.1, 2.52, 0.8], [3.15, 2.52, 0.85], [3.85, 2.55, 1.0],
+      [-3.82, 1.15, 1.05], [-2.25, 1.25, 0.75], [2.28, 1.25, 0.78], [3.82, 1.15, 1.05],
+      [-3.78, 0.05, 1.1], [3.78, 0.05, 1.1], [-3.72, -1.0, 1.12], [-1.35, -1.1, 0.82],
+      [1.38, -1.1, 0.82], [3.72, -1.0, 1.12], [-3.62, -2.05, 1.15], [-1.18, -2.15, 0.88],
+      [1.18, -2.15, 0.88], [3.62, -2.05, 1.15], [-2.9, -2.95, 1.2], [-1.4, -3.0, 1.05],
+      [0.0, -3.05, 1.15], [1.4, -3.0, 1.05], [2.9, -2.95, 1.2],
+    ];
+    const verdes = ["#2d6a4f", "#40916c", "#52b788", "#1b4332"];
+    const arboles = ptsA
+      .filter(([x, z]) => !parcelas.some((p) => Math.abs(p.x - x) < 0.72 && Math.abs(p.z - z) < 0.72))
+      .map(([x, z, scale], i) => ({ x, y: getAlturaTerraza(z, x), z, scale, tono: verdes[i % verdes.length] }));
+
+    const postes: Array<{ x: number; y: number; z: number }> = [];
+    [2.62, 1.82, 0.52, -0.52, -1.62].forEach((z) => {
+      for (let x = -3.6; x <= 3.6; x += 0.9) {
+        if (Math.abs(x) >= 0.75) postes.push({ x: Number(x.toFixed(2)), y: getAlturaTerraza(z, x), z });
+      }
+    });
+    return { casas, arboles, postes };
+  }, [parcelas]);
+
+  React.useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    layout.casas.forEach((c, i) => {
+      dummy.position.set(c.x, c.y, c.z);
+      dummy.rotation.set(0, c.rotY, 0);
+      dummy.scale.set(c.w, c.h, c.d);
+      dummy.updateMatrix();
+      casasRef.current?.setMatrixAt(i, dummy.matrix);
+      color.set(c.color);
+      casasRef.current?.setColorAt(i, color);
+
+      dummy.position.set(c.x, c.y + c.h / 2 + 0.025, c.z);
+      dummy.scale.set(c.w + 0.06, 0.05, c.d + 0.06);
+      dummy.updateMatrix();
+      cornisasRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(c.x + Math.sin(c.rotY) * (c.d / 2 + 0.008), c.y + c.h * 0.08, c.z + Math.cos(c.rotY) * (c.d / 2 + 0.008));
+      dummy.scale.set(c.w * 0.48, c.h * 0.28, 0.02);
+      dummy.updateMatrix();
+      ventanasRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (casasRef.current) { casasRef.current.instanceMatrix.needsUpdate = true; if (casasRef.current.instanceColor) casasRef.current.instanceColor.needsUpdate = true; }
+    if (cornisasRef.current) cornisasRef.current.instanceMatrix.needsUpdate = true;
+    if (ventanasRef.current) ventanasRef.current.instanceMatrix.needsUpdate = true;
+
+    layout.arboles.forEach((a, i) => {
+      dummy.position.set(a.x, a.y + 0.14 * a.scale, a.z);
+      dummy.rotation.set(0, (i * 0.7) % Math.PI, 0);
+      dummy.scale.set(a.scale, a.scale, a.scale);
+      dummy.updateMatrix();
+      troncosRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(a.x, a.y + 0.36 * a.scale, a.z);
+      dummy.rotation.set(0.2 * i, 0.5 * i, 0.1 * i);
+      dummy.scale.set(a.scale, a.scale * 1.15, a.scale);
+      dummy.updateMatrix();
+      copasRef.current?.setMatrixAt(i, dummy.matrix);
+      color.set(a.tono);
+      copasRef.current?.setColorAt(i, color);
+    });
+    if (troncosRef.current) troncosRef.current.instanceMatrix.needsUpdate = true;
+    if (copasRef.current) { copasRef.current.instanceMatrix.needsUpdate = true; if (copasRef.current.instanceColor) copasRef.current.instanceColor.needsUpdate = true; }
+
+    layout.postes.forEach((p, i) => {
+      dummy.position.set(p.x, p.y + 0.09, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      postesRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (postesRef.current) postesRef.current.instanceMatrix.needsUpdate = true;
+  }, [layout]);
+
+  return (
+    <group>
+      {layout.casas.length > 0 && (
+        <>
+          <instancedMesh ref={casasRef} args={[undefined, undefined, layout.casas.length]} castShadow receiveShadow>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial roughness={0.72} metalness={0.08} />
+          </instancedMesh>
+          <instancedMesh ref={cornisasRef} args={[undefined, undefined, layout.casas.length]} castShadow receiveShadow>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.55} metalness={0.12} />
+          </instancedMesh>
+          <instancedMesh ref={ventanasRef} args={[undefined, undefined, layout.casas.length]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={Math.max(0.15, windowGlow * 1.4)} roughness={0.25} />
+          </instancedMesh>
+        </>
+      )}
+      {layout.arboles.length > 0 && (
+        <>
+          <instancedMesh ref={troncosRef} args={[undefined, undefined, layout.arboles.length]} castShadow>
+            <cylinderGeometry args={[0.035, 0.055, 0.28, 6]} />
+            <meshStandardMaterial color="#6b4423" roughness={0.9} />
+          </instancedMesh>
+          <instancedMesh ref={copasRef} args={[undefined, undefined, layout.arboles.length]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[0.24, 0]} />
+            <meshStandardMaterial roughness={0.85} flatShading />
+          </instancedMesh>
+        </>
+      )}
+      {layout.postes.length > 0 && (
+        <instancedMesh ref={postesRef} args={[undefined, undefined, layout.postes.length]} castShadow>
+          <cylinderGeometry args={[0.015, 0.018, 0.18, 6]} />
+          <meshStandardMaterial color="#475569" roughness={0.5} metalness={0.4} />
+        </instancedMesh>
+      )}
+    </group>
+  );
+}
+
 function LaderaYCasas({
   parcelas,
   unidades3D = [],
@@ -1485,7 +1630,9 @@ function LaderaYCasas({
         </mesh>
       ))}
 
-      {/* Propiedades parceladas */}
+      <ArquitecturaMaquetaInstanced parcelas={parcelas} windowGlow={windowGlow} />
+
+        {/* Propiedades parceladas */}
       {parcelas.map((parcela) => (
         <ParcelaMesh
           key={parcela.id}
