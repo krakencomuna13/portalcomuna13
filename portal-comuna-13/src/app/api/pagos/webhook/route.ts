@@ -55,6 +55,8 @@ export async function POST(req: NextRequest) {
         metodoPago: tx.payment_method_type || 'WOMPI',
         moneda: tx.currency || 'COP',
         clienteEmail: tx.customer_email || '',
+        turistaEmail: tx.customer_email || '',
+        subtotal: montoCop,
         subtotalCop: montoCop,
         netoComercio90,
         comisionPlataforma10,

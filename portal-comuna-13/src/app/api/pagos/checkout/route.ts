@@ -157,7 +157,7 @@ export async function POST(req: NextRequest) {
     // 3. Sin pasarela activa en entorno: rechazar sin simular pagos ficticios
     return NextResponse.json(
       {
-        error: 'Pasarela de pago no configurada en servidor. Verifica NEXT_PUBLIC_WOMPI_PUBLIC_KEY / WOMPI_INTEGRITY_SECRET o STRIPE_SECRET_KEY.',
+        error: 'Pasarela de pago no configurada en servidor. Verifica NEXT_PUBLIC_WOMPI_PUBLIC_KEY / WOMPI_INTEGRITY_SECRET o PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET.',
         pasarelaSolicitada: pasarela,
       },
       { status: 503 }
