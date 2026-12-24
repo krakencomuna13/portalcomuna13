@@ -4,11 +4,12 @@ import './globals.css';
 import GlobalSessionBar from '@/components/GlobalSessionBar';
 
 export const metadata: Metadata = {
-  icons: { icon: "/logo-c13.jpeg", apple: "/logo-c13.jpeg" },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"),
+  icons: { icon: "/icon-c13.svg", apple: "/icon-c13.svg" },
   openGraph: {
     title: "Portal Comuna 13 · Ciudadela Turística y Comercial 3D",
     description: "Explora los 33 comercios emblemáticos, miradores, arte urbano y experiencias reales de la Comuna 13 de Medellín en 3D.",
-    images: ["/logo-c13.jpeg"],
+    images: ["/icon-c13.svg"],
   },
   title: 'Portal Comuna 13',
   manifest: '/manifest.json',

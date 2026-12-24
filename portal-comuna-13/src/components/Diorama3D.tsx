@@ -2,7 +2,15 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import {
+  ContactShadows,
+  Environment,
+  Html,
+  Lightformer,
+  OrbitControls,
+} from '@react-three/drei';
+import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
 import { useComercioYPlanoStore } from '@/data/comercioPlanoStore';
@@ -23,47 +31,79 @@ interface ConfigAmbiente {
   label: string;
   bg: string;
   fog: string;
+  fogDensity: number;
   ambientInt: number;
+  hemiSky: string;
+  hemiGround: string;
+  hemiInt: number;
+  sunPos: [number, number, number];
   sunColor: string;
   sunInt: number;
+  fillColor: string;
   fillInt: number;
   neonInt: number;
   windowGlow: number;
+  envIntensity: number;
+  shadowOpacity: number;
 }
 
 const AMBIENTES: Record<Ambiente, ConfigAmbiente> = {
   dia: {
     label: 'Día',
-    bg: '#162436',
-    fog: '#162436',
-    ambientInt: 1.15,
-    sunColor: '#fff4d6',
-    sunInt: 2.1,
-    fillInt: 0.65,
+    bg: '#d9e7f5',
+    fog: '#d9e7f5',
+    fogDensity: 0.014,
+    ambientInt: 0.55,
+    hemiSky: '#f8fafc',
+    hemiGround: '#7c5338',
+    hemiInt: 0.65,
+    sunPos: [9, 14, 7],
+    sunColor: '#fff5e0',
+    sunInt: 2.35,
+    fillColor: '#bae6fd',
+    fillInt: 0.75,
     neonInt: 0.65,
     windowGlow: 0.15,
+    envIntensity: 0.75,
+    shadowOpacity: 0.42,
   },
   atardecer: {
     label: 'Atardecer',
-    bg: '#26172d',
-    fog: '#26172d',
-    ambientInt: 0.85,
-    sunColor: '#ff9d5c',
-    sunInt: 2.35,
-    fillInt: 0.5,
-    neonInt: 1.35,
-    windowGlow: 0.75,
+    bg: '#2b182d',
+    fog: '#3d1f2d',
+    fogDensity: 0.026,
+    ambientInt: 0.35,
+    hemiSky: '#fdba74',
+    hemiGround: '#3b1d2a',
+    hemiInt: 0.5,
+    sunPos: [-12, 4.8, 9],
+    sunColor: '#ff9e5e',
+    sunInt: 2.75,
+    fillColor: '#c084fc',
+    fillInt: 0.55,
+    neonInt: 1.45,
+    windowGlow: 0.85,
+    envIntensity: 0.65,
+    shadowOpacity: 0.48,
   },
   noche: {
     label: 'Noche Neón',
-    bg: '#080c16',
-    fog: '#080c16',
-    ambientInt: 0.55,
-    sunColor: '#7aa2ff',
-    sunInt: 1.05,
-    fillInt: 0.35,
-    neonInt: 2.4,
-    windowGlow: 1.35,
+    bg: '#070b14',
+    fog: '#070b14',
+    fogDensity: 0.024,
+    ambientInt: 0.22,
+    hemiSky: '#1e3a8a',
+    hemiGround: '#090d16',
+    hemiInt: 0.35,
+    sunPos: [7, 12, 6],
+    sunColor: '#60a5fa',
+    sunInt: 0.9,
+    fillColor: '#38bdf8',
+    fillInt: 0.4,
+    neonInt: 2.6,
+    windowGlow: 1.55,
+    envIntensity: 0.45,
+    shadowOpacity: 0.58,
   },
 };
 
@@ -157,6 +197,118 @@ function crearTexturaFachada(
 }
 
 
+
+function IluminacionYAtmosfera({
+  ambiente,
+  cfg,
+  parcelasCount,
+}: {
+  ambiente: Ambiente;
+  cfg: ConfigAmbiente;
+  parcelasCount: number;
+}) {
+  return (
+    <>
+      <color attach="background" args={[cfg.bg]} />
+      <fogExp2 attach="fog" args={[cfg.fog, cfg.fogDensity]} />
+
+      <Environment
+        key={`env-${ambiente}`}
+        resolution={256}
+        frames={1}
+        environmentIntensity={cfg.envIntensity}
+      >
+        <Lightformer
+          form="rect"
+          intensity={ambiente === 'dia' ? 2.4 : ambiente === 'atardecer' ? 1.8 : 0.9}
+          color={ambiente === 'atardecer' ? '#fdba74' : ambiente === 'noche' ? '#38bdf8' : '#ffffff'}
+          scale={[12, 8, 1]}
+          position={[0, 10, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={ambiente === 'atardecer' ? 2.6 : 1.3}
+          color={ambiente === 'atardecer' ? '#fb923c' : '#fef3c7'}
+          scale={[10, 4, 1]}
+          position={[-9, 4, 6]}
+          target={[0, 1.5, 0]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={ambiente === 'noche' ? 1.8 : 1.0}
+          color={ambiente === 'noche' ? '#22d3ee' : '#bae6fd'}
+          scale={[8, 8, 1]}
+          position={[8, 5, -7]}
+          target={[0, 1.5, 0]}
+        />
+      </Environment>
+
+      <ambientLight intensity={cfg.ambientInt} />
+      <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiInt]} />
+
+      <directionalLight
+        position={cfg.sunPos}
+        intensity={cfg.sunInt}
+        color={cfg.sunColor}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-camera-left={-7.5}
+        shadow-camera-right={7.5}
+        shadow-camera-top={7.5}
+        shadow-camera-bottom={-7.5}
+        shadow-camera-near={1}
+        shadow-camera-far={36}
+      />
+
+      <directionalLight
+        position={[-6, 5, -6]}
+        intensity={cfg.fillInt}
+        color={cfg.fillColor}
+      />
+
+      <pointLight
+        position={[0, 3.9, -2.3]}
+        intensity={cfg.neonInt}
+        color="#22d3ee"
+        distance={8}
+      />
+
+      {ambiente === 'noche' && (
+        <>
+          <pointLight position={[-1.1, 2.2, 1.5]} intensity={1.4} color="#fb923c" distance={4.8} />
+          <pointLight position={[0.1, 2.8, -0.5]} intensity={1.3} color="#fbbf24" distance={4.8} />
+          <pointLight position={[1.9, 1.9, 1.8]} intensity={1.1} color="#f59e0b" distance={4.5} />
+        </>
+      )}
+
+      <ContactShadows
+        key={`cs-${ambiente}-${parcelasCount}`}
+        position={[0, 0.995, 0.15]}
+        opacity={cfg.shadowOpacity}
+        scale={14}
+        blur={2.1}
+        far={4.5}
+        resolution={512}
+        frames={1}
+      />
+
+      {ambiente === 'noche' && (
+        <EffectComposer multisampling={0}>
+          <Bloom
+            mipmapBlur
+            luminanceThreshold={1.0}
+            luminanceSmoothing={0.25}
+            intensity={0.7}
+          />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        </EffectComposer>
+      )}
+    </>
+  );
+}
 
 function ZoomController({
   zoomFactor,
@@ -1198,6 +1350,7 @@ function ParcelaMesh({
             color={diseno.colorNeon}
             emissive={diseno.colorNeon}
             emissiveIntensity={diseno.intensidadNeon * neonInt * 0.65}
+            toneMapped={false}
           />
         </mesh>
       )}
@@ -1262,6 +1415,151 @@ function ParcelaMesh({
             {diseno.textoNeon ? ` · ${diseno.textoNeon}` : ''}
           </button>
         </Html>
+      )}
+    </group>
+  );
+}
+
+
+function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: ParcelaPropiedad[]; windowGlow: number }) {
+  const casasRef = React.useRef<THREE.InstancedMesh>(null);
+  const cornisasRef = React.useRef<THREE.InstancedMesh>(null);
+  const ventanasRef = React.useRef<THREE.InstancedMesh>(null);
+  const troncosRef = React.useRef<THREE.InstancedMesh>(null);
+  const copasRef = React.useRef<THREE.InstancedMesh>(null);
+  const postesRef = React.useRef<THREE.InstancedMesh>(null);
+
+  const layout = React.useMemo(() => {
+    const paleta = ["#e07a5f", "#f4a261", "#e9c46a", "#f1faee", "#457b9d", "#d66853", "#cbd5e1"];
+    const pts: Array<[number, number, number, number, number, number]> = [
+      [-3.55, 2.25, 0.62, 0.58, 0.56, 0.08], [-3.45, 1.55, 0.68, 0.72, 0.62, -0.06],
+      [3.55, 2.2, 0.64, 0.55, 0.58, -0.08], [3.48, 1.5, 0.66, 0.74, 0.6, 0.06],
+      [-3.5, 0.85, 0.7, 0.82, 0.64, 0.05], [-2.85, 1.05, 0.58, 0.64, 0.54, -0.04],
+      [3.5, 0.82, 0.72, 0.85, 0.64, -0.05], [2.82, 1.02, 0.58, 0.62, 0.54, 0.04],
+      [-3.42, -0.15, 0.74, 0.92, 0.66, 0.07], [-2.75, -0.35, 0.62, 0.78, 0.58, -0.05],
+      [3.42, -0.18, 0.74, 0.95, 0.66, -0.07], [2.72, -0.38, 0.64, 0.8, 0.58, 0.05],
+      [-3.32, -1.2, 0.76, 1.05, 0.68, 0.04], [-2.62, -1.35, 0.66, 0.88, 0.6, -0.06],
+      [-1.95, -1.5, 0.58, 0.76, 0.54, 0.03], [3.32, -1.22, 0.76, 1.08, 0.68, -0.04],
+      [2.62, -1.38, 0.66, 0.9, 0.6, 0.06], [1.95, -1.52, 0.58, 0.78, 0.54, -0.03],
+      [-3.18, -2.28, 0.78, 1.12, 0.66, 0.06], [-2.45, -2.42, 0.68, 0.96, 0.6, -0.04],
+      [-1.72, -2.52, 0.62, 0.84, 0.56, 0.05], [3.18, -2.3, 0.78, 1.15, 0.66, -0.06],
+      [2.45, -2.44, 0.68, 0.98, 0.6, 0.04], [1.72, -2.54, 0.62, 0.86, 0.56, -0.05],
+    ];
+    const casas = pts
+      .filter(([x, z]) => !parcelas.some((p) => Math.abs(p.x - x) < 0.85 && Math.abs(p.z - z) < 0.85))
+      .map(([x, z, w, h, d, rotY], i) => ({ x, y: getAlturaTerraza(z, x) + h / 2, z, w, h, d, rotY, color: paleta[i % paleta.length] }));
+
+    const ptsA: Array<[number, number, number]> = [
+      [-3.85, 2.55, 0.95], [-3.1, 2.52, 0.8], [3.15, 2.52, 0.85], [3.85, 2.55, 1.0],
+      [-3.82, 1.15, 1.05], [-2.25, 1.25, 0.75], [2.28, 1.25, 0.78], [3.82, 1.15, 1.05],
+      [-3.78, 0.05, 1.1], [3.78, 0.05, 1.1], [-3.72, -1.0, 1.12], [-1.35, -1.1, 0.82],
+      [1.38, -1.1, 0.82], [3.72, -1.0, 1.12], [-3.62, -2.05, 1.15], [-1.18, -2.15, 0.88],
+      [1.18, -2.15, 0.88], [3.62, -2.05, 1.15], [-2.9, -2.95, 1.2], [-1.4, -3.0, 1.05],
+      [0.0, -3.05, 1.15], [1.4, -3.0, 1.05], [2.9, -2.95, 1.2],
+    ];
+    const verdes = ["#2d6a4f", "#40916c", "#52b788", "#1b4332"];
+    const arboles = ptsA
+      .filter(([x, z]) => !parcelas.some((p) => Math.abs(p.x - x) < 0.72 && Math.abs(p.z - z) < 0.72))
+      .map(([x, z, scale], i) => ({ x, y: getAlturaTerraza(z, x), z, scale, tono: verdes[i % verdes.length] }));
+
+    const postes: Array<{ x: number; y: number; z: number }> = [];
+    [2.62, 1.82, 0.52, -0.52, -1.62].forEach((z) => {
+      for (let x = -3.6; x <= 3.6; x += 0.9) {
+        if (Math.abs(x) >= 0.75) postes.push({ x: Number(x.toFixed(2)), y: getAlturaTerraza(z, x), z });
+      }
+    });
+    return { casas, arboles, postes };
+  }, [parcelas]);
+
+  React.useLayoutEffect(() => {
+    const dummy = new THREE.Object3D();
+    const color = new THREE.Color();
+    layout.casas.forEach((c, i) => {
+      dummy.position.set(c.x, c.y, c.z);
+      dummy.rotation.set(0, c.rotY, 0);
+      dummy.scale.set(c.w, c.h, c.d);
+      dummy.updateMatrix();
+      casasRef.current?.setMatrixAt(i, dummy.matrix);
+      color.set(c.color);
+      casasRef.current?.setColorAt(i, color);
+
+      dummy.position.set(c.x, c.y + c.h / 2 + 0.025, c.z);
+      dummy.scale.set(c.w + 0.06, 0.05, c.d + 0.06);
+      dummy.updateMatrix();
+      cornisasRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(c.x + Math.sin(c.rotY) * (c.d / 2 + 0.008), c.y + c.h * 0.08, c.z + Math.cos(c.rotY) * (c.d / 2 + 0.008));
+      dummy.scale.set(c.w * 0.48, c.h * 0.28, 0.02);
+      dummy.updateMatrix();
+      ventanasRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (casasRef.current) { casasRef.current.instanceMatrix.needsUpdate = true; if (casasRef.current.instanceColor) casasRef.current.instanceColor.needsUpdate = true; }
+    if (cornisasRef.current) cornisasRef.current.instanceMatrix.needsUpdate = true;
+    if (ventanasRef.current) ventanasRef.current.instanceMatrix.needsUpdate = true;
+
+    layout.arboles.forEach((a, i) => {
+      dummy.position.set(a.x, a.y + 0.14 * a.scale, a.z);
+      dummy.rotation.set(0, (i * 0.7) % Math.PI, 0);
+      dummy.scale.set(a.scale, a.scale, a.scale);
+      dummy.updateMatrix();
+      troncosRef.current?.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(a.x, a.y + 0.36 * a.scale, a.z);
+      dummy.rotation.set(0.2 * i, 0.5 * i, 0.1 * i);
+      dummy.scale.set(a.scale, a.scale * 1.15, a.scale);
+      dummy.updateMatrix();
+      copasRef.current?.setMatrixAt(i, dummy.matrix);
+      color.set(a.tono);
+      copasRef.current?.setColorAt(i, color);
+    });
+    if (troncosRef.current) troncosRef.current.instanceMatrix.needsUpdate = true;
+    if (copasRef.current) { copasRef.current.instanceMatrix.needsUpdate = true; if (copasRef.current.instanceColor) copasRef.current.instanceColor.needsUpdate = true; }
+
+    layout.postes.forEach((p, i) => {
+      dummy.position.set(p.x, p.y + 0.09, p.z);
+      dummy.rotation.set(0, 0, 0);
+      dummy.scale.set(1, 1, 1);
+      dummy.updateMatrix();
+      postesRef.current?.setMatrixAt(i, dummy.matrix);
+    });
+    if (postesRef.current) postesRef.current.instanceMatrix.needsUpdate = true;
+  }, [layout]);
+
+  return (
+    <group>
+      {layout.casas.length > 0 && (
+        <>
+          <instancedMesh ref={casasRef} args={[undefined, undefined, layout.casas.length]} castShadow receiveShadow>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial roughness={0.72} metalness={0.08} />
+          </instancedMesh>
+          <instancedMesh ref={cornisasRef} args={[undefined, undefined, layout.casas.length]} castShadow receiveShadow>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#f8fafc" roughness={0.55} metalness={0.12} />
+          </instancedMesh>
+          <instancedMesh ref={ventanasRef} args={[undefined, undefined, layout.casas.length]}>
+            <boxGeometry args={[1, 1, 1]} />
+            <meshStandardMaterial color="#fef08a" emissive="#f59e0b" emissiveIntensity={Math.max(0.15, windowGlow * 1.4)} roughness={0.25} />
+          </instancedMesh>
+        </>
+      )}
+      {layout.arboles.length > 0 && (
+        <>
+          <instancedMesh ref={troncosRef} args={[undefined, undefined, layout.arboles.length]} castShadow>
+            <cylinderGeometry args={[0.035, 0.055, 0.28, 6]} />
+            <meshStandardMaterial color="#6b4423" roughness={0.9} />
+          </instancedMesh>
+          <instancedMesh ref={copasRef} args={[undefined, undefined, layout.arboles.length]} castShadow receiveShadow>
+            <dodecahedronGeometry args={[0.24, 0]} />
+            <meshStandardMaterial roughness={0.85} flatShading />
+          </instancedMesh>
+        </>
+      )}
+      {layout.postes.length > 0 && (
+        <instancedMesh ref={postesRef} args={[undefined, undefined, layout.postes.length]} castShadow>
+          <cylinderGeometry args={[0.015, 0.018, 0.18, 6]} />
+          <meshStandardMaterial color="#475569" roughness={0.5} metalness={0.4} />
+        </instancedMesh>
       )}
     </group>
   );
@@ -1332,7 +1630,9 @@ function LaderaYCasas({
         </mesh>
       ))}
 
-      {/* Propiedades parceladas */}
+      <ArquitecturaMaquetaInstanced parcelas={parcelas} windowGlow={windowGlow} />
+
+        {/* Propiedades parceladas */}
       {parcelas.map((parcela) => (
         <ParcelaMesh
           key={parcela.id}
@@ -1813,32 +2113,15 @@ export function Diorama3D({
         </button>
       </div>
       <Canvas
-        shadows
+        shadows={{ type: THREE.PCFSoftShadowMap }}
         dpr={[1, 2]}
         camera={{ position: [8.2, 6.8, 8.2], fov: 35 }}
-        gl={{ antialias: true }}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
-        <color attach="background" args={[cfg.bg]} />
-        <fog attach="fog" args={[cfg.fog, 15, 30]} />
-        <ambientLight intensity={cfg.ambientInt} />
-        <directionalLight
-          position={[8, 13, 6]}
-          intensity={cfg.sunInt}
-          color={cfg.sunColor}
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-        />
-        <directionalLight
-          position={[-6, 5, -6]}
-          intensity={cfg.fillInt}
-          color="#93c5fd"
-        />
-        <pointLight
-          position={[0, 3.9, -2.3]}
-          intensity={cfg.neonInt}
-          color="#22d3ee"
-          distance={7}
+        <IluminacionYAtmosfera
+          ambiente={ambiente}
+          cfg={cfg}
+          parcelasCount={parcelas.length}
         />
 
         <LaderaYCasas
@@ -1870,6 +2153,7 @@ export function Diorama3D({
                   color={activo ? '#fbbf24' : '#38bdf8'}
                   emissive={activo ? '#f59e0b' : '#0ea5e9'}
                   emissiveIntensity={activo ? 1.8 : 0.9}
+                  toneMapped={false}
                 />
               </mesh>
 
