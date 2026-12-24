@@ -3,7 +3,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { getAuth, onAuthStateChanged, signOut, updateProfile, User } from 'firebase/auth';
-import { addDoc, collection, getFirestore, serverTimestamp } from 'firebase/firestore';
+import { addDoc, collection, doc, getDoc, getFirestore, serverTimestamp } from 'firebase/firestore';
+import { SUPERADMIN_EMAIL } from '@/components/auth/SuperadminGuard';
 import '@/lib/firebase/config';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
@@ -57,7 +58,22 @@ export default function AliadosDashboardPage() {
       const nombreReal = u.displayName || u.email?.split("@")[0] || "Comercio Aliado";
       setNombreOperador(nombreReal);
       setFormComercioNombre(nombreReal);
-      const emailLower = (u.email || "").toLowerCase();
+      const emailLower = (u.email || "").trim().toLowerCase();
+      if (emailLower !== SUPERADMIN_EMAIL) {
+        const db = getFirestore();
+        getDoc(doc(db, 'comercios_c13', emailLower))
+          .then(async (snap) => {
+            if (!snap.exists() || snap.data()?.estado !== 'aprobado') {
+              await signOut(auth);
+              localStorage.removeItem('pc13_rol');
+              router.replace('/acceso?redirect=/aliados/dashboard');
+            }
+          })
+          .catch(async () => {
+            await signOut(auth);
+            router.replace('/acceso?redirect=/aliados/dashboard');
+          });
+      }
       const esAdmin = emailLower === "portalcomuna13@gmail.com";
       const claveAprob = "c13_comercio_aprobado_" + emailLower;
       if (!esAdmin && typeof window !== "undefined" && localStorage.getItem(claveAprob) !== "SI") {

@@ -9,6 +9,7 @@ import {
   signInWithPopup,
   signOut,
 } from 'firebase/auth';
+import { doc, getDoc, getFirestore, serverTimestamp, setDoc } from 'firebase/firestore';
 import '@/lib/firebase/config';
 import { SUPERADMIN_EMAIL } from '@/components/auth/SuperadminGuard';
 
@@ -77,6 +78,43 @@ function AccesoContent() {
           : '/turista/panel';
         router.push(destinoTurista);
         return;
+      }
+
+      if (tab === 'comercio') {
+        const emailClean = email.trim().toLowerCase();
+        const db = getFirestore();
+        const comercioRef = doc(db, 'comercios_c13', emailClean);
+        const snap = await getDoc(comercioRef);
+
+        if (!snap.exists()) {
+          await setDoc(comercioRef, {
+            email: emailClean,
+            nombre: (cred.user.displayName || emailClean.split('@')[0] || 'Comercio Aliado').replace(/[<>]/g, ''),
+            uid: cred.user.uid,
+            estado: 'pendiente_aprobacion',
+            nivel: 1,
+            rango: 'Emprendedor',
+            fechaSolicitud: serverTimestamp(),
+          });
+          await signOut(auth);
+          localStorage.removeItem('pc13_rol');
+          setErrorMsg(
+            `Tu solicitud de comercio (${emailClean}) fue registrada en estado pendiente. Debes ser aprobado por ${SUPERADMIN_EMAIL} para iniciar sesión.`
+          );
+          return;
+        }
+
+        const estadoComercio = String(snap.data()?.estado || '');
+        if (estadoComercio !== 'aprobado') {
+          await signOut(auth);
+          localStorage.removeItem('pc13_rol');
+          setErrorMsg(
+            estadoComercio === 'rechazado'
+              ? `Acceso denegado: la solicitud del comercio ${emailClean} fue rechazada por ${SUPERADMIN_EMAIL}.`
+              : `Tu comercio (${emailClean}) aún está pendiente de aprobación por ${SUPERADMIN_EMAIL}.`
+          );
+          return;
+        }
       }
 
       localStorage.setItem('pc13_rol', 'comercio');
