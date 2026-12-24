@@ -2,7 +2,15 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Html, OrbitControls } from '@react-three/drei';
+import {
+  ContactShadows,
+  Environment,
+  Html,
+  Lightformer,
+  OrbitControls,
+} from '@react-three/drei';
+import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
 import { useComercioYPlanoStore } from '@/data/comercioPlanoStore';
@@ -23,47 +31,79 @@ interface ConfigAmbiente {
   label: string;
   bg: string;
   fog: string;
+  fogDensity: number;
   ambientInt: number;
+  hemiSky: string;
+  hemiGround: string;
+  hemiInt: number;
+  sunPos: [number, number, number];
   sunColor: string;
   sunInt: number;
+  fillColor: string;
   fillInt: number;
   neonInt: number;
   windowGlow: number;
+  envIntensity: number;
+  shadowOpacity: number;
 }
 
 const AMBIENTES: Record<Ambiente, ConfigAmbiente> = {
   dia: {
     label: 'Día',
-    bg: '#162436',
-    fog: '#162436',
-    ambientInt: 1.15,
-    sunColor: '#fff4d6',
-    sunInt: 2.1,
-    fillInt: 0.65,
+    bg: '#d9e7f5',
+    fog: '#d9e7f5',
+    fogDensity: 0.014,
+    ambientInt: 0.55,
+    hemiSky: '#f8fafc',
+    hemiGround: '#7c5338',
+    hemiInt: 0.65,
+    sunPos: [9, 14, 7],
+    sunColor: '#fff5e0',
+    sunInt: 2.35,
+    fillColor: '#bae6fd',
+    fillInt: 0.75,
     neonInt: 0.65,
     windowGlow: 0.15,
+    envIntensity: 0.75,
+    shadowOpacity: 0.42,
   },
   atardecer: {
     label: 'Atardecer',
-    bg: '#26172d',
-    fog: '#26172d',
-    ambientInt: 0.85,
-    sunColor: '#ff9d5c',
-    sunInt: 2.35,
-    fillInt: 0.5,
-    neonInt: 1.35,
-    windowGlow: 0.75,
+    bg: '#2b182d',
+    fog: '#3d1f2d',
+    fogDensity: 0.026,
+    ambientInt: 0.35,
+    hemiSky: '#fdba74',
+    hemiGround: '#3b1d2a',
+    hemiInt: 0.5,
+    sunPos: [-12, 4.8, 9],
+    sunColor: '#ff9e5e',
+    sunInt: 2.75,
+    fillColor: '#c084fc',
+    fillInt: 0.55,
+    neonInt: 1.45,
+    windowGlow: 0.85,
+    envIntensity: 0.65,
+    shadowOpacity: 0.48,
   },
   noche: {
     label: 'Noche Neón',
-    bg: '#080c16',
-    fog: '#080c16',
-    ambientInt: 0.55,
-    sunColor: '#7aa2ff',
-    sunInt: 1.05,
-    fillInt: 0.35,
-    neonInt: 2.4,
-    windowGlow: 1.35,
+    bg: '#070b14',
+    fog: '#070b14',
+    fogDensity: 0.024,
+    ambientInt: 0.22,
+    hemiSky: '#1e3a8a',
+    hemiGround: '#090d16',
+    hemiInt: 0.35,
+    sunPos: [7, 12, 6],
+    sunColor: '#60a5fa',
+    sunInt: 0.9,
+    fillColor: '#38bdf8',
+    fillInt: 0.4,
+    neonInt: 2.6,
+    windowGlow: 1.55,
+    envIntensity: 0.45,
+    shadowOpacity: 0.58,
   },
 };
 
@@ -157,6 +197,118 @@ function crearTexturaFachada(
 }
 
 
+
+function IluminacionYAtmosfera({
+  ambiente,
+  cfg,
+  parcelasCount,
+}: {
+  ambiente: Ambiente;
+  cfg: ConfigAmbiente;
+  parcelasCount: number;
+}) {
+  return (
+    <>
+      <color attach="background" args={[cfg.bg]} />
+      <fogExp2 attach="fog" args={[cfg.fog, cfg.fogDensity]} />
+
+      <Environment
+        key={`env-${ambiente}`}
+        resolution={256}
+        frames={1}
+        environmentIntensity={cfg.envIntensity}
+      >
+        <Lightformer
+          form="rect"
+          intensity={ambiente === 'dia' ? 2.4 : ambiente === 'atardecer' ? 1.8 : 0.9}
+          color={ambiente === 'atardecer' ? '#fdba74' : ambiente === 'noche' ? '#38bdf8' : '#ffffff'}
+          scale={[12, 8, 1]}
+          position={[0, 10, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
+        <Lightformer
+          form="rect"
+          intensity={ambiente === 'atardecer' ? 2.6 : 1.3}
+          color={ambiente === 'atardecer' ? '#fb923c' : '#fef3c7'}
+          scale={[10, 4, 1]}
+          position={[-9, 4, 6]}
+          target={[0, 1.5, 0]}
+        />
+        <Lightformer
+          form="ring"
+          intensity={ambiente === 'noche' ? 1.8 : 1.0}
+          color={ambiente === 'noche' ? '#22d3ee' : '#bae6fd'}
+          scale={[8, 8, 1]}
+          position={[8, 5, -7]}
+          target={[0, 1.5, 0]}
+        />
+      </Environment>
+
+      <ambientLight intensity={cfg.ambientInt} />
+      <hemisphereLight args={[cfg.hemiSky, cfg.hemiGround, cfg.hemiInt]} />
+
+      <directionalLight
+        position={cfg.sunPos}
+        intensity={cfg.sunInt}
+        color={cfg.sunColor}
+        castShadow
+        shadow-mapSize={[2048, 2048]}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.02}
+        shadow-camera-left={-7.5}
+        shadow-camera-right={7.5}
+        shadow-camera-top={7.5}
+        shadow-camera-bottom={-7.5}
+        shadow-camera-near={1}
+        shadow-camera-far={36}
+      />
+
+      <directionalLight
+        position={[-6, 5, -6]}
+        intensity={cfg.fillInt}
+        color={cfg.fillColor}
+      />
+
+      <pointLight
+        position={[0, 3.9, -2.3]}
+        intensity={cfg.neonInt}
+        color="#22d3ee"
+        distance={8}
+      />
+
+      {ambiente === 'noche' && (
+        <>
+          <pointLight position={[-1.1, 2.2, 1.5]} intensity={1.4} color="#fb923c" distance={4.8} />
+          <pointLight position={[0.1, 2.8, -0.5]} intensity={1.3} color="#fbbf24" distance={4.8} />
+          <pointLight position={[1.9, 1.9, 1.8]} intensity={1.1} color="#f59e0b" distance={4.5} />
+        </>
+      )}
+
+      <ContactShadows
+        key={`cs-${ambiente}-${parcelasCount}`}
+        position={[0, 0.995, 0.15]}
+        opacity={cfg.shadowOpacity}
+        scale={14}
+        blur={2.1}
+        far={4.5}
+        resolution={512}
+        frames={1}
+      />
+
+      {ambiente === 'noche' && (
+        <EffectComposer multisampling={0}>
+          <Bloom
+            mipmapBlur
+            luminanceThreshold={1.0}
+            luminanceSmoothing={0.25}
+            intensity={0.7}
+          />
+          <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        </EffectComposer>
+      )}
+    </>
+  );
+}
 
 function ZoomController({
   zoomFactor,
@@ -1198,6 +1350,7 @@ function ParcelaMesh({
             color={diseno.colorNeon}
             emissive={diseno.colorNeon}
             emissiveIntensity={diseno.intensidadNeon * neonInt * 0.65}
+            toneMapped={false}
           />
         </mesh>
       )}
@@ -1813,32 +1966,15 @@ export function Diorama3D({
         </button>
       </div>
       <Canvas
-        shadows
+        shadows={{ type: THREE.PCFSoftShadowMap }}
         dpr={[1, 2]}
         camera={{ position: [8.2, 6.8, 8.2], fov: 35 }}
-        gl={{ antialias: true }}
+        gl={{ antialias: true, powerPreference: 'high-performance' }}
       >
-        <color attach="background" args={[cfg.bg]} />
-        <fog attach="fog" args={[cfg.fog, 15, 30]} />
-        <ambientLight intensity={cfg.ambientInt} />
-        <directionalLight
-          position={[8, 13, 6]}
-          intensity={cfg.sunInt}
-          color={cfg.sunColor}
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-        />
-        <directionalLight
-          position={[-6, 5, -6]}
-          intensity={cfg.fillInt}
-          color="#93c5fd"
-        />
-        <pointLight
-          position={[0, 3.9, -2.3]}
-          intensity={cfg.neonInt}
-          color="#22d3ee"
-          distance={7}
+        <IluminacionYAtmosfera
+          ambiente={ambiente}
+          cfg={cfg}
+          parcelasCount={parcelas.length}
         />
 
         <LaderaYCasas
@@ -1870,6 +2006,7 @@ export function Diorama3D({
                   color={activo ? '#fbbf24' : '#38bdf8'}
                   emissive={activo ? '#f59e0b' : '#0ea5e9'}
                   emissiveIntensity={activo ? 1.8 : 0.9}
+                  toneMapped={false}
                 />
               </mesh>
 
