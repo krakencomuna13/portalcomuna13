@@ -2155,13 +2155,13 @@ export function Diorama3D({
             {CLIMAS_META[cl].label}
           </button>
         ))}
-        <button
+        {esSuperadminClima && (<button
           type="button"
           onClick={sincronizarClimaMedellin}
           className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
         >
           {climaMedellinLabel}
-        </button>
+        </button>)}
 
         <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
         {PORTALES_ABIERTOS.map((portal) => (
@@ -2520,8 +2520,8 @@ export function Diorama3D({
           makeDefault
           enableDamping
           dampingFactor={0.05}
-          minDistance={4.2}
-          maxDistance={18}
+          minDistance={1.8}
+          maxDistance={22}
           maxPolarAngle={Math.PI / 2.2}
           target={
             camPreset === "escaleras"
