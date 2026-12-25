@@ -72,14 +72,14 @@ export function DirectorioNodos({
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 px-4 sm:px-6 min-w-0">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className="text-xl font-bold text-white">
-            Directorio de Nodos Comuna 13
+            Descubre la Comuna 13
           </h2>
           <p className="text-xs text-slate-400">
-            {nodosVisibles.length} puntos reales - Estado en tiempo real y contacto directo WhatsApp
+            {nodosVisibles.length} lugares imperdibles · Contacto directo por WhatsApp
           </p>
         </div>
       </div>
@@ -116,7 +116,7 @@ export function DirectorioNodos({
               <div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-semibold text-amber-300">
-                    #{activo.id} - {activo.categoria}
+                    {activo.categoria}
                   </span>
                   <span className="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-0.5 text-xs font-semibold text-slate-200">
                     <span className={"h-2.5 w-2.5 rounded-full " + presencia.dot} />
@@ -179,7 +179,7 @@ export function DirectorioNodos({
             >
               <div className="flex items-center justify-between gap-2 text-xs">
                 <span className="font-semibold text-amber-400">
-                  #{nodo.id} - {nodo.categoria}
+                  {nodo.categoria}
                 </span>
                 <span className="inline-flex items-center gap-1.5 text-[11px] text-slate-300">
                   <span className={"h-2.5 w-2.5 rounded-full " + presencia.dot} />

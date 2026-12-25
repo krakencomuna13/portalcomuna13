@@ -65,7 +65,7 @@ export default function HomePage() {
         <div>
           <h1 className="text-xl font-bold tracking-tight">Portal Comuna 13</h1>
           <p className="text-xs text-slate-400">
-            Sector Escaleras Eléctricas y La Independencia · 33 nodos interactivos
+            Vive la Comuna 13 · Arte, gastronomía, miradores y experiencias en vivo
           </p>
         </div>
         <nav className="flex flex-wrap items-center gap-3 text-sm">
@@ -96,7 +96,7 @@ export default function HomePage() {
         />
       </section>
 
-      <section className="mx-auto max-w-6xl px-6 py-8">
+      <section className="mx-auto w-full max-w-6xl px-4 sm:px-6 py-8 overflow-x-hidden">
         <DirectorioNodos
           seleccionadoId={seleccionadoId}
           onSeleccionar={handleSeleccionar}

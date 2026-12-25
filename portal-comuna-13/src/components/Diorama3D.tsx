@@ -329,6 +329,186 @@ function ZoomController({
 }
 
 
+type ClimaTipo = "soleado" | "nublado" | "lluvia" | "nieve";
+
+const CLIMAS_META: Record<ClimaTipo, { label: string }> = {
+  soleado: { label: "Soleado" },
+  nublado: { label: "Nublado" },
+  lluvia: { label: "Lluvia" },
+  nieve: { label: "Nieve" },
+};
+
+const PORTALES_ABIERTOS = [
+  { nombre: "La 70", href: "https://portalcomuna13.krakendigitalabs.com/?portal=la-70" },
+  { nombre: "El Poblado", href: "https://portalcomuna13.krakendigitalabs.com/?portal=el-poblado" },
+  { nombre: "Sabaneta", href: "https://portalcomuna13.krakendigitalabs.com/?portal=sabaneta" },
+  { nombre: "Envigado", href: "https://portalcomuna13.krakendigitalabs.com/?portal=envigado" },
+];
+
+function ClimaYObjetosVoladores({
+  clima,
+  esNocheOFestivo,
+}: {
+  clima: ClimaTipo;
+  esNocheOFestivo: boolean;
+}) {
+  const heliRef = useRef<THREE.Group>(null);
+  const avesRef = useRef<THREE.Group>(null);
+  const dronBienvenidaRef = useRef<THREE.Group>(null);
+  const precipRef = useRef<THREE.InstancedMesh>(null);
+  const dummy = useMemo(() => new THREE.Object3D(), []);
+
+  const particulas = useMemo(
+    () =>
+      Array.from({ length: 140 }, (_, i) => ({
+        x: ((i * 37) % 100) / 10 - 5,
+        y: ((i * 53) % 60) / 10 + 1.2,
+        z: ((i * 71) % 100) / 10 - 5,
+        speed: 0.8 + (i % 5) * 0.25,
+      })),
+    []
+  );
+
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime();
+
+    if (heliRef.current) {
+      const ang = t * 0.22;
+      heliRef.current.position.set(Math.cos(ang) * 4.4, 4.55 + Math.sin(t * 1.4) * 0.12, Math.sin(ang) * 3.4);
+      heliRef.current.rotation.y = -ang;
+    }
+
+    if (avesRef.current) {
+      const a = t * 0.32 + 1.2;
+      avesRef.current.position.set(Math.cos(a) * 3.2, 3.65 + Math.sin(t * 2) * 0.14, Math.sin(a) * 2.8);
+      avesRef.current.rotation.y = -a;
+    }
+
+    if (dronBienvenidaRef.current) {
+      dronBienvenidaRef.current.position.set(
+        Math.sin(t * 0.55) * 1.35,
+        2.65 + Math.sin(t * 2.1) * 0.1,
+        1.95 + Math.cos(t * 0.55) * 0.65
+      );
+      dronBienvenidaRef.current.rotation.y = Math.sin(t * 0.4) * 0.35;
+    }
+
+    if (precipRef.current && (clima === "lluvia" || clima === "nieve")) {
+      const vel = clima === "lluvia" ? 5.2 : 1.1;
+      particulas.forEach((pt, idx) => {
+        const y = 6.2 - ((pt.y + t * vel * pt.speed) % 5.2);
+        const drift = clima === "nieve" ? Math.sin(t * 1.6 + idx) * 0.25 : 0;
+        dummy.position.set(pt.x + drift, y, pt.z);
+        dummy.scale.set(
+          clima === "lluvia" ? 0.015 : 0.045,
+          clima === "lluvia" ? 0.22 : 0.045,
+          clima === "lluvia" ? 0.015 : 0.045
+        );
+        dummy.updateMatrix();
+        precipRef.current!.setMatrixAt(idx, dummy.matrix);
+      });
+      precipRef.current.instanceMatrix.needsUpdate = true;
+    }
+  });
+
+  return (
+    <group>
+      {/* Nubes bajas en climas nublado / lluvia / nieve */}
+      {clima !== "soleado" &&
+        [
+          [-2.8, 4.3, -1.6, 1.3],
+          [0.4, 4.5, -2.2, 1.5],
+          [2.9, 4.2, -1.1, 1.2],
+        ].map(([x, y, z, sc], i) => (
+          <group key={i} position={[x, y, z]} scale={sc}>
+            <mesh>
+              <sphereGeometry args={[0.42, 12, 10]} />
+              <meshStandardMaterial color={clima === "lluvia" ? "#64748b" : "#e2e8f0"} roughness={0.9} />
+            </mesh>
+            <mesh position={[0.36, -0.05, 0.08]}>
+              <sphereGeometry args={[0.32, 12, 10]} />
+              <meshStandardMaterial color={clima === "lluvia" ? "#64748b" : "#f1f5f9"} roughness={0.9} />
+            </mesh>
+            <mesh position={[-0.34, -0.06, -0.05]}>
+              <sphereGeometry args={[0.3, 12, 10]} />
+              <meshStandardMaterial color={clima === "lluvia" ? "#64748b" : "#f1f5f9"} roughness={0.9} />
+            </mesh>
+          </group>
+        ))}
+
+      {/* Lluvia o nieve 3D */}
+      {(clima === "lluvia" || clima === "nieve") && (
+        <instancedMesh ref={precipRef} args={[undefined, undefined, particulas.length]}>
+          <boxGeometry args={[1, 1, 1]} />
+          <meshStandardMaterial
+            color={clima === "lluvia" ? "#7dd3fc" : "#ffffff"}
+            emissive={clima === "lluvia" ? "#38bdf8" : "#e0f2fe"}
+            emissiveIntensity={0.45}
+            transparent
+            opacity={clima === "lluvia" ? 0.7 : 0.9}
+          />
+        </instancedMesh>
+      )}
+
+      {/* Helicoptero / aeronave sobrevolando Comuna 13 */}
+      <group ref={heliRef}>
+        <mesh castShadow>
+          <boxGeometry args={[0.42, 0.16, 0.16]} />
+          <meshStandardMaterial color="#f59e0b" metalness={0.5} roughness={0.3} />
+        </mesh>
+        <mesh position={[-0.28, 0.03, 0]}>
+          <boxGeometry args={[0.26, 0.05, 0.05]} />
+          <meshStandardMaterial color="#e2e8f0" />
+        </mesh>
+        <mesh position={[0.04, 0.11, 0]}>
+          <boxGeometry args={[0.68, 0.015, 0.05]} />
+          <meshStandardMaterial color="#cbd5e1" />
+        </mesh>
+      </group>
+
+      {/* Bandada de aves */}
+      <group ref={avesRef}>
+        {[
+          [0, 0, 0],
+          [-0.22, 0.06, 0.18],
+          [-0.24, -0.04, -0.18],
+          [-0.44, 0.04, 0.32],
+        ].map(([bx, by, bz], idx) => (
+          <mesh key={idx} position={[bx, by, bz]}>
+            <coneGeometry args={[0.045, 0.14, 4]} />
+            <meshStandardMaterial color="#f8fafc" />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Dron de bienvenida */}
+      <group ref={dronBienvenidaRef}>
+        <mesh>
+          <boxGeometry args={[0.22, 0.06, 0.16]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.2} />
+        </mesh>
+        <mesh position={[0, -0.14, 0]}>
+          <boxGeometry args={[0.46, 0.14, 0.02]} />
+          <meshStandardMaterial color="#06b6d4" emissive="#22d3ee" emissiveIntensity={1.2} />
+        </mesh>
+      </group>
+
+      {/* Luces festivas sobre el corredor */}
+      {esNocheOFestivo &&
+        [-1.6, -0.8, 0, 0.8, 1.6].map((lx, idx) => (
+          <mesh key={idx} position={[lx, 2.35 + (idx % 2) * 0.12, 0.9]}>
+            <sphereGeometry args={[0.05, 8, 8]} />
+            <meshStandardMaterial
+              color={idx % 2 === 0 ? "#fbbf24" : "#f472b6"}
+              emissive={idx % 2 === 0 ? "#f59e0b" : "#ec4899"}
+              emissiveIntensity={1.6}
+            />
+          </mesh>
+        ))}
+    </group>
+  );
+}
+
 function Metrocable({ windowGlow }: { windowGlow: number }) {
   const cabinaRef = useRef<THREE.Group>(null);
 
@@ -1572,6 +1752,7 @@ function EscalinatasCentralesMaqueta({ windowGlow }: { windowGlow: number }) {
   })}</group>);
 }
 function LaderaYCasas({
+
   parcelas,
   unidades3D = [],
   onSelectUnidad,
@@ -1580,7 +1761,9 @@ function LaderaYCasas({
   neonInt,
   windowGlow,
   onSelectParcela,
+  climaActual = "soleado",
 }: {
+
   parcelas: ParcelaPropiedad[];
   unidades3D?: UnidadMultimediaCiudadela[];
   onSelectUnidad: (u: UnidadMultimediaCiudadela) => void;
@@ -1589,6 +1772,7 @@ function LaderaYCasas({
   neonInt: number;
   windowGlow: number;
   onSelectParcela?: (p: ParcelaPropiedad) => void;
+  climaActual?: ClimaTipo;
 }) {
   return (
     <group>
@@ -1720,6 +1904,7 @@ function LaderaYCasas({
         </mesh>
       </group>
       <Metrocable windowGlow={windowGlow} />
+      <ClimaYObjetosVoladores clima={climaActual} esNocheOFestivo={windowGlow > 0.5} />
     </group>
   );
 }
@@ -1786,6 +1971,33 @@ export function Diorama3D({
     [estadoMultimedia.unidades3D, unidadAmpliadaId]
   );
   const [ambiente, setAmbiente] = useState<Ambiente>('dia');
+  const [clima, setClima] = useState<ClimaTipo>('soleado');
+  const [climaMedellinLabel, setClimaMedellinLabel] = useState<string>('Clima de hoy');
+
+  const sincronizarClimaMedellin = async () => {
+    try {
+      const res = await fetch(
+        "https://api.open-meteo.com/v1/forecast?latitude=6.2476&longitude=-75.5658&current=temperature_2m,weather_code,is_day"
+      );
+      const data = await res.json();
+      const cur = data?.current;
+      if (cur) {
+        const temp = Math.round(cur.temperature_2m ?? 24);
+        const code = Number(cur.weather_code ?? 0);
+        if (code >= 51) setClima("lluvia");
+        else if (code >= 2) setClima("nublado");
+        else setClima("soleado");
+        if (cur.is_day === 0) setAmbiente("noche");
+        else setAmbiente("dia");
+        setClimaMedellinLabel(`Medellín hoy · ${temp}°C`);
+      }
+    } catch {
+      const hour = new Date().getHours();
+      if (hour >= 6 && hour < 18) setAmbiente("dia");
+      else if (hour >= 18 && hour < 20) setAmbiente("atardecer");
+      else setAmbiente("noche");
+    }
+  };
 
   // Integración Open-Meteo: Sincronización automática
   useEffect(() => {
@@ -1806,7 +2018,13 @@ export function Diorama3D({
 
   const [modoPines, setModoPines] = useState<ModoPines>('clave');
   const [verParcelas, setVerParcelas] = useState<boolean>(forzarMostrarParcelas);
-  const cfg = AMBIENTES[ambiente];
+  const cfg = useMemo(() => {
+    const base = AMBIENTES[ambiente];
+    if (clima === "nublado") return { ...base, fogDensity: base.fogDensity + 0.01, sunInt: base.sunInt * 0.72 };
+    if (clima === "lluvia") return { ...base, fogDensity: base.fogDensity + 0.018, sunInt: base.sunInt * 0.55 };
+    if (clima === "nieve") return { ...base, fog: "#e2e8f0", fogDensity: base.fogDensity + 0.012, sunInt: base.sunInt * 0.85 };
+    return base;
+  }, [ambiente, clima]);
   const mostrarParcelas = forzarMostrarParcelas || verParcelas;
   const { comercios: comerciosEditados } = useComercioYPlanoStore();
   const directorioVivo = useMemo(() => {
@@ -1863,6 +2081,40 @@ export function Diorama3D({
           </button>
         ))}
 
+        <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
+        {(Object.keys(CLIMAS_META) as ClimaTipo[]).map((cl) => (
+          <button
+            key={cl}
+            type="button"
+            onClick={() => setClima(cl)}
+            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+              clima === cl
+                ? "bg-sky-500 text-slate-950"
+                : "bg-slate-900 text-slate-300 hover:bg-slate-800"
+            }`}
+          >
+            {CLIMAS_META[cl].label}
+          </button>
+        ))}
+        <button
+          type="button"
+          onClick={sincronizarClimaMedellin}
+          className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+        >
+          {climaMedellinLabel}
+        </button>
+
+        <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
+        {PORTALES_ABIERTOS.map((portal) => (
+          <a
+            key={portal.nombre}
+            href={portal.href}
+            className="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+          >
+            {portal.nombre}
+          </a>
+        ))}
+
         {!ocultarPinesNegocio && (
           <>
             <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
@@ -1904,7 +2156,7 @@ export function Diorama3D({
         <div className="pointer-events-auto absolute bottom-4 right-4 z-10 max-w-xs rounded-xl border border-amber-400/40 bg-slate-950/90 p-3 text-xs text-slate-200 shadow-xl backdrop-blur-md">
           <div className="flex items-center justify-between gap-2">
             <span className="rounded bg-amber-500/20 px-2 py-0.5 font-semibold text-amber-300">
-              #{nodoActivo.id} · {nodoActivo.categoria}
+              {nodoActivo.categoria}
             </span>
             <span className="text-[11px] text-slate-400">{nodoActivo.barrio}</span>
           </div>
