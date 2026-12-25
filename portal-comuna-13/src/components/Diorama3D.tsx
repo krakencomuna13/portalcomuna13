@@ -9,8 +9,6 @@ import {
   Lightformer,
   OrbitControls,
 } from '@react-three/drei';
-import { Bloom, EffectComposer, ToneMapping } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
 import { useComercioYPlanoStore } from '@/data/comercioPlanoStore';
@@ -294,8 +292,6 @@ function IluminacionYAtmosfera({
         resolution={512}
         frames={1}
       />
-
-      <EffectComposer multisampling={0}><Bloom mipmapBlur luminanceThreshold={ambiente === "noche" ? 1.0 : 1.35} luminanceSmoothing={0.25} intensity={ambiente === "noche" ? 0.72 : 0.22} /><ToneMapping mode={ToneMappingMode.ACES_FILMIC} /></EffectComposer>
     </>
   );
 }
@@ -339,10 +335,10 @@ const CLIMAS_META: Record<ClimaTipo, { label: string }> = {
 };
 
 const PORTALES_ABIERTOS = [
-  { nombre: "La 70", href: "https://portalcomuna13.krakendigitalabs.com/?portal=la-70" },
-  { nombre: "El Poblado", href: "https://portalcomuna13.krakendigitalabs.com/?portal=el-poblado" },
-  { nombre: "Sabaneta", href: "https://portalcomuna13.krakendigitalabs.com/?portal=sabaneta" },
-  { nombre: "Envigado", href: "https://portalcomuna13.krakendigitalabs.com/?portal=envigado" },
+  { nombre: "Portal Laureles", href: "https://portalcomuna13.krakendigitalabs.com/?portal=la-70" },
+  { nombre: "Portal Poblado", href: "https://portalcomuna13.krakendigitalabs.com/?portal=el-poblado" },
+  { nombre: "Portal Sabaneta", href: "https://portalcomuna13.krakendigitalabs.com/?portal=sabaneta" },
+  { nombre: "Portal Envigado", href: "https://portalcomuna13.krakendigitalabs.com/?portal=envigado" },
 ];
 
 function ClimaYObjetosVoladores({
@@ -2422,7 +2418,7 @@ export function Diorama3D({
                       : 'border-white/25 bg-slate-950/90 text-white hover:border-amber-400'
                   }`}
                 >
-                  #{nodo.id} · {nodo.nombre}
+                  {nodo.nombre}
                 </button>
               </Html>
             </group>
