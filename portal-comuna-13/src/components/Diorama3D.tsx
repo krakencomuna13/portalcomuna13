@@ -1,5 +1,8 @@
 'use client';
 
+
+import AtmosferaCiudadela from '@/components/three/AtmosferaCiudadela';
+import CieloClimaYVoladores3D from '@/components/three/CieloClimaYVoladores3D';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
@@ -2470,7 +2473,9 @@ export function Diorama3D({
               : [0, 1.6, -0.2]
           }
         />
-      </Canvas>
+            <AtmosferaCiudadela esNoche={ambiente === 'noche'} />
+      <CieloClimaYVoladores3D ambiente={ambiente} clima={clima} />
+    </Canvas>
     </div>
   );
 }
