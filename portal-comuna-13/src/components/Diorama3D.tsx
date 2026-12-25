@@ -2,6 +2,8 @@
 
 
 import AtmosferaCiudadela from '@/components/three/AtmosferaCiudadela';
+import { obtenerTiempoRealMedellin, obtenerFranjaMedellin } from '@/lib/climaMedellin';
+import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import CieloClimaYVoladores3D from '@/components/three/CieloClimaYVoladores3D';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -25,7 +27,7 @@ import {
   useParcelas3D,
 } from '@/data/parcelas3D';
 
-export type Ambiente = 'dia' | 'atardecer' | 'noche';
+export type Ambiente = 'madrugada' | 'dia' | 'atardecer' | 'noche';
 type ModoPines = 'clave' | 'todos' | 'ocultos';
 
 interface ConfigAmbiente {
@@ -49,6 +51,25 @@ interface ConfigAmbiente {
 }
 
 const AMBIENTES: Record<Ambiente, ConfigAmbiente> = {
+  madrugada: {
+    label: 'Madrugada',
+    bg: '#020617',
+    fog: '#0f172a',
+    fogDensity: 0.045,
+    ambientInt: 0.28,
+    hemiSky: '#1e1b4b',
+    hemiGround: '#090d1a',
+    hemiInt: 0.45,
+    sunColor: '#818cf8',
+    sunInt: 0.55,
+    sunPos: [-10, 14, -10],
+    fillColor: '#38bdf8',
+    fillInt: 0.4,
+    neonInt: 1.5,
+    windowGlow: 1.15,
+    envIntensity: 0.25,
+    shadowOpacity: 0.45,
+  },
   dia: {
     label: 'Día',
     bg: '#d9e7f5',
@@ -1971,7 +1992,41 @@ export function Diorama3D({
   );
   const [ambiente, setAmbiente] = useState<Ambiente>('dia');
   const [clima, setClima] = useState<ClimaTipo>('soleado');
-  const [climaMedellinLabel, setClimaMedellinLabel] = useState<string>('Clima de hoy');
+  const [climaMedellinLabel, setClimaMedellinLabel] = useState<string>('Medellín · Auto');
+  const [esSuperadminClima, setEsSuperadminClima] = useState(false);
+
+  useEffect(() => {
+    try {
+      const auth = getAuth();
+      const unsub = onAuthStateChanged(auth, (u) => {
+        setEsSuperadminClima((u?.email || "").toLowerCase() === "portalcomuna13@gmail.com");
+      });
+      return () => unsub();
+    } catch {
+      return undefined;
+    }
+  }, []);
+
+  useEffect(() => {
+    let activo = true;
+    const aplicarTiempo = async () => {
+      const franja = obtenerFranjaMedellin();
+      if (activo) setAmbiente(franja.ambiente);
+      const t = await obtenerTiempoRealMedellin();
+      if (!activo) return;
+      setAmbiente(t.ambiente);
+      setClima(t.clima);
+      setClimaMedellinLabel(
+        `Medellín · ${t.horaTexto} · ${t.etiquetaAmbiente}${t.temperaturaC !== null ? " · " + t.temperaturaC + "°C" : ""} · ${t.etiquetaClima} (Auto)`
+      );
+    };
+    aplicarTiempo();
+    const id = window.setInterval(aplicarTiempo, 300000);
+    return () => {
+      activo = false;
+      window.clearInterval(id);
+    };
+  }, []);
 
   const sincronizarClimaMedellin = async () => {
     try {
@@ -1986,8 +2041,7 @@ export function Diorama3D({
         if (code >= 51) setClima("lluvia");
         else if (code >= 2) setClima("nublado");
         else setClima("soleado");
-        if (cur.is_day === 0) setAmbiente("noche");
-        else setAmbiente("dia");
+        const fr = obtenerFranjaMedellin(); setAmbiente(fr.ambiente);
         setClimaMedellinLabel(`Medellín hoy · ${temp}°C`);
       }
     } catch {
@@ -2065,20 +2119,26 @@ export function Diorama3D({
     <div className="relative h-full w-full select-none overflow-hidden bg-slate-950">
       {/* Controles flotantes de ambiente, pines y parcelas */}
       <div className="pointer-events-auto absolute left-4 top-4 z-10 flex flex-wrap items-center gap-2 rounded-xl border border-white/15 bg-slate-950/85 p-2 backdrop-blur-md">
-        {(Object.keys(AMBIENTES) as Ambiente[]).map((key) => (
-          <button
-            key={key}
-            type="button"
-            onClick={() => setAmbiente(key)}
-            className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
-              ambiente === key
-                ? 'bg-amber-500 text-slate-950'
-                : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
-            }`}
-          >
-            {AMBIENTES[key].label}
-          </button>
-        ))}
+        {esSuperadminClima ? (
+          (Object.keys(AMBIENTES) as Ambiente[]).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setAmbiente(key)}
+              className={`rounded-lg px-3 py-1 text-xs font-semibold transition ${
+                ambiente === key
+                  ? "bg-amber-500 text-slate-950"
+                  : "bg-slate-900 text-slate-300 hover:bg-slate-800"
+              }`}
+            >
+              {AMBIENTES[key].label}
+            </button>
+          ))
+        ) : (
+          <span className="rounded-lg border border-cyan-500/40 bg-cyan-950/60 px-3 py-1 text-xs font-semibold text-cyan-200">
+            {climaMedellinLabel}
+          </span>
+        )}
 
         <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
         {(Object.keys(CLIMAS_META) as ClimaTipo[]).map((cl) => (

@@ -5,7 +5,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 
 export type ClimaCiudadela = 'soleado' | 'nublado' | 'lluvia' | 'nieve';
-export type AmbienteCiudadela = 'dia' | 'atardecer' | 'noche';
+export type AmbienteCiudadela = 'madrugada' | 'dia' | 'atardecer' | 'noche';
 
 function NubeVolumetrica({
   position,
@@ -225,7 +225,7 @@ export default function CieloClimaYVoladores3D({
   clima: ClimaCiudadela;
   ambiente: AmbienteCiudadela;
 }) {
-  const esNoche = ambiente === 'noche';
+  const esNoche = ambiente === 'noche' || ambiente === 'madrugada';
   const esAtardecer = ambiente === 'atardecer';
 
   const estrellas = useMemo(() => {
