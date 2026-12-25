@@ -11,8 +11,8 @@ function NubeVolumetrica({
   position,
   scale = 1,
   color = '#f8fafc',
-  velocidad = 0.25,
-  opacidad = 0.9,
+  velocidad = 0.14,
+  opacidad = 0.82,
 }: {
   position: [number, number, number];
   scale?: number;
@@ -25,46 +25,46 @@ function NubeVolumetrica({
 
   useFrame(({ clock }) => {
     if (!ref.current) return;
-    const t = clock.getElapsedTime();
-    ref.current.position.x = baseX + Math.sin(t * velocidad) * 1.4;
+    ref.current.position.x = baseX + Math.sin(clock.getElapsedTime() * velocidad) * 1.1;
   });
 
   return (
     <group ref={ref} position={position} scale={scale}>
       <mesh position={[0, 0, 0]}>
-        <sphereGeometry args={[0.9, 14, 14]} />
-        <meshStandardMaterial color={color} roughness={0.95} transparent opacity={opacidad} />
+        <sphereGeometry args={[0.75, 16, 16]} />
+        <meshStandardMaterial color={color} roughness={0.96} transparent opacity={opacidad} />
       </mesh>
-      <mesh position={[-0.75, -0.12, 0.1]}>
-        <sphereGeometry args={[0.68, 12, 12]} />
-        <meshStandardMaterial color={color} roughness={0.95} transparent opacity={opacidad} />
+      <mesh position={[-0.68, -0.1, 0.08]}>
+        <sphereGeometry args={[0.56, 14, 14]} />
+        <meshStandardMaterial color={color} roughness={0.96} transparent opacity={opacidad} />
       </mesh>
-      <mesh position={[0.78, -0.1, -0.08]}>
-        <sphereGeometry args={[0.72, 12, 12]} />
-        <meshStandardMaterial color={color} roughness={0.95} transparent opacity={opacidad} />
+      <mesh position={[0.68, -0.08, -0.06]}>
+        <sphereGeometry args={[0.58, 14, 14]} />
+        <meshStandardMaterial color={color} roughness={0.96} transparent opacity={opacidad} />
       </mesh>
-      <mesh position={[0.25, 0.35, 0.15]}>
-        <sphereGeometry args={[0.58, 12, 12]} />
-        <meshStandardMaterial color={color} roughness={0.95} transparent opacity={opacidad} />
+      <mesh position={[0.2, 0.28, 0.1]}>
+        <sphereGeometry args={[0.48, 14, 14]} />
+        <meshStandardMaterial color={color} roughness={0.96} transparent opacity={opacidad} />
       </mesh>
     </group>
   );
 }
 
-function ParticulasClima({ clima }: { clima: ClimaCiudadela }) {
+function ParticulasClima({ clima, ambiente }: { clima: ClimaCiudadela; ambiente: AmbienteCiudadela }) {
   const esLluvia = clima === 'lluvia';
   const esNieve = clima === 'nieve';
-  const count = esLluvia ? 320 : esNieve ? 240 : 0;
+  const count = esLluvia ? 380 : esNieve ? 240 : 0;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
 
   const semillas = useMemo(
     () =>
-      Array.from({ length: 320 }, () => ({
-        x: (Math.random() - 0.5) * 18,
-        y: Math.random() * 11,
-        z: (Math.random() - 0.5) * 18,
-        vel: 0.7 + Math.random() * 0.9,
+      Array.from({ length: 380 }, () => ({
+        x: (Math.random() - 0.5) * 16,
+        y: Math.random() * 10,
+        z: (Math.random() - 0.5) * 16,
+        vel: 0.75 + Math.random() * 0.85,
+        tam: 0.55 + Math.random() * 0.85,
         fase: Math.random() * Math.PI * 2,
       })),
     []
@@ -78,22 +78,22 @@ function ParticulasClima({ clima }: { clima: ClimaCiudadela }) {
     for (let i = 0; i < count; i++) {
       const p = semillas[i];
       if (esLluvia) {
-        p.y -= dt * 11.5 * p.vel;
-        p.x -= dt * 1.4;
-        if (p.y < -0.5) {
-          p.y = 10.5;
-          p.x = (Math.random() - 0.5) * 18;
+        p.y -= dt * 13 * p.vel;
+        p.x -= dt * 1.1;
+        if (p.y < -0.4) {
+          p.y = 9.8;
+          p.x = (Math.random() - 0.5) * 16;
         }
         dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(0, 0, 0.14);
-        dummy.scale.set(0.028, 0.65, 0.028);
+        dummy.rotation.set(0, 0, 0.1);
+        dummy.scale.set(0.014, 0.42 * p.tam, 0.014);
       } else {
-        p.y -= dt * 1.65 * p.vel;
-        const driftX = p.x + Math.sin(t * 0.9 + p.fase) * 0.45;
-        if (p.y < -0.2) p.y = 10.5;
+        p.y -= dt * 1.25 * p.vel;
+        const driftX = p.x + Math.sin(t * 0.8 + p.fase) * 0.35;
+        if (p.y < -0.2) p.y = 9.6;
         dummy.position.set(driftX, p.y, p.z);
-        dummy.rotation.set(t * 0.6, t * 0.4, 0);
-        dummy.scale.setScalar(0.11);
+        dummy.rotation.set(t * 0.4, t * 0.3, 0);
+        dummy.scale.setScalar(0.055 * p.tam);
       }
       dummy.updateMatrix();
       meshRef.current.setMatrixAt(i, dummy.matrix);
@@ -105,26 +105,26 @@ function ParticulasClima({ clima }: { clima: ClimaCiudadela }) {
 
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
-      {esLluvia ? <boxGeometry args={[1, 1, 1]} /> : <dodecahedronGeometry args={[1, 0]} />}
+      {esLluvia ? <boxGeometry args={[1, 1, 1]} /> : <sphereGeometry args={[1, 8, 8]} />}
       <meshBasicMaterial
-        color={esLluvia ? '#7dd3fc' : '#f8fafc'}
+        color={esLluvia ? (ambiente === 'noche' ? '#7dd3fc' : '#bae6fd') : '#f8fafc'}
         transparent
-        opacity={esLluvia ? 0.68 : 0.92}
+        opacity={esLluvia ? 0.52 : 0.82}
       />
     </instancedMesh>
   );
 }
 
-function DronRealista({ radio = 6.2, altura = 6.2, fase = 0 }: { radio?: number; altura?: number; fase?: number }) {
+function DronRealista({ radio = 6.2, altura = 6.0, fase = 0 }: { radio?: number; altura?: number; fase?: number }) {
   const grupoRef = useRef<THREE.Group>(null);
   const rotoresRef = useRef<THREE.Group>(null);
 
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime() * 0.42 + fase;
+    const t = clock.getElapsedTime() * 0.38 + fase;
     if (grupoRef.current) {
       grupoRef.current.position.set(
         Math.cos(t) * radio,
-        altura + Math.sin(t * 2.2) * 0.28,
+        altura + Math.sin(t * 2.0) * 0.22,
         Math.sin(t) * radio
       );
       grupoRef.current.rotation.y = -t;
@@ -137,44 +137,40 @@ function DronRealista({ radio = 6.2, altura = 6.2, fase = 0 }: { radio?: number;
   });
 
   return (
-    <group ref={grupoRef}>
-      {/* Fuselaje aerodinámico */}
+    <group ref={grupoRef} scale={0.78}>
       <mesh castShadow>
-        <boxGeometry args={[0.52, 0.14, 0.34]} />
-        <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.22} />
+        <boxGeometry args={[0.48, 0.12, 0.32]} />
+        <meshStandardMaterial color="#0f172a" metalness={0.85} roughness={0.2} />
       </mesh>
-      {/* Cámara gimbal inferior */}
-      <mesh position={[0, -0.1, 0.1]}>
-        <sphereGeometry args={[0.075, 12, 12]} />
-        <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={1.4} />
+      <mesh position={[0, -0.09, 0.09]}>
+        <sphereGeometry args={[0.065, 12, 12]} />
+        <meshStandardMaterial color="#38bdf8" emissive="#0284c7" emissiveIntensity={1.6} />
       </mesh>
-      {/* Brazos en X */}
       {[
-        [-0.36, 0.04, -0.26],
-        [0.36, 0.04, -0.26],
-        [-0.36, 0.04, 0.26],
-        [0.36, 0.04, 0.26],
-      ].map(([x, y, z], i) => (
+        [-0.34, 0.03, -0.24],
+        [0.34, 0.03, -0.24],
+        [-0.34, 0.03, 0.24],
+        [0.34, 0.03, 0.24],
+      ].map(([x, , z], i) => (
         <mesh key={i} position={[x * 0.55, 0.02, z * 0.55]} rotation={[0, i === 0 || i === 3 ? -0.6 : 0.6, 0]}>
-          <boxGeometry args={[0.42, 0.04, 0.05]} />
-          <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.3} />
+          <boxGeometry args={[0.38, 0.035, 0.045]} />
+          <meshStandardMaterial color="#334155" metalness={0.8} roughness={0.28} />
         </mesh>
       ))}
-      {/* Rotores giratorios con halo LED */}
       <group ref={rotoresRef}>
         {[
-          [-0.36, 0.08, -0.26],
-          [0.36, 0.08, -0.26],
-          [-0.36, 0.08, 0.26],
-          [0.36, 0.08, 0.26],
+          [-0.34, 0.07, -0.24],
+          [0.34, 0.07, -0.24],
+          [-0.34, 0.07, 0.24],
+          [0.34, 0.07, 0.24],
         ].map(([x, y, z], i) => (
           <group key={i} position={[x, y, z]}>
             <mesh rotation={[Math.PI / 2, 0, 0]}>
-              <ringGeometry args={[0.13, 0.17, 16]} />
-              <meshBasicMaterial color="#22d3ee" side={THREE.DoubleSide} transparent opacity={0.85} />
+              <ringGeometry args={[0.12, 0.155, 18]} />
+              <meshBasicMaterial color="#22d3ee" side={THREE.DoubleSide} transparent opacity={0.82} />
             </mesh>
             <mesh>
-              <boxGeometry args={[0.28, 0.015, 0.04]} />
+              <boxGeometry args={[0.25, 0.012, 0.035]} />
               <meshStandardMaterial color="#e2e8f0" />
             </mesh>
           </group>
@@ -184,38 +180,38 @@ function DronRealista({ radio = 6.2, altura = 6.2, fase = 0 }: { radio?: number;
   );
 }
 
-function AveEstilizada({ radio = 7.4, altura = 7.1, fase = 0 }: { radio?: number; altura?: number; fase?: number }) {
+function AveEstilizada({ radio = 7.6, altura = 7.0, fase = 0 }: { radio?: number; altura?: number; fase?: number }) {
   const ref = useRef<THREE.Group>(null);
   const alaIzq = useRef<THREE.Mesh>(null);
   const alaDer = useRef<THREE.Mesh>(null);
 
   useFrame(({ clock }) => {
-    const t = clock.getElapsedTime() * 0.55 + fase;
+    const t = clock.getElapsedTime() * 0.48 + fase;
     if (ref.current) {
       ref.current.position.set(
         Math.cos(t) * radio,
-        altura + Math.sin(t * 2) * 0.35,
+        altura + Math.sin(t * 2) * 0.3,
         Math.sin(t) * (radio * 0.8)
       );
       ref.current.rotation.y = -t + Math.PI / 2;
     }
-    const aleteo = Math.sin(clock.getElapsedTime() * 8 + fase) * 0.55;
+    const aleteo = Math.sin(clock.getElapsedTime() * 7.5 + fase) * 0.5;
     if (alaIzq.current) alaIzq.current.rotation.z = aleteo;
     if (alaDer.current) alaDer.current.rotation.z = -aleteo;
   });
 
   return (
-    <group ref={ref} scale={0.75}>
+    <group ref={ref} scale={0.58}>
       <mesh>
-        <coneGeometry args={[0.08, 0.42, 8]} />
+        <coneGeometry args={[0.075, 0.38, 8]} />
         <meshStandardMaterial color="#e2e8f0" roughness={0.6} />
       </mesh>
-      <mesh ref={alaIzq} position={[-0.22, 0.02, 0]}>
-        <boxGeometry args={[0.42, 0.03, 0.14]} />
+      <mesh ref={alaIzq} position={[-0.2, 0.02, 0]}>
+        <boxGeometry args={[0.38, 0.025, 0.12]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
       </mesh>
-      <mesh ref={alaDer} position={[0.22, 0.02, 0]}>
-        <boxGeometry args={[0.42, 0.03, 0.14]} />
+      <mesh ref={alaDer} position={[0.2, 0.02, 0]}>
+        <boxGeometry args={[0.38, 0.025, 0.12]} />
         <meshStandardMaterial color="#cbd5e1" roughness={0.7} />
       </mesh>
     </group>
@@ -233,87 +229,97 @@ export default function CieloClimaYVoladores3D({
   const esAtardecer = ambiente === 'atardecer';
 
   const estrellas = useMemo(() => {
-    const arr = new Float32Array(180 * 3);
-    for (let i = 0; i < 180; i++) {
-      arr[i * 3] = (Math.random() - 0.5) * 34;
-      arr[i * 3 + 1] = 6 + Math.random() * 12;
-      arr[i * 3 + 2] = -14 + (Math.random() - 0.5) * 16;
+    const arr = new Float32Array(260 * 3);
+    for (let i = 0; i < 260; i++) {
+      arr[i * 3] = (Math.random() - 0.5) * 44;
+      arr[i * 3 + 1] = 4 + Math.random() * 16;
+      arr[i * 3 + 2] = -18 + (Math.random() - 0.5) * 18;
     }
     return arr;
   }, []);
 
   const colorNube =
-    clima === 'lluvia' ? '#475569' : clima === 'nublado' ? '#94a3b8' : esAtardecer ? '#fed7aa' : '#f8fafc';
-  const cantidadNubes = clima === 'soleado' ? 2 : 4;
+    clima === 'lluvia'
+      ? '#475569'
+      : clima === 'nublado'
+      ? '#94a3b8'
+      : esAtardecer
+      ? '#fdba74'
+      : esNoche
+      ? '#1e293b'
+      : '#ffffff';
+
+  const mostrarNubes = clima !== 'soleado' || esAtardecer;
 
   return (
     <group>
-      {/* Sol (Día / Atardecer) o Luna + Estrellas (Noche) */}
+      {/* Sol (Día / Atardecer) o Luna + Estrellas (Noche) más lejanos y estilizados */}
       {!esNoche ? (
-        <group position={esAtardecer ? [-8.5, 6.2, -9] : [7.5, 10.2, -8]}>
+        <group position={esAtardecer ? [-13.5, 6.4, -14] : [11.5, 11.2, -14]}>
           <mesh>
-            <sphereGeometry args={[1.15, 24, 24]} />
-            <meshBasicMaterial color={esAtardecer ? '#fb923c' : '#fde047'} />
+            <sphereGeometry args={[0.92, 24, 24]} />
+            <meshBasicMaterial color={esAtardecer ? '#fb923c' : '#fef08a'} />
           </mesh>
           <mesh>
-            <sphereGeometry args={[1.65, 24, 24]} />
+            <sphereGeometry args={[1.45, 24, 24]} />
             <meshBasicMaterial
-              color={esAtardecer ? '#fdba74' : '#fef08a'}
+              color={esAtardecer ? '#fdba74' : '#fde047'}
               transparent
-              opacity={0.28}
+              opacity={0.22}
             />
           </mesh>
           <pointLight
             color={esAtardecer ? '#fb923c' : '#fff7ed'}
-            intensity={esAtardecer ? 2.6 : 2.2}
-            distance={28}
+            intensity={esAtardecer ? 2.8 : 2.1}
+            distance={36}
           />
         </group>
       ) : (
         <group>
-          <group position={[-7.5, 9.8, -8]}>
+          <group position={[-12.5, 10.6, -15]}>
             <mesh>
-              <sphereGeometry args={[0.92, 24, 24]} />
-              <meshBasicMaterial color="#e2e8f0" />
+              <sphereGeometry args={[0.78, 24, 24]} />
+              <meshBasicMaterial color="#f1f5f9" />
             </mesh>
             <mesh>
-              <sphereGeometry args={[1.38, 24, 24]} />
-              <meshBasicMaterial color="#bae6fd" transparent opacity={0.18} />
+              <sphereGeometry args={[1.25, 24, 24]} />
+              <meshBasicMaterial color="#7dd3fc" transparent opacity={0.14} />
             </mesh>
-            <pointLight color="#bae6fd" intensity={1.5} distance={26} />
+            <pointLight color="#bae6fd" intensity={1.35} distance={32} />
           </group>
           <points>
             <bufferGeometry>
               <bufferAttribute
                 attach="attributes-position"
-                count={180}
+                count={260}
                 array={estrellas}
                 itemSize={3}
               />
             </bufferGeometry>
-            <pointsMaterial color="#f8fafc" size={0.16} transparent opacity={0.85} />
+            <pointsMaterial color="#e2e8f0" size={0.14} transparent opacity={0.9} />
           </points>
         </group>
       )}
 
-      {/* Nubes volumétricas reales */}
-      <NubeVolumetrica position={[-5.2, 8.6, -4.5]} scale={1.1} color={colorNube} velocidad={0.22} />
-      <NubeVolumetrica position={[4.8, 9.1, -3.5]} scale={1.0} color={colorNube} velocidad={0.18} />
-      {cantidadNubes > 2 && (
+      {/* Nubes más altas y alejadas para no tapar la ciudadela */}
+      {mostrarNubes && (
         <>
-          <NubeVolumetrica position={[-0.6, 8.2, 2.2]} scale={1.15} color={colorNube} velocidad={0.16} />
-          <NubeVolumetrica position={[2.8, 8.8, 4.5]} scale={0.92} color={colorNube} velocidad={0.2} />
+          <NubeVolumetrica position={[-6.8, 8.8, -8.5]} scale={0.95} color={colorNube} velocidad={0.14} opacidad={esNoche ? 0.45 : 0.78} />
+          <NubeVolumetrica position={[6.5, 9.2, -7.8]} scale={0.85} color={colorNube} velocidad={0.12} opacidad={esNoche ? 0.45 : 0.78} />
+          {(clima === 'nublado' || clima === 'lluvia' || clima === 'nieve') && (
+            <NubeVolumetrica position={[0.4, 9.4, -5.5]} scale={0.9} color={colorNube} velocidad={0.1} opacidad={esNoche ? 0.4 : 0.72} />
+          )}
         </>
       )}
 
-      {/* Lluvia y nieve real con InstancedMesh */}
-      <ParticulasClima clima={clima} />
+      {/* Lluvia y nieve finas y cinematográficas */}
+      <ParticulasClima clima={clima} ambiente={ambiente} />
 
-      {/* Objetos voladores estilizados (drones + aves) */}
+      {/* Flota aérea estilizada */}
       <DronRealista radio={6.0} altura={5.8} fase={0} />
-      <DronRealista radio={7.2} altura={6.8} fase={Math.PI} />
-      <AveEstilizada radio={6.8} altura={7.4} fase={0.4} />
-      <AveEstilizada radio={7.6} altura={7.9} fase={2.6} />
+      <DronRealista radio={7.4} altura={6.7} fase={Math.PI} />
+      <AveEstilizada radio={7.0} altura={7.2} fase={0.5} />
+      <AveEstilizada radio={8.0} altura={7.7} fase={2.8} />
     </group>
   );
 }
