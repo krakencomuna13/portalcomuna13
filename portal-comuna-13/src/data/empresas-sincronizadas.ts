@@ -3,7 +3,7 @@ export interface EmpresaParcelaSync {
   parcelaId: string;
   email?: string;
   nombre: string;
-  categoria: "Comida" | "Café" | "Turismo" | "Guías";
+  categoria: "Comida" | "Café" | "Turismo" | "Guías" | "Tecnología" | "Desarrollo de Territorios";
   membresia: "Emprendedor" | "Aliado Oro" | "Patron VIP";
   nivel: number;
   plano: string;
@@ -379,10 +379,10 @@ export const EMPRESAS_PARCELAS_SYNC: EmpresaParcelaSync[] = [
       "Reserva inmediata"
     ]
   },
-  {"orden":21,"parcelaId":"P-39","nombre":"Kraken Digital Labs","email":"krakendigitalabs@gmail.com","categoria":"Turismo","membresia":"Patron VIP","nivel":1,"plano":"Plano Sede Central P-39 · Oficina & Estudio 3D","inventario":["Desarrollo Web","Pauta Pantalla LED 24/7","Grabación NFC"],"servicios":["Centro de Mando","Soporte Técnico","Venta de Servicios"]},
+  {"orden":21,"parcelaId":"P-39","nombre":"Kraken Digital Labs","email":"krakendigitalabs@gmail.com","categoria":"Tecnología","membresia":"Patron VIP","nivel":1,"plano":"Plano Sede Central P-39 · Oficina & Estudio 3D","inventario":["Desarrollo Web","Pauta Pantalla LED 24/7","Grabación NFC"],"servicios":["Centro de Mando","Soporte Técnico","Venta de Servicios"]},
   {"orden":22,"parcelaId":"P-40","nombre":"Portal Necocli","email":"portalnecocli@gmail.com","categoria":"Turismo","membresia":"Emprendedor","nivel":1,"plano":"Plano Nodo Aliado P-40 · Red de Portales","inventario":["Paquetes Turísticos Necoclí","Conexión Regional"],"servicios":["Promoción cruzada","Reservas WhatsApp"]},
   {"orden":23,"parcelaId":"P-41","nombre":"Marias Tortas","email":"tortasmariasnecocli@gmail.com","categoria":"Comida","membresia":"Emprendedor","nivel":1,"plano":"Plano Repostería P-41 · Vitrina & Pedidos","inventario":["Tortas Artesanales","Postres por Porción","Pedidos Especiales"],"servicios":["Encargos para eventos","Pago QR / Wompi"]},
-  {"orden":24,"parcelaId":"P-42","nombre":"Yessy L. Hernandez","email":"y.e.s.s.y.a.l.h@gmail.com","categoria":"Guías","membresia":"Emprendedor","nivel":1,"plano":"Plano Ciudadela P-42 · Gestión & Supervisión","inventario":["Acompañamiento Territorial","Coordinación de Red NFC"],"servicios":["Gestión de perfiles","Control operativo"]}
+  {"orden":24,"parcelaId":"P-42","nombre":"Yessy L. Hernandez","email":"y.e.s.s.y.a.l.h@gmail.com","categoria":"Desarrollo de Territorios","membresia":"Emprendedor","nivel":1,"plano":"Plano Ciudadela P-42 · Gestión & Supervisión","inventario":["Acompañamiento Territorial","Coordinación de Red NFC"],"servicios":["Gestión de perfiles","Control operativo"]}
 ];
 
 export const MAPA_PARCELA_A_EMPRESA = Object.fromEntries(
