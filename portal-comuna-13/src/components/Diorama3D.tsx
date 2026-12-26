@@ -1,6 +1,7 @@
 'use client';
 
 
+import ModeloGlbSeguro from "./three/ModeloGlbSeguro";
 import AtmosferaCiudadela from '@/components/three/AtmosferaCiudadela';
 import { obtenerTiempoRealMedellin, obtenerFranjaMedellin } from '@/lib/climaMedellin';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
@@ -1587,6 +1588,15 @@ function ParcelaMesh({
         ))}
 
         </>
+      )}
+
+      {(parcela.numero === 39 || parcela.id === 'P-39') && (
+        <ModeloGlbSeguro
+          url='/modelos/torre-marca.glb'
+          posicion={[0, -alturaTotal / 2, 0]}
+          escala={Math.max(diseno.ancho, diseno.profundidad) * 0.65}
+          rotacionY={diseno.rotacionY || 0}
+        />
       )}
 
       {/* Placa numerada de parcela P-01..P-25 */}
