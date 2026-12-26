@@ -334,7 +334,7 @@ function ZoomController({
     if (Math.abs(prevZoomRef.current - zoomFactor) < 0.001) return;
     prevZoomRef.current = zoomFactor;
 
-    const targetDist = Math.max(4.2, Math.min(18, baseDistance / Math.max(0.5, zoomFactor)));
+    const targetDist = Math.max(1.4, Math.min(26, baseDistance / Math.max(0.5, zoomFactor)));
     const ctrl = controls as unknown as { target?: THREE.Vector3; update?: () => void } | null;
     const target = ctrl?.target ?? new THREE.Vector3(0, 1.6, -0.2);
 
@@ -870,7 +870,7 @@ function EscalerasElectricasPro({
     const t = clock.getElapsedTime() * 0.45;
     stepsRef.current.children.forEach((child, idx) => {
       const phase = ((idx / NUM_STEPS) + t) % 1;
-      const z = -0.82 + phase * 1.64;
+      const z = -0.72 + phase * 1.64;
       const y = 0.08 + phase * 0.72;
       child.position.set(0, y, z);
     });
@@ -1136,7 +1136,7 @@ function ParcelaMesh({
             <meshStandardMaterial color="#f8fafc" roughness={0.4} />
           </mesh>
           <mesh position={[0, 0.42, -0.26]} castShadow>
-            <boxGeometry args={[0.82, 0.64, 1.32]} />
+            <boxGeometry args={[0.72, 0.64, 1.32]} />
             <meshStandardMaterial color="#16a34a" roughness={0.6} />
           </mesh>
           <mesh position={[0, 0.44, 0.96]}>
@@ -1327,7 +1327,7 @@ function ParcelaMesh({
               </mesh>
               <mesh position={[0, 0.58, 0]} castShadow>
                 <dodecahedronGeometry args={[0.24, 1]} />
-                <meshStandardMaterial color="#15803d" roughness={0.82} />
+                <meshStandardMaterial color="#15803d" roughness={0.72} />
               </mesh>
             </group>
           ))}
@@ -1339,7 +1339,7 @@ function ParcelaMesh({
             <meshStandardMaterial color="#64748b" roughness={0.78} />
           </mesh>
           <mesh position={[0, 0.22, 0]} receiveShadow>
-            <boxGeometry args={[2.05, 0.04, 1.22]} />
+            <boxGeometry args={[2.05, 0.04, 1.35]} />
             <meshStandardMaterial color="#16a34a" roughness={0.72} />
           </mesh>
           <mesh position={[0, 0.245, 0]}>
@@ -1400,7 +1400,7 @@ function ParcelaMesh({
             <dodecahedronGeometry args={[0.25, 1]} />
             <meshStandardMaterial color="#22c55e" roughness={0.8} />
           </mesh>
-          {[[0.22,0.82,0.28],[-0.2,0.75,0.26],[0.08,0.98,0.2],[0.26,0.68,-0.16],[-0.22,0.84,-0.18],[0.02,0.72,0.34]].map(([fx,fy,fz], idx) => (
+          {[[0.22,0.72,0.28],[-0.2,0.75,0.26],[0.08,0.98,0.2],[0.26,0.68,-0.16],[-0.22,0.84,-0.18],[0.02,0.72,0.34]].map(([fx,fy,fz], idx) => (
             <mesh key={idx} position={[fx, fy, fz]}>
               <sphereGeometry args={[0.055, 8, 8]} />
               <meshStandardMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={0.25} />
@@ -1443,7 +1443,7 @@ function ParcelaMesh({
       {diseno.tipoTecho === 'plano' && (
         <mesh position={[0, alturaTotal / 2 + 0.045, 0]} castShadow>
           <boxGeometry args={[diseno.ancho + 0.07, 0.09, diseno.profundidad + 0.07]} />
-          <meshStandardMaterial color={diseno.colorTecho} roughness={0.82} />
+          <meshStandardMaterial color={diseno.colorTecho} roughness={0.72} />
         </mesh>
       )}
 
@@ -1624,12 +1624,12 @@ function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: Parc
     const pts: Array<[number, number, number, number, number, number]> = [
       [-3.55, 2.25, 0.62, 0.58, 0.56, 0.08], [-3.45, 1.55, 0.68, 0.72, 0.62, -0.06],
       [3.55, 2.2, 0.64, 0.55, 0.58, -0.08], [3.48, 1.5, 0.66, 0.74, 0.6, 0.06],
-      [-3.5, 0.85, 0.7, 0.82, 0.64, 0.05], [-2.85, 1.05, 0.58, 0.64, 0.54, -0.04],
-      [3.5, 0.82, 0.72, 0.85, 0.64, -0.05], [2.82, 1.02, 0.58, 0.62, 0.54, 0.04],
+      [-3.5, 0.85, 0.7, 0.72, 0.64, 0.05], [-2.85, 1.05, 0.58, 0.64, 0.54, -0.04],
+      [3.5, 0.72, 0.72, 0.85, 0.64, -0.05], [2.82, 1.02, 0.58, 0.62, 0.54, 0.04],
       [-3.42, -0.15, 0.74, 0.92, 0.66, 0.07], [-2.75, -0.35, 0.62, 0.78, 0.58, -0.05],
       [3.42, -0.18, 0.74, 0.95, 0.66, -0.07], [2.72, -0.38, 0.64, 0.8, 0.58, 0.05],
       [-3.32, -1.2, 0.76, 1.05, 0.68, 0.04], [-2.62, -1.35, 0.66, 0.88, 0.6, -0.06],
-      [-1.95, -1.5, 0.58, 0.76, 0.54, 0.03], [3.32, -1.22, 0.76, 1.08, 0.68, -0.04],
+      [-1.95, -1.5, 0.58, 0.76, 0.54, 0.03], [3.32, -1.35, 0.76, 1.08, 0.68, -0.04],
       [2.62, -1.38, 0.66, 0.9, 0.6, 0.06], [1.95, -1.52, 0.58, 0.78, 0.54, -0.03],
       [-3.18, -2.28, 0.78, 1.12, 0.66, 0.06], [-2.45, -2.42, 0.68, 0.96, 0.6, -0.04],
       [-1.72, -2.52, 0.62, 0.84, 0.56, 0.05], [3.18, -2.3, 0.78, 1.15, 0.66, -0.06],
@@ -1642,8 +1642,8 @@ function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: Parc
     const ptsA: Array<[number, number, number]> = [
       [-3.85, 2.55, 0.95], [-3.1, 2.52, 0.8], [3.15, 2.52, 0.85], [3.85, 2.55, 1.0],
       [-3.82, 1.15, 1.05], [-2.25, 1.25, 0.75], [2.28, 1.25, 0.78], [3.82, 1.15, 1.05],
-      [-3.78, 0.05, 1.1], [3.78, 0.05, 1.1], [-3.72, -1.0, 1.12], [-1.35, -1.1, 0.82],
-      [1.38, -1.1, 0.82], [3.72, -1.0, 1.12], [-3.62, -2.05, 1.15], [-1.18, -2.15, 0.88],
+      [-3.78, 0.05, 1.1], [3.78, 0.05, 1.1], [-3.72, -1.0, 1.12], [-1.35, -1.1, 0.72],
+      [1.38, -1.1, 0.72], [3.72, -1.0, 1.12], [-3.62, -2.05, 1.15], [-1.18, -2.15, 0.88],
       [1.18, -2.15, 0.88], [3.62, -2.05, 1.15], [-2.9, -2.95, 1.2], [-1.4, -3.0, 1.05],
       [0.0, -3.05, 1.15], [1.4, -3.0, 1.05], [2.9, -2.95, 1.2],
     ];
@@ -1957,7 +1957,7 @@ export function Diorama3D({
     const cam = ctrl.object;
     const target = ctrl.target;
     const dir = cam.position.clone().sub(target);
-    const nuevaDist = Math.max(4.2, Math.min(18, dir.length() * factor));
+    const nuevaDist = Math.max(1.4, Math.min(26, dir.length() * factor));
     dir.setLength(nuevaDist);
     cam.position.copy(target).add(dir);
     ctrl.update();
@@ -2415,7 +2415,7 @@ export function Diorama3D({
       <div className="pointer-events-auto absolute bottom-16 right-3 z-30 flex flex-col gap-1.5 rounded-2xl border border-slate-700/80 bg-slate-950/90 p-1.5 shadow-xl backdrop-blur-md">
         <button
           type="button"
-          onClick={() => aplicarZoom(0.82)}
+          onClick={() => aplicarZoom(0.72)}
           aria-label="Acercar zoom"
           className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-lg font-black text-amber-300 transition hover:bg-amber-400 hover:text-slate-950 active:scale-95"
         >
@@ -2423,7 +2423,7 @@ export function Diorama3D({
         </button>
         <button
           type="button"
-          onClick={() => aplicarZoom(1.22)}
+          onClick={() => aplicarZoom(1.35)}
           aria-label="Alejar zoom"
           className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-800 text-lg font-black text-cyan-300 transition hover:bg-cyan-400 hover:text-slate-950 active:scale-95"
         >

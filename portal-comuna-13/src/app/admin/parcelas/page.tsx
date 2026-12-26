@@ -332,6 +332,7 @@ export default function AdminParcelasPage() {
           <div className="mb-2 flex items-center justify-end gap-2 text-xs">
             <span className="font-semibold text-slate-300">Sensibilidad:</span>
             {[
+              { label: "Ultra (0.01)", val: 0.01 },
               { label: "Fino (0.05)", val: 0.05 },
               { label: "Normal (0.25)", val: 0.25 },
               { label: "Rapido (1.0)", val: 1.0 },
