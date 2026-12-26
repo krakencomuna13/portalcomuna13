@@ -2017,7 +2017,7 @@ export function Diorama3D({
       setAmbiente(t.ambiente);
       setClima(t.clima);
       setClimaMedellinLabel(
-        `Medellín · ${t.horaTexto} · ${t.etiquetaAmbiente}${t.temperaturaC !== null ? " · " + t.temperaturaC + "°C" : ""} · ${t.etiquetaClima} (Auto)`
+        `Medellín · ${t.fechaTexto} · ${t.horaTexto} · ${t.etiquetaAmbiente}${t.temperaturaC !== null ? " · " + t.temperaturaC + "°C" : ""} · ${t.etiquetaClima}${t.dolarCop !== null ? " · USD $" + t.dolarCop.toLocaleString("es-CO") : ""} (Auto)`
       );
     };
     aplicarTiempo();
