@@ -8,6 +8,7 @@ import { SUPERADMIN_EMAIL } from '@/components/auth/SuperadminGuard';
 import '@/lib/firebase/config';
 import { DIRECTORIO_33 } from '@/data/directorio33';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
+import PanelAprobacionesComercio from '@/components/admin/PanelAprobacionesComercio';
 import ModuloResenasVisitantes from '@/components/resenas/ModuloResenasVisitantes';
 import EstudioPlanoPropiedad from '@/components/planos/EstudioPlanoPropiedad';
 import SuiteContableYComercial from '@/components/comercio/SuiteContableYComercial';
@@ -367,6 +368,7 @@ export default function AliadosDashboardPage() {
           onComprarInventario={(titulo, monto) => setAlerta("✓ Orden lista para checkout Wompi: " + titulo + " ($" + monto.toLocaleString("es-CO") + ")")}
         />
       )}
+      {(user?.email || "").toLowerCase() === "portalcomuna13@gmail.com" && <PanelAprobacionesComercio superadminEmail="portalcomuna13@gmail.com" />}
       <EstudioPlanoPropiedad esSuperadmin={(user?.email || "").toLowerCase() === "portalcomuna13@gmail.com"} propiedadId={'P-' + String(nodoAliadoId).padStart(2, '0')} tituloPropiedad={comercioInfo?.nombre || 'Propiedad Comuna 13'} />
         <ModuloResenasVisitantes nodoIdInicial={nodoAliadoId} tituloSeccion="Reputacion y Resenas de Visitantes" />
         <PanelLedCanal247 esSuperadmin={(user?.email || "").toLowerCase() === "portalcomuna13@gmail.com"} />
