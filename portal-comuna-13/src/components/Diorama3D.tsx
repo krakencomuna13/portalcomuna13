@@ -1717,7 +1717,7 @@ function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: Parc
 
   return (
     <group>
-      {layout.casas.length > 0 && (
+      {layout.casas.length > 0 && (typeof window === "undefined" || window.localStorage.getItem("c13_ocultar_relleno_3d") !== "1") && (
         <>
           <instancedMesh ref={casasRef} args={[undefined, undefined, layout.casas.length]} castShadow receiveShadow>
             <boxGeometry args={[1, 1, 1]} />
@@ -1949,6 +1949,19 @@ export function Diorama3D({
   onMoverEnMapa?: (coords: { x: number; z: number }) => void;
 }) {
   const { parcelas } = useParcelas3D();
+  const [ocultarRelleno, setOcultarRelleno] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("c13_ocultar_relleno_3d") === "1";
+  });
+  React.useEffect(() => {
+    const sync = () => setOcultarRelleno(window.localStorage.getItem("c13_ocultar_relleno_3d") === "1");
+    window.addEventListener("storage", sync);
+    window.addEventListener("c13-relleno-change", sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("c13-relleno-change", sync);
+    };
+  }, []);
   const { estado: estadoMultimedia, actualizarUnidad3D } = useMultimediaLedCiudadela();
   const controlsRefZoom = useRef<any>(null);
   const aplicarZoom = (factor: number) => {
