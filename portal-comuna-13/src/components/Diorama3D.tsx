@@ -2140,28 +2140,32 @@ export function Diorama3D({
           </span>
         )}
 
-        <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
-        {(Object.keys(CLIMAS_META) as ClimaTipo[]).map((cl) => (
-          <button
-            key={cl}
-            type="button"
-            onClick={() => setClima(cl)}
-            className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
-              clima === cl
-                ? "bg-sky-500 text-slate-950"
-                : "bg-slate-900 text-slate-300 hover:bg-slate-800"
-            }`}
-          >
-            {CLIMAS_META[cl].label}
-          </button>
-        ))}
-        {esSuperadminClima && (<button
-          type="button"
-          onClick={sincronizarClimaMedellin}
-          className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
-        >
-          {climaMedellinLabel}
-        </button>)}
+        {esSuperadminClima && (
+          <>
+            <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
+            {(Object.keys(CLIMAS_META) as ClimaTipo[]).map((cl) => (
+              <button
+                key={cl}
+                type="button"
+                onClick={() => setClima(cl)}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition ${
+                  clima === cl
+                    ? "bg-sky-500 text-slate-950"
+                    : "bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                {CLIMAS_META[cl].label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={sincronizarClimaMedellin}
+              className="rounded-lg border border-sky-400/50 bg-sky-500/15 px-2.5 py-1 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/25"
+            >
+              {climaMedellinLabel}
+            </button>
+          </>
+        )}
 
         <span className="mx-1 h-4 w-px bg-slate-700" aria-hidden="true" />
         {PORTALES_ABIERTOS.map((portal) => (
