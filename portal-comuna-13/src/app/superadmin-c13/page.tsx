@@ -21,6 +21,7 @@ import { doc, setDoc } from 'firebase/firestore';
 import { db } from '@/lib/firebase/config';
 import { PERSONAJES_CIUDADELA, CATALOGO_FACULTADES, PUNTOS_INSTITUCIONALES, FacultadCiudadela } from '@/data/ciudadelaGamificada';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
+import PanelAprobacionesComercio from '@/components/admin/PanelAprobacionesComercio';
 import { calcularNivel, RANGOS_COMERCIO, RANGOS_TURISTA, useEcosistemaRealComuna13 } from '@/data/gamificacionComuna13';
 
 type TabCiudadela =
@@ -1150,7 +1151,8 @@ export default function AdminCiudadelaPage() {
           </div>
         )}
         <div className="mt-8">
-          <PanelLedCanal247 />
+          <PanelAprobacionesComercio superadminEmail={SUPERADMIN_EMAIL} />
+        <PanelLedCanal247 />
         </div>
       
         <section className="space-y-6 rounded-2xl border border-amber-500/40 bg-slate-900/75 p-6">
