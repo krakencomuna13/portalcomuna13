@@ -5,6 +5,7 @@ import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { SuperadminGuard } from '@/components/auth/SuperadminGuard';
 import { DIRECTORIO_33 } from '@/data/directorio33';
+import { EMPRESAS_PARCELAS_SYNC } from '@/data/empresas-sincronizadas';
 import { CATALOGO_OBJETOS_3D, crearParcelaDesdePlantilla, TipoObjeto3D } from '@/data/catalogoObjetos3D';
 import PanelLedCanal247 from '@/components/multimedia/PanelLedCanal247';
 import {
@@ -422,7 +423,7 @@ export default function AdminParcelasPage() {
                     />
                   </div>
                   <div>
-                    <label className="text-[11px] text-slate-400">Negocio Asignado (33 nodos)</label>
+                    <label className="text-[11px] text-slate-400">Negocio Asignado (33 nodos + 4 Firestore)</label>
                     <select
                       value={parcelaActiva.nodoId ?? ''}
                       onChange={(e) => {
@@ -435,11 +436,20 @@ export default function AdminParcelasPage() {
                       className="mt-1 w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs text-white"
                     >
                       <option value="">-- Lote disponible sin asignar --</option>
+                      <optgroup label="Directorio Comuna 13 (33 nodos)">
                       {DIRECTORIO_33.map((n) => (
                         <option key={n.id} value={n.id}>
                           #{n.id} · {n.nombre} ({n.categoria})
                         </option>
                       ))}
+                    </optgroup>
+                    <optgroup label="Comercios Firestore Activos (P-39..P-42)">
+                      {EMPRESAS_PARCELAS_SYNC.filter((e) => e.orden >= 21).map((e) => (
+                        <option key={e.parcelaId} value={e.orden}>
+                          #{e.orden} · [{e.parcelaId}] {e.nombre}
+                        </option>
+                      ))}
+                    </optgroup>
                     </select>
                   </div>
                 </div>
