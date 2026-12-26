@@ -87,6 +87,43 @@ function AccesoContent() {
         const snap = await getDoc(comercioRef);
 
         if (!snap.exists()) {
+          
+          const enviarNotificacionesComercio = (nombreComercio: string, codigoRad: string, esNuevo: boolean) => {
+            fetch("/api/notificaciones/resend", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                para: emailClean,
+                asunto: "Tu comercio será evaluado en Portal Comuna 13",
+                clienteNombre: nombreComercio,
+                comercioNombre: nombreComercio,
+                comercioEmail: emailClean,
+                codigo: codigoRad,
+                detalle: esNuevo
+                  ? "Recibimos tu solicitud. Kraken Digital Labs evaluará tu perfil y te notificaremos la aprobación."
+                  : "Tu solicitud sigue en evaluación. Hemos reenviado un aviso al equipo administrador.",
+                tipo: "registro_comercio",
+              }),
+            }).catch(() => {});
+
+            fetch("/api/notificaciones/resend", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                para: SUPERADMIN_EMAIL,
+                asunto: "[ADMIN] Comercio pendiente de aprobación: " + nombreComercio,
+                clienteNombre: "Administrador",
+                comercioNombre: nombreComercio,
+                comercioEmail: emailClean,
+                codigo: codigoRad,
+                detalle: esNuevo
+                  ? "Nuevo registro de comercio solicitando acceso en /acceso."
+                  : "El comercio intentó iniciar sesión mientras está pendiente de aprobación.",
+                tipo: "alerta_admin_comercio",
+              }),
+            }).catch(() => {});
+          };
+
           await setDoc(comercioRef, {
             email: emailClean,
             nombre: (cred.user.displayName || emailClean.split('@')[0] || 'Comercio Aliado').replace(/[<>]/g, ''),
@@ -96,6 +133,7 @@ function AccesoContent() {
             rango: 'Emprendedor',
             fechaSolicitud: serverTimestamp(),
           });
+          enviarNotificacionesComercio((cred.user.displayName || emailClean.split("@")[0] || "Comercio Aliado").replace(/[<>]/g, ""), "RAD-" + Date.now().toString().slice(-5), true);
           await signOut(auth);
           localStorage.removeItem('pc13_rol');
           setErrorMsg(
@@ -106,6 +144,11 @@ function AccesoContent() {
 
         const estadoComercio = String(snap.data()?.estado || '');
         if (estadoComercio !== 'aprobado') {
+          if (estadoComercio !== 'rechazado') {
+            const nom = String(snap.data()?.nombre || cred.user.displayName || emailClean.split("@")[0]);
+            fetch("/api/notificaciones/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ para: emailClean, asunto: "Tu comercio será evaluado en Portal Comuna 13", clienteNombre: nom, comercioNombre: nom, comercioEmail: emailClean, codigo: "PEND-" + Date.now().toString().slice(-4), detalle: "Tu solicitud sigue en evaluación por Kraken Digital Labs.", tipo: "registro_comercio" }) }).catch(() => {});
+            fetch("/api/notificaciones/resend", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ para: SUPERADMIN_EMAIL, asunto: "[ADMIN] Comercio pendiente intentando ingresar: " + nom, clienteNombre: "Administrador", comercioNombre: nom, comercioEmail: emailClean, codigo: "PEND-" + Date.now().toString().slice(-4), detalle: "El comercio intentó iniciar sesión y espera aprobación.", tipo: "alerta_admin_comercio" }) }).catch(() => {});
+          }
           await signOut(auth);
           localStorage.removeItem('pc13_rol');
           setErrorMsg(
