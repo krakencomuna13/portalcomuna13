@@ -27,6 +27,8 @@ const Diorama3D = dynamic(() => import('@/components/Diorama3D'), {
   ),
 });
 
+const STORAGE_RELLENO_KEY = "c13_ocultar_relleno_3d";
+
 export default function AdminParcelasPage() {
   const {
     parcelas,
