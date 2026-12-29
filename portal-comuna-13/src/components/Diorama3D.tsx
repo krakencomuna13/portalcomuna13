@@ -1763,7 +1763,7 @@ function ParcelaMesh({
           <button
             type="button"
             onClick={() => onSelectParcela?.(parcela)}
-            className={`max-w-[160px] truncate whitespace-nowrap rounded border px-1.5 py-0.5 text-[10px] font-bold shadow transition ${
+            className={`max-w-[120px] truncate whitespace-nowrap rounded border px-1 py-0.5 text-[9px] font-semibold backdrop-blur-sm transition ${
               seleccionada
                 ? 'scale-110 border-amber-300 bg-amber-500 text-slate-950'
                 : 'border-cyan-400/50 bg-slate-950/90 text-cyan-200 hover:border-amber-400'
@@ -2660,7 +2660,7 @@ export function Diorama3D({
                 <button
                   type="button"
                   onClick={() => onSeleccionar?.(nodo)}
-                  className={`max-w-[180px] truncate whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-semibold shadow-lg transition ${
+                  className={`max-w-[125px] truncate whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-medium backdrop-blur-sm shadow transition ${
                     activo
                       ? 'scale-110 border-amber-300 bg-amber-500 text-slate-950'
                       : 'border-white/25 bg-slate-950/90 text-white hover:border-amber-400'
