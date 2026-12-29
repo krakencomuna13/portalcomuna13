@@ -616,11 +616,13 @@ function ClimaYObjetosVoladores({
 
 function CabinaMetrocableGLB() {
   const { scene } = useGLTF('/models/metrocable-opt.glb');
+  const cloned = useMemo(() => scene.clone(), [scene]);
   return (
     <primitive
-      object={scene}
+      object={cloned}
       scale={0.46}
       position={[0, -0.43, 0]}
+      rotation={[0, 0, 0]}
     />
   );
 }
@@ -628,13 +630,16 @@ useGLTF.preload('/models/metrocable-opt.glb');
 
 function EstacionSanJavierGLB() {
   const { scene } = useGLTF('/models/estacion-san-javier-opt.glb');
+  const cloned = useMemo(() => scene.clone(), [scene]);
   return (
-    <primitive
-      object={scene}
-      scale={0.62}
-      position={[-4.3, -2.55, 0.2]}
-      rotation={[0, -0.36, -0.14]}
-    />
+    <group position={[-3.75, 0.975, 2.92]} rotation={[0, 0.56, 0]}>
+      <primitive
+        object={cloned}
+        scale={0.44}
+        position={[0, 0, 0]}
+        rotation={[0, 0, 0]}
+      />
+    </group>
   );
 }
 useGLTF.preload('/models/estacion-san-javier-opt.glb');
@@ -642,35 +647,76 @@ useGLTF.preload('/models/estacion-san-javier-opt.glb');
 function Metrocable({ windowGlow }: { windowGlow: number }) {
   const cabinaRef = useRef<THREE.Group>(null);
 
+  // Trazo directo desde Estación San Javier (-3.75, 2.35, 2.92) hasta cima Las Independencias (2.85, 4.35, -2.25)
+  const tramo = useMemo(() => {
+    const start = new THREE.Vector3(-3.75, 2.35, 2.92);
+    const end = new THREE.Vector3(2.85, 4.35, -2.25);
+    const mid = new THREE.Vector3().addVectors(start, end).multiplyScalar(0.5);
+    const delta = new THREE.Vector3().subVectors(end, start);
+    const horiz = Math.hypot(delta.x, delta.z);
+    const length = delta.length();
+    const rotY = Math.atan2(-delta.z, delta.x);
+    const rotZ = Math.atan2(delta.y, horiz);
+    return { start, end, mid, length, rotY, rotZ };
+  }, []);
+
   useFrame(({ clock }) => {
     const t = clock.getElapsedTime();
     if (cabinaRef.current) {
-      cabinaRef.current.position.x = Math.sin(t * 0.35) * 3.8;
+      cabinaRef.current.position.x = Math.sin(t * 0.35) * (tramo.length * 0.42);
     }
   });
 
+  const baseStart = getAlturaTerraza(tramo.start.z, tramo.start.x);
+  const baseEnd = getAlturaTerraza(tramo.end.z, tramo.end.x);
+
   return (
-    <group position={[0, 4.35, -0.35]} rotation={[0, 0.36, 0.14]}>
-      <mesh>
-        <boxGeometry args={[9.2, 0.025, 0.025]} />
-        <meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.3} />
-      </mesh>
-
-      {[-4.3, 4.3].map((posX) => (
-        <mesh key={posX} position={[posX, -1.3, 0]} castShadow>
-          <boxGeometry args={[0.16, 2.6, 0.16]} />
-          <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.4} />
-        </mesh>
-      ))}
-
+    <group>
       <Suspense fallback={null}>
         <EstacionSanJavierGLB />
       </Suspense>
 
-      <group ref={cabinaRef} position={[0, 0, 0]}>
-        <Suspense fallback={null}>
-          <CabinaMetrocableGLB />
-        </Suspense>
+      {/* Pilonas verticales niveladas sobre sus terrazas */}
+      <mesh
+        position={[tramo.start.x, (baseStart + tramo.start.y) / 2, tramo.start.z]}
+        castShadow
+      >
+        <boxGeometry args={[0.14, tramo.start.y - baseStart, 0.14]} />
+        <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.4} />
+      </mesh>
+      <mesh
+        position={[tramo.end.x, (baseEnd + tramo.end.y) / 2, tramo.end.z]}
+        castShadow
+      >
+        <boxGeometry args={[0.16, tramo.end.y - baseEnd, 0.16]} />
+        <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.4} />
+      </mesh>
+
+      {/* Cable alineado San Javier -> Las Independencias */}
+      <group
+        position={[tramo.mid.x, tramo.mid.y, tramo.mid.z]}
+        rotation={[0, tramo.rotY, 0]}
+      >
+        <group rotation={[0, 0, tramo.rotZ]}>
+          <mesh>
+            <boxGeometry args={[tramo.length, 0.025, 0.025]} />
+            <meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.3} />
+          </mesh>
+          <mesh position={[0, 0.04, 0]}>
+            <boxGeometry args={[tramo.length, 0.015, 0.015]} />
+            <meshStandardMaterial
+              color="#38bdf8"
+              emissive="#0284c7"
+              emissiveIntensity={0.25 + windowGlow * 0.35}
+            />
+          </mesh>
+
+          <group ref={cabinaRef} position={[0, 0, 0]} rotation={[0, 0, -tramo.rotZ]}>
+            <Suspense fallback={null}>
+              <CabinaMetrocableGLB />
+            </Suspense>
+          </group>
+        </group>
       </group>
     </group>
   );
@@ -956,16 +1002,17 @@ function PantallaLedTokioMesh({
 
 
 function EscalerasElectricasPro({
-  neonInt,
+  neonInt: _neonInt,
   alturaTotal,
 }: {
   neonInt: number;
   alturaTotal: number;
 }) {
   const { scene } = useGLTF('/models/escaleras-opt.glb');
+  const cloned = useMemo(() => scene.clone(), [scene]);
   return (
-    <group position={[0, alturaTotal / 2 - 0.15, 0]}>
-      <primitive object={scene.clone()} castShadow receiveShadow />
+    <group position={[0, alturaTotal / 2 - 0.15, 0]} rotation={[0, 0, 0]}>
+      <primitive object={cloned} castShadow receiveShadow />
     </group>
   );
 }
@@ -1650,7 +1697,11 @@ function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: Parc
     ];
     const verdes = ["#2d6a4f", "#40916c", "#52b788", "#1b4332"];
     const arboles = ptsA
-      .filter(([x, z]) => !parcelas.some((p) => Math.abs(p.x - x) < 0.72 && Math.abs(p.z - z) < 0.72))
+      .filter(
+        ([x, z]) =>
+          !(Math.abs(x - -3.75) < 1.15 && Math.abs(z - 2.92) < 0.95) &&
+          !parcelas.some((p) => Math.abs(p.x - x) < 0.72 && Math.abs(p.z - z) < 0.72)
+      )
       .map(([x, z, scale], i) => ({ x, y: getAlturaTerraza(z, x), z, scale, tono: verdes[i % verdes.length] }));
 
     const postes: Array<{ x: number; y: number; z: number }> = [];
@@ -1756,11 +1807,182 @@ function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: Parc
   );
 }
 
+interface LoteNivelado {
+  id: string;
+  sector: 'San Javier' | '20 de Julio' | 'Las Independencias';
+  x: number;
+  z: number;
+}
+
+const LOTES_NIVELADOS_CORREDOR: LoteNivelado[] = (() => {
+  const lotes: LoteNivelado[] = [];
+  let idx = 1;
+  for (let gx = -3; gx <= 3; gx++) {
+    for (let gz = -2; gz <= 2; gz++) {
+      const x = Number((gx * 1.08).toFixed(2));
+      const z = Number((gz * 1.05).toFixed(2));
+      const corredorX = -0.35 - z * 0.55;
+      if (Math.abs(x - corredorX) < 0.9) continue;
+      if (Math.abs(x) < 1.25 && z < -1.6) continue;
+      const sector: LoteNivelado['sector'] =
+        z >= 1.3 ? 'San Javier' : z >= -0.2 ? '20 de Julio' : 'Las Independencias';
+      lotes.push({
+        id: `LOT-${String(idx++).padStart(2, '0')}`,
+        sector,
+        x,
+        z,
+      });
+    }
+  }
+  return lotes;
+})();
+
+function CorredorSanJavierIndependencias({
+  mostrarLotes,
+  modoPuntero,
+  onMoverEnMapa,
+}: {
+  mostrarLotes: boolean;
+  modoPuntero?: boolean;
+  onMoverEnMapa?: (coords: { x: number; z: number }) => void;
+}) {
+  const tramosSendero = useMemo(
+    () => [
+      { pos: [-2.45, 0.978, 2.52] as [number, number, number], rotY: 0.42, len: 1.85, w: 0.42 },
+      { pos: [-1.42, 0.978, 1.82] as [number, number, number], rotY: 0.46, len: 1.1, w: 0.44 },
+      { pos: [-0.95, 1.406, 0.72] as [number, number, number], rotY: 0.46, len: 1.32, w: 0.44 },
+      { pos: [-0.36, 1.856, -0.4] as [number, number, number], rotY: 0.46, len: 1.25, w: 0.44 },
+      { pos: [0.18, 2.336, -1.48] as [number, number, number], rotY: 0.28, len: 1.15, w: 0.44 },
+    ],
+    []
+  );
+
+  return (
+    <group>
+      {/* Plazoleta nivelada Estación San Javier (Terraza 1 · y = 0.97) */}
+      <mesh position={[-3.68, 0.972, 2.86]} receiveShadow>
+        <boxGeometry args={[1.65, 0.014, 1.08]} />
+        <meshStandardMaterial color="#334155" roughness={0.85} />
+      </mesh>
+      {/* Paso peatonal hacia Calle Principal (Cra. 99 / Cl. 40) */}
+      {[-3.45, -3.28, -3.11].map((cx) => (
+        <mesh key={cx} position={[cx, 1.024, 3.08]}>
+          <boxGeometry args={[0.08, 0.008, 0.46]} />
+          <meshStandardMaterial color="#f8fafc" roughness={0.6} />
+        </mesh>
+      ))}
+
+      {/* Ramales viales transversales 20 de Julio y Las Independencias */}
+      <mesh position={[0.95, 1.403, 0.52]} receiveShadow>
+        <boxGeometry args={[5.8, 0.012, 0.34]} />
+        <meshStandardMaterial color="#334155" roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 1.853, -0.52]} receiveShadow>
+        <boxGeometry args={[6.8, 0.012, 0.3]} />
+        <meshStandardMaterial color="#3f3f46" roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 2.333, -1.56]} receiveShadow>
+        <boxGeometry args={[6.2, 0.012, 0.28]} />
+        <meshStandardMaterial color="#3f3f46" roughness={0.84} />
+      </mesh>
+
+      {/* Sendero peatonal continuo San Javier -> 20 de Julio -> Las Independencias */}
+      {tramosSendero.map((tramo, idx) => (
+        <mesh
+          key={idx}
+          position={tramo.pos}
+          rotation={[0, tramo.rotY, 0]}
+          receiveShadow
+        >
+          <boxGeometry args={[tramo.w, 0.014, tramo.len]} />
+          <meshStandardMaterial color="#9a6b4c" roughness={0.78} />
+        </mesh>
+      ))}
+
+      {/* Escalinatas de transición limpias entre terrazas */}
+      {[
+        { x: -1.16, yBase: 0.97, z: 1.32, altura: 0.43 },
+        { x: -0.62, yBase: 1.4, z: 0.12, altura: 0.45 },
+        { x: -0.05, yBase: 1.85, z: -0.98, altura: 0.48 },
+        { x: 0.25, yBase: 2.33, z: -1.98, altura: 0.53 },
+      ].map((esc, idx) => (
+        <group key={idx} position={[esc.x, esc.yBase, esc.z]}>
+          {[0, 1, 2, 3].map((step) => {
+            const hStep = (esc.altura / 4) * (step + 1);
+            return (
+              <mesh
+                key={step}
+                position={[0, hStep / 2, 0.18 - step * 0.12]}
+                receiveShadow
+                castShadow
+              >
+                <boxGeometry args={[0.56, hStep, 0.13]} />
+                <meshStandardMaterial color="#cbd5e1" roughness={0.75} />
+              </mesh>
+            );
+          })}
+        </group>
+      ))}
+
+      {/* Lotes planos y nivelados para ubicar manualmente casas y comercios */}
+      {LOTES_NIVELADOS_CORREDOR.map((lote) => {
+        const baseY = getAlturaTerraza(lote.z, lote.x);
+        const colorPad =
+          lote.sector === 'San Javier'
+            ? '#3b4a5e'
+            : lote.sector === '20 de Julio'
+              ? '#475569'
+              : '#4b5563';
+        return (
+          <group
+            key={lote.id}
+            position={[lote.x, baseY + 0.006, lote.z]}
+            onClick={(e) => {
+              if (!modoPuntero || !onMoverEnMapa) return;
+              e.stopPropagation();
+              onMoverEnMapa({ x: lote.x, z: lote.z });
+            }}
+            onPointerOver={(e) => {
+              if (!modoPuntero) return;
+              e.stopPropagation();
+              if (typeof document !== 'undefined') document.body.style.cursor = 'pointer';
+            }}
+            onPointerOut={() => {
+              if (typeof document !== 'undefined') document.body.style.cursor = 'auto';
+            }}
+          >
+            <mesh receiveShadow>
+              <boxGeometry args={[0.92, 0.012, 0.92]} />
+              <meshStandardMaterial
+                color={mostrarLotes ? '#0f172a' : colorPad}
+                emissive={mostrarLotes ? '#0284c7' : '#000000'}
+                emissiveIntensity={mostrarLotes ? 0.25 : 0}
+                roughness={0.86}
+              />
+            </mesh>
+            {mostrarLotes && (
+              <mesh position={[0, 0.008, 0]}>
+                <boxGeometry args={[0.94, 0.004, 0.94]} />
+                <meshStandardMaterial
+                  color="#38bdf8"
+                  emissive="#22d3ee"
+                  emissiveIntensity={0.65}
+                  transparent
+                  opacity={0.35}
+                />
+              </mesh>
+            )}
+          </group>
+        );
+      })}
+    </group>
+  );
+}
+
 function EscalinatasCentralesMaqueta({ windowGlow: _windowGlow }: { windowGlow: number }) {
   return null;
 }
 function LaderaYCasas({
-
   parcelas,
   unidades3D = [],
   onSelectUnidad,
@@ -1770,8 +1992,9 @@ function LaderaYCasas({
   windowGlow,
   onSelectParcela,
   climaActual = "soleado",
+  modoPuntero = false,
+  onMoverEnMapa,
 }: {
-
   parcelas: ParcelaPropiedad[];
   unidades3D?: UnidadMultimediaCiudadela[];
   onSelectUnidad: (u: UnidadMultimediaCiudadela) => void;
@@ -1781,7 +2004,18 @@ function LaderaYCasas({
   windowGlow: number;
   onSelectParcela?: (p: ParcelaPropiedad) => void;
   climaActual?: ClimaTipo;
+  modoPuntero?: boolean;
+  onMoverEnMapa?: (coords: { x: number; z: number }) => void;
 }) {
+  const handleTerrazaClick = (e: { stopPropagation: () => void; point: THREE.Vector3 }) => {
+    if (!modoPuntero || !onMoverEnMapa) return;
+    e.stopPropagation();
+    onMoverEnMapa({
+      x: Number(e.point.x.toFixed(2)),
+      z: Number(e.point.z.toFixed(2)),
+    });
+  };
+
   return (
     <group>
       {/* Plinto y corte geológico estratificado */}
@@ -1790,39 +2024,46 @@ function LaderaYCasas({
         <mesh position={[0, 0.41, -0.02]} receiveShadow><boxGeometry args={[8.58, 0.18, 7.56]} /><meshStandardMaterial color="#3d2417" roughness={0.93} /></mesh>
         <mesh position={[0, 0.58, -0.04]} receiveShadow><boxGeometry args={[8.52, 0.16, 7.46]} /><meshStandardMaterial color="#6b3e26" roughness={0.9} /></mesh>
         <mesh position={[0, 0.74, -0.05]} receiveShadow><boxGeometry args={[8.46, 0.16, 7.38]} /><meshStandardMaterial color="#4a321f" roughness={0.88} /></mesh>
-        {/* Terrazas escalonadas verdes y urbanas */}
-      <mesh position={[0, 0.88, 2.0]} receiveShadow>
-        <boxGeometry args={[8.3, 0.18, 3.1]} />
+        {/* Terrazas escalonadas verdes y urbanas (niveladas para colocación manual) */}
+      <mesh position={[0, 0.88, 2.0]} receiveShadow onClick={handleTerrazaClick}>
+        <boxGeometry args={[8.8, 0.18, 3.3]} />
         <meshStandardMaterial color="#3a5a40" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 1.18, 0.6]} receiveShadow>
+      <mesh position={[0, 1.18, 0.6]} receiveShadow onClick={handleTerrazaClick}>
         <boxGeometry args={[8.2, 0.44, 2.5]} />
         <meshStandardMaterial color="#416446" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 1.56, -0.5]} receiveShadow>
+      <mesh position={[0, 1.56, -0.5]} receiveShadow onClick={handleTerrazaClick}>
         <boxGeometry args={[8.1, 0.58, 2.3]} />
         <meshStandardMaterial color="#3d5e42" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 1.96, -1.55]} receiveShadow>
+      <mesh position={[0, 1.96, -1.55]} receiveShadow onClick={handleTerrazaClick}>
         <boxGeometry args={[8.0, 0.74, 2.1]} />
         <meshStandardMaterial color="#38563d" roughness={0.85} />
       </mesh>
-      <mesh position={[0, 2.42, -2.55]} receiveShadow>
+      <mesh position={[0, 2.42, -2.55]} receiveShadow onClick={handleTerrazaClick}>
         <boxGeometry args={[7.9, 0.88, 1.8]} />
         <meshStandardMaterial color="#2f4a34" roughness={0.88} />
       </mesh>
 
       {/* Calle inferior frontal con demarcación */}
       <mesh position={[0, 0.99, 3.08]} receiveShadow>
-        <boxGeometry args={[8.2, 0.06, 0.86]} />
+        <boxGeometry args={[8.4, 0.06, 0.86]} />
         <meshStandardMaterial color="#1f2937" roughness={0.78} />
       </mesh>
-      {[-2.8, -1.4, 0, 1.4, 2.8].map((x) => (
+      {[-2.1, -0.7, 0.7, 2.1, 3.4].map((x) => (
         <mesh key={x} position={[x, 1.025, 3.08]}>
-          <boxGeometry args={[0.6, 0.015, 0.08]} />
+          <boxGeometry args={[0.58, 0.015, 0.08]} />
           <meshStandardMaterial color="#facc15" roughness={0.5} />
         </mesh>
       ))}
+
+      {/* Corredor limpio San Javier -> 20 de Julio -> Las Independencias + Lotes nivelados */}
+      <CorredorSanJavierIndependencias
+        mostrarLotes={mostrarParcelas}
+        modoPuntero={modoPuntero}
+        onMoverEnMapa={onMoverEnMapa}
+      />
 
       {/* Relleno sin numeración eliminado */}
 
@@ -2452,6 +2693,8 @@ export function Diorama3D({
           neonInt={cfg.neonInt}
           windowGlow={cfg.windowGlow}
           onSelectParcela={onSeleccionarParcela}
+          modoPuntero={modoPuntero}
+          onMoverEnMapa={onMoverEnMapa}
         />
 
         {pinesVisibles.map((nodo) => {
