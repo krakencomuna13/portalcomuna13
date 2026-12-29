@@ -1865,7 +1865,7 @@ function EscalinatasCentralesMaqueta({ windowGlow }: { windowGlow: number }) {
     return (<group key={i} position={[t.x, (t.y1 + t.y2) / 2, (t.z1 + t.z2) / 2]} rotation={[ax, 0, 0]}>
       <mesh castShadow receiveShadow><boxGeometry args={[0.42, 0.08, l + 0.14]} /><meshStandardMaterial color="#cbd5e1" roughness={0.7} /></mesh>
       {[-0.35, -0.18, 0, 0.18, 0.35].map((o, j) => (<mesh key={j} position={[0, 0.045, o * l]} receiveShadow><boxGeometry args={[0.34, 0.025, 0.09]} /><meshStandardMaterial color="#64748b" roughness={0.8} /></mesh>))}
-      <mesh position={[0, 0.29, 0]} castShadow><boxGeometry args={[0.46, 0.03, l + 0.22]} /><meshStandardMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={Math.max(0.08, windowGlow * 0.55)} roughness={0.38} metalness={0.15} /></mesh>
+      {/* Rampa naranja suelta eliminada */}
     </group>);
   })}</group>);
 }
