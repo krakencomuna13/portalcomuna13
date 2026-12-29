@@ -310,7 +310,10 @@ function IluminacionYAtmosfera({
   return (
     <>
       <color attach="background" args={[cfg.bg]} />
-      <fogExp2 attach="fog" args={[cfg.fog, cfg.fogDensity]} />
+      <fogExp2 attach="fog" args={[cfg.fog, Math.min(0.055, cfg.fogDensity * 1.12)]} />
+      {/* Luz de borde (Rim / Fresnel) trasera para recortar siluetas de la ladera */}
+      <directionalLight position={[-10, 9, -12]} intensity={0.75} color="#38bdf8" />
+      <hemisphereLight args={["#bae6fd", "#1e293b", 0.35]} />
 
       <Environment
         key={`env-${ambiente}`}
@@ -1050,7 +1053,7 @@ function EscalerasElectricasPro({
       })}
       <mesh position={[0, 1.15, 0]} rotation={[-0.41, 0, 0]} castShadow>
         <boxGeometry args={[1.08, 0.05, 2.08]} />
-        <meshStandardMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={Math.min(0.45, neonInt * 0.18)} roughness={0.35} transparent opacity={0.78} />
+        <meshPhysicalMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={Math.min(0.5, neonInt * 0.2)} roughness={0.28} metalness={0.05} transmission={0.38} thickness={0.45} ior={1.48} transparent opacity={0.84} />
       </mesh>
     </group>
   );
