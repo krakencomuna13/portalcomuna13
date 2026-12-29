@@ -945,120 +945,14 @@ function EscalerasElectricasPro({
   neonInt: number;
   alturaTotal: number;
 }) {
-  const stepsRef = useRef<THREE.Group>(null);
-  const pulseRef = useRef<THREE.Group>(null);
-  const NUM_STEPS = 14;
-  const NUM_PULSES = 6;
-  const Z_START = -0.82;
-  const Z_END = 0.82;
-  const Y_START = 0.14;
-  const Y_END = 0.86;
-
-  useFrame(({ clock }) => {
-    const t = (clock.getElapsedTime() * 0.55) % 1;
-    if (stepsRef.current) {
-      stepsRef.current.children.forEach((child, idx) => {
-        const phase = ((idx / NUM_STEPS) + t) % 1;
-        child.position.set(0, Y_START + phase * (Y_END - Y_START), Z_START + phase * (Z_END - Z_START));
-      });
-    }
-    if (pulseRef.current) {
-      pulseRef.current.children.forEach((child, idx) => {
-        const phase = ((idx / NUM_PULSES) + t) % 1;
-        child.position.set(0, Y_START + phase * (Y_END - Y_START) + 0.05, Z_START + phase * (Z_END - Z_START));
-      });
-    }
-  });
-
+  const { scene } = useGLTF('/models/escaleras-opt.glb');
   return (
-    <group position={[0, -alturaTotal / 2, 0]}>
-      <mesh position={[0, 0.06, -0.98]} receiveShadow castShadow>
-        <boxGeometry args={[1.08, 0.12, 0.42]} />
-        <meshStandardMaterial color="#334155" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 0.78, 0.98]} receiveShadow castShadow>
-        <boxGeometry args={[1.08, 0.12, 0.42]} />
-        <meshStandardMaterial color="#334155" roughness={0.85} />
-      </mesh>
-      {[-0.42, 0.42].map((cx, i) => (
-        <mesh key={i} position={[cx, 0.36, 0.98]} castShadow>
-          <cylinderGeometry args={[0.045, 0.055, 0.72, 12]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.8} roughness={0.3} />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.34, 0]} rotation={[-0.41, 0, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.92, 0.12, 1.98]} />
-        <meshStandardMaterial color="#1e293b" metalness={0.75} roughness={0.35} />
-      </mesh>
-      <group ref={stepsRef}>
-        {Array.from({ length: NUM_STEPS }).map((_, i) => (
-          <group key={i}>
-            <mesh castShadow receiveShadow>
-              <boxGeometry args={[0.72, 0.045, 0.11]} />
-              <meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.35} />
-            </mesh>
-            <mesh position={[0, 0.025, 0.045]}>
-              <boxGeometry args={[0.7, 0.012, 0.022]} />
-              <meshStandardMaterial color="#facc15" emissive="#eab308" emissiveIntensity={0.45} roughness={0.4} />
-            </mesh>
-          </group>
-        ))}
-      </group>
-      <group ref={pulseRef}>
-        {Array.from({ length: NUM_PULSES }).map((_, i) => (
-          <group key={i}>
-            {[-0.36, 0.36].map((lx, li) => (
-              <mesh key={li} position={[lx, 0, 0]}>
-                <boxGeometry args={[0.032, 0.032, 0.1]} />
-                <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={Math.max(1.2, neonInt * 1.8)} toneMapped={false} />
-              </mesh>
-            ))}
-          </group>
-        ))}
-      </group>
-      {[-0.39, 0.39].map((bx, i) => (
-        <mesh key={i} position={[bx, 0.56, 0]} rotation={[-0.41, 0, 0]}>
-          <boxGeometry args={[0.03, 0.28, 1.94]} />
-          <meshStandardMaterial color="#bae6fd" transparent opacity={0.32} roughness={0.08} metalness={0.9} />
-        </mesh>
-      ))}
-      {[-0.39, 0.39].map((hx, i) => (
-        <mesh key={i} position={[hx, 0.71, 0]} rotation={[-0.41, 0, 0]} castShadow>
-          <boxGeometry args={[0.06, 0.04, 1.98]} />
-          <meshStandardMaterial color="#09090b" roughness={0.4} metalness={0.5} />
-        </mesh>
-      ))}
-      {[-0.36, 0.36].map((lx, i) => (
-        <mesh key={i} position={[lx, 0.45, 0]} rotation={[-0.41, 0, 0]}>
-          <boxGeometry args={[0.025, 0.025, 1.92]} />
-          <meshStandardMaterial color="#38bdf8" emissive="#38bdf8" emissiveIntensity={Math.max(0.8, neonInt * 1.4)} toneMapped={false} />
-        </mesh>
-      ))}
-      {[-0.68, 0, 0.68].map((az, i) => {
-        const ay = 0.68 + (az + 0.68) * 0.29;
-        return (
-          <group key={i} position={[0, ay, az]}>
-            {[-0.44, 0.44].map((px, pi) => (
-              <mesh key={pi} position={[px, 0.02, 0]} castShadow>
-                <boxGeometry args={[0.045, 0.56, 0.045]} />
-                <meshStandardMaterial color="#1e293b" metalness={0.82} roughness={0.32} />
-              </mesh>
-            ))}
-            <mesh position={[0, 0.3, 0]} castShadow>
-              <boxGeometry args={[0.98, 0.038, 0.05]} />
-              <meshStandardMaterial color="#1e293b" metalness={0.82} roughness={0.32} />
-            </mesh>
-          </group>
-        );
-      })}
-      <mesh position={[0, 1.02, 0]} rotation={[-0.41, 0, 0]} castShadow>
-        <boxGeometry args={[1.06, 0.042, 2.08]} />
-        <meshPhysicalMaterial color="#ea580c" emissive="#c2410c" emissiveIntensity={Math.min(0.35, neonInt * 0.14)} roughness={0.25} metalness={0.08} transmission={0.34} thickness={0.4} ior={1.48} transparent opacity={0.86} />
-      </mesh>
+    <group position={[0, alturaTotal / 2 - 0.15, 0]}>
+      <primitive object={scene.clone()} castShadow receiveShadow />
     </group>
   );
 }
-
+useGLTF.preload('/models/escaleras-opt.glb');
 function ParcelaMesh({
   parcela,
   seleccionada,
@@ -1259,7 +1153,7 @@ function ParcelaMesh({
           ))}
         </group>
       ) : esEscalera ? (
-        <EscalerasElectricasPro neonInt={neonInt} alturaTotal={alturaTotal} />
+        <Suspense fallback={null}><EscalerasElectricasPro neonInt={neonInt} alturaTotal={alturaTotal} /></Suspense>
       ) : esParqueLleras ? (
         <group position={[0, -alturaTotal / 2, 0]}>
           {/* Plaza Parque Lleras */}
