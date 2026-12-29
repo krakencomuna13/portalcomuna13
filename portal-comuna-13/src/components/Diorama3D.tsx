@@ -6,7 +6,7 @@ import AtmosferaCiudadela from '@/components/three/AtmosferaCiudadela';
 import { obtenerTiempoRealMedellin, obtenerFranjaMedellin } from '@/lib/climaMedellin';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import CieloClimaYVoladores3D from '@/components/three/CieloClimaYVoladores3D';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense,  useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   ContactShadows,
@@ -1162,7 +1162,7 @@ function ParcelaMesh({
           ))}
         </group>
       ) : esEscalera ? (
-        <EscalerasElectricasPro neonInt={neonInt} alturaTotal={alturaTotal} />
+        <Suspense fallback={null}><EscalerasElectricasPro neonInt={neonInt} alturaTotal={alturaTotal} /></Suspense>
       ) : esParqueLleras ? (
         <group position={[0, -alturaTotal / 2, 0]}>
           {/* Plaza Parque Lleras */}
