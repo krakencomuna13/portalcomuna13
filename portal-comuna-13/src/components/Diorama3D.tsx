@@ -639,19 +639,6 @@ function EstacionSanJavierGLB() {
 }
 useGLTF.preload('/models/estacion-san-javier-opt.glb');
 
-function MapaOSMComuna13GLB() {
-  const { scene } = useGLTF('/models/ruta-sanjavier-independencias-opt.glb');
-  return (
-    <primitive
-      object={scene}
-      scale={0.85}
-      position={[0, -0.05, 0]}
-      rotation={[-Math.PI / 2, 0, 0]}
-    />
-  );
-}
-useGLTF.preload('/models/ruta-sanjavier-independencias-opt.glb');
-
 function Metrocable({ windowGlow }: { windowGlow: number }) {
   const cabinaRef = useRef<THREE.Group>(null);
 
@@ -1924,9 +1911,6 @@ function LaderaYCasas({
           <meshStandardMaterial color="#0ea5e9" emissive="#0284c7" emissiveIntensity={1.6} />
         </mesh>
       </group>
-      <Suspense fallback={null}>
-        <MapaOSMComuna13GLB />
-      </Suspense>
       <Metrocable windowGlow={windowGlow} />
       <ClimaYObjetosVoladores clima={climaActual} esNocheOFestivo={windowGlow > 0.5} />
     </group>
