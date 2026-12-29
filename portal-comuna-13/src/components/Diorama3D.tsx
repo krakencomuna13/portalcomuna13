@@ -6,7 +6,7 @@ import AtmosferaCiudadela from '@/components/three/AtmosferaCiudadela';
 import { obtenerTiempoRealMedellin, obtenerFranjaMedellin } from '@/lib/climaMedellin';
 import { getAuth, onAuthStateChanged } from 'firebase/auth';
 import CieloClimaYVoladores3D from '@/components/three/CieloClimaYVoladores3D';
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense,  useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   ContactShadows,
@@ -15,6 +15,7 @@ import {
   Lightformer,
   OrbitControls,
 
+  useGLTF,
 } from '@react-three/drei';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
@@ -613,6 +614,18 @@ function ClimaYObjetosVoladores({
   );
 }
 
+function CabinaMetrocableGLB() {
+  const { scene } = useGLTF('/models/metrocable-opt.glb');
+  return (
+    <primitive
+      object={scene}
+      scale={0.55}
+      position={[0, -0.5, 0]}
+    />
+  );
+}
+useGLTF.preload('/models/metrocable-opt.glb');
+
 function Metrocable({ windowGlow }: { windowGlow: number }) {
   const cabinaRef = useRef<THREE.Group>(null);
 
@@ -638,30 +651,9 @@ function Metrocable({ windowGlow }: { windowGlow: number }) {
       ))}
 
       <group ref={cabinaRef} position={[0, 0, 0]}>
-        <mesh position={[0, -0.02, 0]}>
-          <boxGeometry args={[0.14, 0.05, 0.08]} />
-          <meshStandardMaterial color="#1e293b" metalness={0.85} roughness={0.25} />
-        </mesh>
-        <mesh position={[0, -0.2, 0]}>
-          <cylinderGeometry args={[0.018, 0.018, 0.36, 8]} />
-          <meshStandardMaterial color="#94a3b8" metalness={0.85} roughness={0.25} />
-        </mesh>
-        <mesh position={[0, -0.37, 0]} castShadow>
-          <boxGeometry args={[0.52, 0.05, 0.38]} />
-          <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.35} />
-        </mesh>
-        <mesh position={[0, -0.49, 0]}>
-          <boxGeometry args={[0.54, 0.19, 0.4]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.92} roughness={0.12} emissive="#fbbf24" emissiveIntensity={0.08 + windowGlow * 0.18} />
-        </mesh>
-        <mesh position={[0, -0.63, 0]} castShadow>
-          <boxGeometry args={[0.56, 0.13, 0.42]} />
-          <meshStandardMaterial color="#b91c1c" metalness={0.45} roughness={0.35} />
-        </mesh>
-        <mesh position={[0, -0.71, 0]}>
-          <boxGeometry args={[0.48, 0.035, 0.36]} />
-          <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.4} />
-        </mesh>
+        <Suspense fallback={null}>
+          <CabinaMetrocableGLB />
+        </Suspense>
       </group>
     </group>
   );
