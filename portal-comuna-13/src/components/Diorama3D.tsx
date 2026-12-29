@@ -626,6 +626,19 @@ function CabinaMetrocableGLB() {
 }
 useGLTF.preload('/models/metrocable-opt.glb');
 
+function EstacionSanJavierGLB() {
+  const { scene } = useGLTF('/models/estacion-san-javier-opt.glb');
+  return (
+    <primitive
+      object={scene}
+      scale={0.62}
+      position={[-4.3, -2.55, 0.2]}
+      rotation={[0, -0.36, -0.14]}
+    />
+  );
+}
+useGLTF.preload('/models/estacion-san-javier-opt.glb');
+
 function Metrocable({ windowGlow }: { windowGlow: number }) {
   const cabinaRef = useRef<THREE.Group>(null);
 
@@ -649,6 +662,10 @@ function Metrocable({ windowGlow }: { windowGlow: number }) {
           <meshStandardMaterial color="#475569" metalness={0.6} roughness={0.4} />
         </mesh>
       ))}
+
+      <Suspense fallback={null}>
+        <EstacionSanJavierGLB />
+      </Suspense>
 
       <group ref={cabinaRef} position={[0, 0, 0]}>
         <Suspense fallback={null}>
