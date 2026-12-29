@@ -4,7 +4,14 @@ import { getAuth, onAuthStateChanged, signInWithPopup, GoogleAuthProvider, signO
 import { getFirestore, doc, getDoc, setDoc } from 'firebase/firestore';
 import { app } from '@/lib/firebase/config';
 
-const auth = getAuth(app);
+let auth: ReturnType<typeof getAuth> | null = null;
+try {
+  if (process.env.NEXT_PUBLIC_FIREBASE_API_KEY) {
+    auth = getAuth(app);
+  }
+} catch {
+  auth = null;
+}
 const db = getFirestore(app);
 
 type UserRole = 'superadmin' | 'turista' | 'comercio';
@@ -20,7 +27,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
 
   useEffect(() => {
-    return onAuthStateChanged(auth, async (firebaseUser) => {
+    return if (!auth) { setLoading(false); return; } const unsubscribe = onAuthStateChanged(auth, async (firebaseUser) => {
       if (!firebaseUser) {
         setCurrentUser(null);
         return;
