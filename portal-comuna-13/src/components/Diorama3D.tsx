@@ -1043,25 +1043,25 @@ function EscalerasElectricasPro({
         </mesh>
       ))}
       {[-0.68, 0, 0.68].map((az, i) => {
-        const ay = 0.72 + (az + 0.68) * 0.29;
+        const ay = 0.68 + (az + 0.68) * 0.29;
         return (
           <group key={i} position={[0, ay, az]}>
             {[-0.44, 0.44].map((px, pi) => (
-              <mesh key={pi} position={[px, 0.05, 0]} castShadow>
-                <boxGeometry args={[0.04, 0.65, 0.04]} />
-                <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.3} />
+              <mesh key={pi} position={[px, 0.02, 0]} castShadow>
+                <boxGeometry args={[0.045, 0.56, 0.045]} />
+                <meshStandardMaterial color="#1e293b" metalness={0.82} roughness={0.32} />
               </mesh>
             ))}
-            <mesh position={[0, 0.36, 0]} castShadow>
-              <boxGeometry args={[0.96, 0.04, 0.05]} />
-              <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.3} />
+            <mesh position={[0, 0.3, 0]} castShadow>
+              <boxGeometry args={[0.98, 0.038, 0.05]} />
+              <meshStandardMaterial color="#1e293b" metalness={0.82} roughness={0.32} />
             </mesh>
           </group>
         );
       })}
-      <mesh position={[0, 1.15, 0]} rotation={[-0.41, 0, 0]} castShadow>
-        <boxGeometry args={[1.08, 0.05, 2.08]} />
-        <meshPhysicalMaterial color="#f97316" emissive="#ea580c" emissiveIntensity={Math.min(0.5, neonInt * 0.2)} roughness={0.28} metalness={0.05} transmission={0.38} thickness={0.45} ior={1.48} transparent opacity={0.84} />
+      <mesh position={[0, 1.02, 0]} rotation={[-0.41, 0, 0]} castShadow>
+        <boxGeometry args={[1.06, 0.042, 2.08]} />
+        <meshPhysicalMaterial color="#ea580c" emissive="#c2410c" emissiveIntensity={Math.min(0.35, neonInt * 0.14)} roughness={0.25} metalness={0.08} transmission={0.34} thickness={0.4} ior={1.48} transparent opacity={0.86} />
       </mesh>
     </group>
   );
