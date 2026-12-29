@@ -1508,7 +1508,7 @@ function ParcelaMesh({
           <meshStandardMaterial
             key={textura ? "textured" : "flat"}
             color={textura ? "#ffffff" : diseno.colorFachada}
-            map={textura}
+            map={textura?.map} bumpMap={textura?.bumpMap} bumpScale={0.04} roughnessMap={textura?.roughnessMap} aoMap={textura?.aoMap} aoMapIntensity={0.6}
             roughness={diseno.rugosidad}
             metalness={diseno.metalicidad}
           />
