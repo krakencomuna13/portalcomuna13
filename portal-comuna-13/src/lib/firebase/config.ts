@@ -15,5 +15,11 @@ export const db = getFirestore(app);
 
 import { browserLocalPersistence, getAuth, setPersistence } from "firebase/auth";
 if (typeof window !== "undefined") {
-  setPersistence(getAuth(app), browserLocalPersistence).catch(() => {});
+  try {
+  if (firebaseConfig.apiKey) {
+    setPersistence(getAuth(app), browserLocalPersistence).catch(() => {});
+  }
+} catch {
+  // Evita pantalla en blanco en Previews sin variables de entorno de Firebase
+}
 }
