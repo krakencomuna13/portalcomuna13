@@ -14,6 +14,7 @@ import {
   Html,
   Lightformer,
   OrbitControls,
+  MeshReflectorMaterial,
 } from '@react-three/drei';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
@@ -296,6 +297,83 @@ function crearTexturaFachada(
   });
 
   return { map, bumpMap, roughnessMap, aoMap };
+}
+
+function EspejoAguaCausticas() {
+  const causticsRef = useRef<THREE.CanvasTexture | null>(null);
+  const causticsTex = useMemo(() => {
+    if (typeof document === 'undefined') return null;
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, size, size);
+    ctx.strokeStyle = 'rgba(186, 230, 253, 0.35)';
+    ctx.lineWidth = 2.5;
+    for (let i = 0; i < 18; i++) {
+      const cx = (i * 47) % size;
+      const cy = (i * 73) % size;
+      const r = 18 + (i % 5) * 9;
+      ctx.beginPath();
+      ctx.arc(cx, cy, r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(3, 3);
+    tex.needsUpdate = true;
+    causticsRef.current = tex;
+    return tex;
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      causticsTex?.dispose();
+    };
+  }, [causticsTex]);
+
+  useFrame((_, delta) => {
+    if (causticsRef.current) {
+      causticsRef.current.offset.x = (causticsRef.current.offset.x + delta * 0.04) % 1;
+      causticsRef.current.offset.y = (causticsRef.current.offset.y + delta * 0.025) % 1;
+    }
+  });
+
+  return (
+    <group position={[0, -0.02, 4.35]}>
+      {/* Espejo de agua con reflejo planar */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+        <planeGeometry args={[12.5, 3.2]} />
+        <MeshReflectorMaterial
+          blur={[240, 80]}
+          resolution={512}
+          mixBlur={0.8}
+          mixStrength={1.2}
+          roughness={0.18}
+          depthScale={0.4}
+          color="#0ea5e9"
+          metalness={0.55}
+          mirror={0.6}
+        />
+      </mesh>
+      {/* Capa de causticas animadas */}
+      {causticsTex && (
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.01, 0]}>
+          <planeGeometry args={[12.5, 3.2]} />
+          <meshBasicMaterial
+            map={causticsTex}
+            transparent
+            opacity={0.42}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+          />
+        </mesh>
+      )}
+    </group>
+  );
 }
 
 function IluminacionYAtmosfera({
@@ -2642,7 +2720,8 @@ export function Diorama3D({
         />
             <AtmosferaCiudadela esNoche={ambiente === 'noche'} />
       <CieloClimaYVoladores3D ambiente={ambiente} clima={clima} />
-    </Canvas>
+            <EspejoAguaCausticas />
+      </Canvas>
     </div>
   );
 }
