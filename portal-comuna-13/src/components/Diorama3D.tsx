@@ -628,17 +628,44 @@ function CabinaMetrocableGLB() {
 }
 useGLTF.preload('/models/metrocable-opt.glb');
 
-function EstacionSanJavierGLB() {
+function EstacionSanJavierGLB({
+  position = [-3.75, 0.975, 2.92],
+  seleccionada = false,
+  onSelect,
+}: {
+  position?: [number, number, number];
+  seleccionada?: boolean;
+  onSelect?: () => void;
+}) {
   const { scene } = useGLTF('/models/estacion-san-javier-opt.glb');
   const cloned = useMemo(() => scene.clone(), [scene]);
   return (
-    <group position={[-3.75, 0.975, 2.92]} rotation={[0, 0.56, 0]}>
+    <group
+      position={position}
+      rotation={[0, 0.56, 0]}
+      onClick={(e) => {
+        if (!onSelect) return;
+        e.stopPropagation();
+        onSelect();
+      }}
+    >
       <primitive
         object={cloned}
         scale={0.44}
         position={[0, 0, 0]}
         rotation={[0, 0, 0]}
       />
+      <Html position={[0, 1.55, 0]} center distanceFactor={14}>
+        <div
+          className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide whitespace-nowrap border shadow-md backdrop-blur-sm cursor-pointer transition-all ${
+            seleccionada
+              ? 'bg-emerald-500/95 text-white border-emerald-200 scale-105'
+              : 'bg-slate-900/85 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900/90'
+          }`}
+        >
+          EST-01 · Estación San Javier Metro
+        </div>
+      </Html>
     </group>
   );
 }
