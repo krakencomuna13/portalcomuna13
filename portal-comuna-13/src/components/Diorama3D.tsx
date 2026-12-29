@@ -1853,21 +1853,8 @@ function ArquitecturaMaquetaInstanced({ parcelas, windowGlow }: { parcelas: Parc
   );
 }
 
-function EscalinatasCentralesMaqueta({ windowGlow }: { windowGlow: number }) {
-  const tramos = [
-    { z1: 2.55, z2: 1.55, y1: 0.98, y2: 1.40, x: -0.28 },
-    { z1: 1.35, z2: 0.25, y1: 1.40, y2: 1.85, x: 0.28 },
-    { z1: 0.05, z2: -1.05, y1: 1.85, y2: 2.33, x: -0.28 },
-    { z1: -1.25, z2: -2.15, y1: 2.33, y2: 2.86, x: 0.28 },
-  ];
-  return (<group>{tramos.map((t, i) => {
-    const dz = t.z2 - t.z1, dy = t.y2 - t.y1, l = Math.hypot(dz, dy), ax = Math.atan2(dy, -dz);
-    return (<group key={i} position={[t.x, (t.y1 + t.y2) / 2, (t.z1 + t.z2) / 2]} rotation={[ax, 0, 0]}>
-      <mesh castShadow receiveShadow><boxGeometry args={[0.42, 0.08, l + 0.14]} /><meshStandardMaterial color="#cbd5e1" roughness={0.7} /></mesh>
-      {[-0.35, -0.18, 0, 0.18, 0.35].map((o, j) => (<mesh key={j} position={[0, 0.045, o * l]} receiveShadow><boxGeometry args={[0.34, 0.025, 0.09]} /><meshStandardMaterial color="#64748b" roughness={0.8} /></mesh>))}
-      {/* Rampa naranja suelta eliminada */}
-    </group>);
-  })}</group>);
+function EscalinatasCentralesMaqueta({ windowGlow: _windowGlow }: { windowGlow: number }) {
+  return null;
 }
 function LaderaYCasas({
 
@@ -1935,7 +1922,7 @@ function LaderaYCasas({
       ))}
 
       {/* Relleno sin numeración eliminado */}
-        <EscalinatasCentralesMaqueta windowGlow={windowGlow} />
+
 
         {/* Propiedades parceladas */}
       {parcelas.map((parcela) => (
