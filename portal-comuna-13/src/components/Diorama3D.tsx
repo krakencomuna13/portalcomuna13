@@ -15,6 +15,7 @@ import {
   Lightformer,
   OrbitControls,
 
+  useGLTF,
 } from '@react-three/drei';
 import * as THREE from 'three';
 import { DIRECTORIO_33, NodoComuna13 } from '@/data/directorio33';
@@ -950,6 +951,17 @@ function EscalerasElectricasPro({
   neonInt,
   alturaTotal,
 }: {
+  neonInt: number;
+  alturaTotal: number;
+}) {
+  const { scene } = useGLTF('/models/escaleras-opt.glb');
+  return (
+    <group position={[0, alturaTotal / 2 - 0.15, 0]}>
+      <primitive object={scene.clone()} castShadow receiveShadow />
+    </group>
+  );
+}
+useGLTF.preload('/models/escaleras-opt.glb');: {
   neonInt: number;
   alturaTotal: number;
 }) {
