@@ -149,60 +149,124 @@ export function getAlturaTerraza(z: number, _x = 0): number {
   return 2.86;
 }
 
+interface SetTexturasPBR {
+  map: THREE.CanvasTexture;
+  bumpMap: THREE.CanvasTexture;
+  roughnessMap: THREE.CanvasTexture;
+  aoMap: THREE.CanvasTexture;
+}
+
+function hash2D(x: number, y: number, seed = 13): number {
+  const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453;
+  return n - Math.floor(n);
+}
+
 function crearTexturaFachada(
   tipo: TipoTextura,
   colorBase: string,
   colorDetalle: string,
   textoMural: string
-): THREE.CanvasTexture | null {
+): SetTexturasPBR | null {
   if (typeof document === 'undefined' || tipo === 'lisa') return null;
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
 
+  const size = 256;
+  const cMap = document.createElement('canvas');
+  const cBump = document.createElement('canvas');
+  const cRough = document.createElement('canvas');
+  const cAo = document.createElement('canvas');
+  [cMap, cBump, cRough, cAo].forEach((c) => {
+    c.width = size;
+    c.height = size;
+  });
+
+  const ctx = cMap.getContext('2d');
+  const ctxB = cBump.getContext('2d');
+  const ctxR = cRough.getContext('2d');
+  const ctxA = cAo.getContext('2d');
+  if (!ctx || !ctxB || !ctxR || !ctxA) return null;
+
+  // Base
   ctx.fillStyle = colorBase;
-  ctx.fillRect(0, 0, 256, 256);
+  ctx.fillRect(0, 0, size, size);
+  ctxB.fillStyle = '#808080';
+  ctxB.fillRect(0, 0, size, size);
+  ctxR.fillStyle = '#b8b8b8';
+  ctxR.fillRect(0, 0, size, size);
+  ctxA.fillStyle = '#ffffff';
+  ctxA.fillRect(0, 0, size, size);
+
+  // Ruido procedural orgánico ligero (estuco/grano)
+  for (let y = 0; y < size; y += 4) {
+    for (let x = 0; x < size; x += 4) {
+      const r = hash2D(x, y, tipo.length * 17);
+      const alpha = 0.03 + r * 0.06;
+      ctx.fillStyle = r > 0.5 ? `rgba(255,255,255,${alpha})` : `rgba(15,23,42,${alpha})`;
+      ctx.fillRect(x, y, 4, 4);
+
+      const bv = Math.floor(110 + r * 40);
+      ctxB.fillStyle = `rgb(${bv},${bv},${bv})`;
+      ctxB.fillRect(x, y, 4, 4);
+
+      const rv = Math.floor(155 + r * 65);
+      ctxR.fillStyle = `rgb(${rv},${rv},${rv})`;
+      ctxR.fillRect(x, y, 4, 4);
+    }
+  }
 
   if (tipo === 'ladrillo') {
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.38)';
+    ctx.strokeStyle = 'rgba(15, 23, 42, 0.42)';
     ctx.lineWidth = 3;
-    for (let y = 0; y < 256; y += 24) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(256, y);
-      ctx.stroke();
+    ctxB.strokeStyle = '#202020';
+    ctxB.lineWidth = 4;
+    ctxR.strokeStyle = '#f2f2f2'; // mortero más mate
+    ctxR.lineWidth = 4;
+    ctxA.strokeStyle = 'rgba(90, 90, 90, 0.55)';
+    ctxA.lineWidth = 4;
+
+    for (let y = 0; y < size; y += 24) {
+      [ctx, ctxB, ctxR, ctxA].forEach((c) => {
+        c.beginPath();
+        c.moveTo(0, y);
+        c.lineTo(size, y);
+        c.stroke();
+      });
       const offset = (y / 24) % 2 === 0 ? 0 : 24;
-      for (let x = offset; x < 256; x += 48) {
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x, y + 24);
-        ctx.stroke();
+      for (let x = offset; x < size; x += 48) {
+        [ctx, ctxB, ctxR, ctxA].forEach((c) => {
+          c.beginPath();
+          c.moveTo(x, y);
+          c.lineTo(x, y + 24);
+          c.stroke();
+        });
       }
     }
   } else if (tipo === 'madera') {
     ctx.strokeStyle = 'rgba(0,0,0,0.28)';
     ctx.lineWidth = 4;
-    for (let x = 0; x < 256; x += 20) {
-      ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, 256);
-      ctx.stroke();
+    ctxB.strokeStyle = '#383838';
+    ctxB.lineWidth = 4;
+    ctxR.strokeStyle = '#dcdcdc';
+    ctxR.lineWidth = 4;
+    for (let x = 0; x < size; x += 20) {
+      [ctx, ctxB, ctxR].forEach((c) => {
+        c.beginPath();
+        c.moveTo(x, 0);
+        c.lineTo(x, size);
+        c.stroke();
+      });
     }
   } else if (tipo === 'graffiti_mural') {
     const colores = ['#ec4899', '#22d3ee', '#facc15', '#a855f7', '#34d399'];
     for (let i = 0; i < 14; i++) {
       ctx.fillStyle = colores[i % colores.length];
       ctx.beginPath();
-      ctx.arc(
-        (i * 53) % 256,
-        (i * 79) % 256,
-        18 + (i % 4) * 9,
-        0,
-        Math.PI * 2
-      );
+      ctx.arc((i * 53) % size, (i * 79) % size, 18 + (i % 4) * 9, 0, Math.PI * 2);
       ctx.fill();
+      // La pintura en spray tiene acabado ligeramente más satinado en roughnessMap
+      ctxR.fillStyle = '#909090';
+      ctxR.beginPath();
+      ctxR.arc((i * 53) % size, (i * 79) % size, 18 + (i % 4) * 9, 0, Math.PI * 2);
+      ctxR.fill();
     }
     if (textoMural) {
       ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
@@ -214,12 +278,25 @@ function crearTexturaFachada(
     }
   }
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.needsUpdate = true;
-  return texture;
+  // Oclusión ambiental sutil en la base y bordes laterales
+  const aoGrad = ctxA.createLinearGradient(0, 0, 0, size);
+  aoGrad.addColorStop(0, 'rgba(0,0,0,0.22)');
+  aoGrad.addColorStop(0.18, 'rgba(0,0,0,0)');
+  aoGrad.addColorStop(0.8, 'rgba(0,0,0,0)');
+  aoGrad.addColorStop(1, 'rgba(0,0,0,0.42)');
+  ctxA.fillStyle = aoGrad;
+  ctxA.fillRect(0, 0, size, size);
+
+  const map = new THREE.CanvasTexture(cMap);
+  const bumpMap = new THREE.CanvasTexture(cBump);
+  const roughnessMap = new THREE.CanvasTexture(cRough);
+  const aoMap = new THREE.CanvasTexture(cAo);
+  [map, bumpMap, roughnessMap, aoMap].forEach((t) => {
+    t.needsUpdate = true;
+  });
+
+  return { map, bumpMap, roughnessMap, aoMap };
 }
-
-
 
 function IluminacionYAtmosfera({
   ambiente,
@@ -1027,7 +1104,11 @@ function ParcelaMesh({
 
   useEffect(() => {
     return () => {
-      textura?.dispose();
+      if (!textura) return;
+      textura.map.dispose();
+      textura.bumpMap.dispose();
+      textura.roughnessMap.dispose();
+      textura.aoMap.dispose();
     };
   }, [textura]);
 
@@ -1427,7 +1508,7 @@ function ParcelaMesh({
           <meshStandardMaterial
             key={textura ? "textured" : "flat"}
             color={textura ? "#ffffff" : diseno.colorFachada}
-            map={textura}
+            map={textura?.map} bumpMap={textura?.bumpMap} bumpScale={0.04} roughnessMap={textura?.roughnessMap} aoMap={textura?.aoMap} aoMapIntensity={0.6}
             roughness={diseno.rugosidad}
             metalness={diseno.metalicidad}
           />
