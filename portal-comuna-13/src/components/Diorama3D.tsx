@@ -638,22 +638,29 @@ function Metrocable({ windowGlow }: { windowGlow: number }) {
       ))}
 
       <group ref={cabinaRef} position={[0, 0, 0]}>
-        <mesh position={[0, -0.18, 0]}>
-          <boxGeometry args={[0.04, 0.36, 0.04]} />
-          <meshStandardMaterial color="#cbd5e1" metalness={0.7} roughness={0.3} />
+        <mesh position={[0, -0.02, 0]}>
+          <boxGeometry args={[0.14, 0.05, 0.08]} />
+          <meshStandardMaterial color="#1e293b" metalness={0.85} roughness={0.25} />
         </mesh>
-        <mesh position={[0, -0.52, 0]} castShadow>
-          <boxGeometry args={[0.56, 0.44, 0.44]} />
-          <meshStandardMaterial color="#ef4444" roughness={0.38} />
+        <mesh position={[0, -0.2, 0]}>
+          <cylinderGeometry args={[0.018, 0.018, 0.36, 8]} />
+          <meshStandardMaterial color="#94a3b8" metalness={0.85} roughness={0.25} />
         </mesh>
-        <mesh position={[0, -0.5, 0]}>
-          <boxGeometry args={[0.58, 0.18, 0.34]} />
-          <meshStandardMaterial
-            color="#fde68a"
-            emissive="#fbbf24"
-            emissiveIntensity={0.4 + windowGlow * 0.6}
-            roughness={0.2}
-          />
+        <mesh position={[0, -0.37, 0]} castShadow>
+          <boxGeometry args={[0.52, 0.05, 0.38]} />
+          <meshStandardMaterial color="#334155" metalness={0.75} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, -0.49, 0]}>
+          <boxGeometry args={[0.54, 0.19, 0.4]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.92} roughness={0.12} emissive="#fbbf24" emissiveIntensity={0.08 + windowGlow * 0.18} />
+        </mesh>
+        <mesh position={[0, -0.63, 0]} castShadow>
+          <boxGeometry args={[0.56, 0.13, 0.42]} />
+          <meshStandardMaterial color="#b91c1c" metalness={0.45} roughness={0.35} />
+        </mesh>
+        <mesh position={[0, -0.71, 0]}>
+          <boxGeometry args={[0.48, 0.035, 0.36]} />
+          <meshStandardMaterial color="#0f172a" metalness={0.8} roughness={0.4} />
         </mesh>
       </group>
     </group>
