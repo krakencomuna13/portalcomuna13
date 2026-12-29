@@ -2451,10 +2451,9 @@ export function Diorama3D({
       </div>
       <Canvas
         shadows={{ type: THREE.PCFSoftShadowMap }}
-        gl={{ antialias: true, toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
         dpr={[1, 2]}
         camera={{ position: [8.2, 6.8, 8.2], fov: 35 }}
-        gl={{ antialias: true, powerPreference: 'high-performance' }}
+        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.05 }}
       >
         <IluminacionYAtmosfera
           ambiente={ambiente}
