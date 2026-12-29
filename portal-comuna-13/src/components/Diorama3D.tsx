@@ -619,8 +619,8 @@ function CabinaMetrocableGLB() {
   return (
     <primitive
       object={scene}
-      scale={0.55}
-      position={[0, -0.5, 0]}
+      scale={0.46}
+      position={[0, -0.43, 0]}
     />
   );
 }
@@ -637,7 +637,7 @@ function Metrocable({ windowGlow }: { windowGlow: number }) {
   });
 
   return (
-    <group position={[0, 3.85, -0.35]} rotation={[0, 0.36, 0.14]}>
+    <group position={[0, 4.35, -0.35]} rotation={[0, 0.36, 0.14]}>
       <mesh>
         <boxGeometry args={[9.2, 0.025, 0.025]} />
         <meshStandardMaterial color="#94a3b8" metalness={0.7} roughness={0.3} />
@@ -1579,7 +1579,7 @@ function ParcelaMesh({
           <button
             type="button"
             onClick={() => onSelectParcela?.(parcela)}
-            className={`max-w-[120px] truncate whitespace-nowrap rounded border px-1 py-0.5 text-[9px] font-semibold backdrop-blur-sm transition ${
+            className={`max-w-[96px] truncate whitespace-nowrap rounded border px-1 py-[1px] text-[8px] font-semibold opacity-90 backdrop-blur-sm transition hover:opacity-100 hover:scale-105 ${
               seleccionada
                 ? 'scale-110 border-amber-300 bg-amber-500 text-slate-950'
                 : 'border-cyan-400/50 bg-slate-950/90 text-cyan-200 hover:border-amber-400'
@@ -2459,11 +2459,11 @@ export function Diorama3D({
                 />
               </mesh>
 
-              <Html position={[0, 0.6, 0]} center zIndexRange={[5, 0]}>
+              <Html position={[0, 0.72, 0]} center zIndexRange={[5, 0]}>
                 <button
                   type="button"
                   onClick={() => onSeleccionar?.(nodo)}
-                  className={`max-w-[125px] truncate whitespace-nowrap rounded-full border px-1.5 py-0.5 text-[9px] font-medium backdrop-blur-sm shadow transition ${
+                  className={`max-w-[100px] truncate whitespace-nowrap rounded-full border px-1.5 py-[1px] text-[8px] font-medium opacity-90 backdrop-blur-sm shadow transition hover:opacity-100 hover:scale-105 ${
                     activo
                       ? 'scale-110 border-amber-300 bg-amber-500 text-slate-950'
                       : 'border-white/25 bg-slate-950/90 text-white hover:border-amber-400'
