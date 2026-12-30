@@ -2115,28 +2115,7 @@ function LaderaYCasas({
       <Suspense fallback={null}>
         <LaderaComuna13GLB onClickTerraza={handleTerrazaClick} />
       </Suspense>
-      {/* Terrazas escalonadas verdes y urbanas (niveladas para colocación manual) */}
-      <mesh position={[0, 0.88, 2.0]} receiveShadow onClick={handleTerrazaClick}>
-        <boxGeometry args={[8.8, 0.18, 3.3]} />
-        <meshStandardMaterial color="#3a5a40" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 1.18, 0.6]} receiveShadow onClick={handleTerrazaClick}>
-        <boxGeometry args={[8.2, 0.44, 2.5]} />
-        <meshStandardMaterial color="#416446" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 1.56, -0.5]} receiveShadow onClick={handleTerrazaClick}>
-        <boxGeometry args={[8.1, 0.58, 2.3]} />
-        <meshStandardMaterial color="#3d5e42" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 1.96, -1.55]} receiveShadow onClick={handleTerrazaClick}>
-        <boxGeometry args={[8.0, 0.74, 2.1]} />
-        <meshStandardMaterial color="#38563d" roughness={0.85} />
-      </mesh>
-      <mesh position={[0, 2.42, -2.55]} receiveShadow onClick={handleTerrazaClick}>
-        <boxGeometry args={[7.9, 0.88, 1.8]} />
-        <meshStandardMaterial color="#2f4a34" roughness={0.88} />
-      </mesh>
-
+      {/* Terrazas verdes antiguas ocultas: reemplazadas por LaderaComuna13GLB (Blender 5.3) */}
       {/* Calle inferior frontal con demarcación */}
       <mesh position={[0, 0.99, 3.08]} receiveShadow>
         <boxGeometry args={[8.4, 0.06, 0.86]} />
