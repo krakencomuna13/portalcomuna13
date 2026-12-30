@@ -1083,6 +1083,21 @@ function EscalerasElectricasPro({
   );
 }
 useGLTF.preload('/models/escaleras-pro-opt.glb');
+
+function getIconoComercio(texto: string): string {
+  const t = (texto || "").toLowerCase();
+  if (t.includes("hostal") || t.includes("hotel") || t.includes("b&c") || t.includes("hospedaje")) return "\u{1F3E8}";
+  if (t.includes("comida") || t.includes("restaurante") || t.includes("crema") || t.includes("hamburg") || t.includes("arepa")) return "\u{1F354}";
+  if (t.includes("cafe") || t.includes("caf\u00e9") || t.includes("coffe")) return "\u2615";
+  if (t.includes("banco") || t.includes("cajero") || t.includes("atm")) return "\u{1F3E6}";
+  if (t.includes("market") || t.includes("regalo") || t.includes("souvenir") || t.includes("tienda")) return "\u{1F6CD}\uFE0F";
+  if (t.includes("licorera") || t.includes("bar")) return "\u{1F379}";
+  if (t.includes("tour") || t.includes("graffiti") || t.includes("arte")) return "\u{1F3A8}";
+  if (t.includes("escalera") || t.includes("m\u00f3dulo esc")) return "\u{1FA9C}";
+  if (t.includes("estaci\u00f3n") || t.includes("metro")) return "\u{1F687}";
+  return "\u{1F4CD}";
+}
+
 function ParcelaMesh({
   parcela,
   seleccionada,
