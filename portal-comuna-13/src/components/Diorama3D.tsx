@@ -1035,15 +1035,54 @@ function EscalerasElectricasPro({
   neonInt: number;
   alturaTotal: number;
 }) {
-  const { scene } = useGLTF('/models/escaleras-opt.glb');
-  const cloned = useMemo(() => scene.clone(), [scene]);
+  const { scene } = useGLTF('/models/escaleras-pro-opt.glb');
+  const bandaRef = useRef<THREE.Group>(null);
+
+  const { cloned, offsetY, largo, ancho } = useMemo(() => {
+    const c = scene.clone();
+    const box = new THREE.Box3().setFromObject(c);
+    const size = new THREE.Vector3();
+    box.getSize(size);
+    return {
+      cloned: c,
+      offsetY: Number.isFinite(box.min.y) ? -box.min.y : 0,
+      largo: Math.max(size.z, 1.3),
+      ancho: Math.max(size.x, 0.45),
+    };
+  }, [scene]);
+
+  useFrame(({ clock }) => {
+    if (!bandaRef.current) return;
+    const t = clock.getElapsedTime();
+    const velocidad = 0.55;
+    bandaRef.current.children.forEach((peldano, i) => {
+      const p = (t * velocidad + i / 10) % 1;
+      peldano.position.z = (p - 0.5) * (largo * 0.85);
+      peldano.position.y = p * (alturaTotal * 0.72) + 0.05;
+    });
+  });
+
   return (
-    <group position={[0, -alturaTotal / 2, 0]} rotation={[0, 0, 0]}>
+    <group position={[0, -alturaTotal / 2 + offsetY, 0]} rotation={[0, 0, 0]}>
       <primitive object={cloned} castShadow receiveShadow />
+      <group ref={bandaRef}>
+        {Array.from({ length: 10 }).map((_, i) => (
+          <mesh key={i} castShadow>
+            <boxGeometry args={[ancho * 0.58, 0.03, 0.08]} />
+            <meshStandardMaterial
+              color="#38bdf8"
+              emissive="#0ea5e9"
+              emissiveIntensity={0.45}
+              metalness={0.7}
+              roughness={0.3}
+            />
+          </mesh>
+        ))}
+      </group>
     </group>
   );
 }
-useGLTF.preload('/models/escaleras-opt.glb');
+useGLTF.preload('/models/escaleras-pro-opt.glb');
 function ParcelaMesh({
   parcela,
   seleccionada,
@@ -2009,6 +2048,27 @@ function CorredorSanJavierIndependencias({
 function EscalinatasCentralesMaqueta({ windowGlow: _windowGlow }: { windowGlow: number }) {
   return null;
 }
+
+function LaderaComuna13GLB({
+  onClickTerraza,
+}: {
+  onClickTerraza?: (e: { stopPropagation: () => void; point: THREE.Vector3 }) => void;
+}) {
+  const { scene } = useGLTF('/models/ladera-comuna13-opt.glb');
+  const cloned = useMemo(() => scene.clone(), [scene]);
+  return (
+    <primitive
+      object={cloned}
+      position={[0, 0, 0]}
+      rotation={[0, 0, 0]}
+      receiveShadow
+      castShadow
+      onClick={onClickTerraza}
+    />
+  );
+}
+useGLTF.preload('/models/ladera-comuna13-opt.glb');
+
 function LaderaYCasas({
   parcelas,
   unidades3D = [],
@@ -2051,7 +2111,11 @@ function LaderaYCasas({
         <mesh position={[0, 0.41, -0.02]} receiveShadow><boxGeometry args={[8.58, 0.18, 7.56]} /><meshStandardMaterial color="#3d2417" roughness={0.93} /></mesh>
         <mesh position={[0, 0.58, -0.04]} receiveShadow><boxGeometry args={[8.52, 0.16, 7.46]} /><meshStandardMaterial color="#6b3e26" roughness={0.9} /></mesh>
         <mesh position={[0, 0.74, -0.05]} receiveShadow><boxGeometry args={[8.46, 0.16, 7.38]} /><meshStandardMaterial color="#4a321f" roughness={0.88} /></mesh>
-        {/* Terrazas escalonadas verdes y urbanas (niveladas para colocación manual) */}
+        {/* Ladera continua PBR generada en Blender 5.3 + Draco */}
+      <Suspense fallback={null}>
+        <LaderaComuna13GLB onClickTerraza={handleTerrazaClick} />
+      </Suspense>
+      {/* Terrazas escalonadas verdes y urbanas (niveladas para colocación manual) */}
       <mesh position={[0, 0.88, 2.0]} receiveShadow onClick={handleTerrazaClick}>
         <boxGeometry args={[8.8, 0.18, 3.3]} />
         <meshStandardMaterial color="#3a5a40" roughness={0.85} />
