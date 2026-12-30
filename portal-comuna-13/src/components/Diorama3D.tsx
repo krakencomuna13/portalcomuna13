@@ -1038,7 +1038,7 @@ function EscalerasElectricasPro({
   const { scene } = useGLTF('/models/escaleras-opt.glb');
   const cloned = useMemo(() => scene.clone(), [scene]);
   return (
-    <group position={[0, alturaTotal / 2 - 0.15, 0]} rotation={[0, 0, 0]}>
+    <group position={[0, -alturaTotal / 2, 0]} rotation={[0, 0, 0]}>
       <primitive object={cloned} castShadow receiveShadow />
     </group>
   );
