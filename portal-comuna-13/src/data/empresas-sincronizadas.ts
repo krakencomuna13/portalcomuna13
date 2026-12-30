@@ -13,6 +13,25 @@ export interface EmpresaParcelaSync {
 
 export const EMPRESAS_PARCELAS_SYNC: EmpresaParcelaSync[] = [
   {
+    "orden": 0,
+    "parcelaId": "EST-01",
+    "nombre": "Estación San Javier Metro",
+    "categoria": "Desarrollo de Territorios",
+    "membresia": "Patron VIP",
+    "nivel": 1,
+    "plano": "Plano Infraestructura EST-01 · Estación San Javier & Metrocable",
+    "inventario": [
+      "Acceso Línea B Metro",
+      "Plataforma Metrocable J",
+      "Taquilla Cívica"
+    ],
+    "servicios": [
+      "Conexión Metro",
+      "Conexión Metrocable",
+      "Punto de Información Turística"
+    ]
+  },
+  {
     "orden": 1,
     "parcelaId": "P-06",
     "nombre": "Berracas de la 13",
