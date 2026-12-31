@@ -1036,49 +1036,19 @@ function EscalerasElectricasPro({
   alturaTotal: number;
 }) {
   const { scene } = useGLTF('/models/escaleras-pro-opt.glb');
-  const bandaRef = useRef<THREE.Group>(null);
 
-  const { cloned, offsetY, largo, ancho } = useMemo(() => {
+  const { cloned, offsetY } = useMemo(() => {
     const c = scene.clone();
     const box = new THREE.Box3().setFromObject(c);
-    const size = new THREE.Vector3();
-    box.getSize(size);
     return {
       cloned: c,
       offsetY: Number.isFinite(box.min.y) ? -box.min.y : 0,
-      largo: Math.max(size.z, 1.3),
-      ancho: Math.max(size.x, 0.45),
     };
   }, [scene]);
-
-  useFrame(({ clock }) => {
-    if (!bandaRef.current) return;
-    const t = clock.getElapsedTime();
-    const velocidad = 0.55;
-    bandaRef.current.children.forEach((peldano, i) => {
-      const p = (t * velocidad + i / 10) % 1;
-      peldano.position.z = (p - 0.5) * (largo * 0.72);
-      peldano.position.y = p * (alturaTotal * 0.38) + 0.02;
-    });
-  });
 
   return (
     <group position={[0, -alturaTotal / 2 + offsetY, 0]} rotation={[0, 0, 0]}>
       <primitive object={cloned} castShadow receiveShadow />
-      <group ref={bandaRef}>
-        {Array.from({ length: 10 }).map((_, i) => (
-          <mesh key={i} castShadow>
-            <boxGeometry args={[ancho * 0.44, 0.022, 0.06]} />
-            <meshStandardMaterial
-              color="#38bdf8"
-              emissive="#0ea5e9"
-              emissiveIntensity={0.45}
-              metalness={0.7}
-              roughness={0.3}
-            />
-          </mesh>
-        ))}
-      </group>
     </group>
   );
 }
@@ -2151,7 +2121,7 @@ function LaderaYCasas({
       {/* Calle inferior frontal con demarcación */}
       <mesh position={[0, 0.99, 3.08]} receiveShadow>
         <boxGeometry args={[8.4, 0.06, 0.86]} />
-        <meshStandardMaterial color="#1f2937" roughness={0.78} />
+        <meshStandardMaterial color="#0f172a" roughness={0.28} metalness={0.35} />
       </mesh>
       {[-2.1, -0.7, 0.7, 2.1, 3.4].map((x) => (
         <mesh key={x} position={[x, 1.025, 3.08]}>
