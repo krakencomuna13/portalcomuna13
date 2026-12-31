@@ -258,7 +258,7 @@ function crearTexturaFachada(
       });
     }
   } else if (tipo === 'graffiti_mural') {
-    const colores = ['#ec4899', '#22d3ee', '#facc15', '#a855f7', '#34d399'];
+    const colores = ['#c2410c', '#0e7490', '#ca8a04', '#7c2d12', '#15803d', '#9a3412'];
     for (let i = 0; i < 14; i++) {
       ctx.fillStyle = colores[i % colores.length];
       ctx.beginPath();
@@ -657,13 +657,13 @@ function EstacionSanJavierGLB({
       />
       <Html position={[0, 1.55, 0]} center distanceFactor={14}>
         <div
-          className={`px-2 py-0.5 rounded text-[10px] font-semibold tracking-wide whitespace-nowrap border shadow-md backdrop-blur-sm cursor-pointer transition-all ${
+          className={`max-w-[125px] truncate whitespace-nowrap rounded border px-1.5 py-0.5 text-[9px] font-semibold backdrop-blur-sm shadow transition ${
             seleccionada
               ? 'bg-emerald-500/95 text-white border-emerald-200 scale-105'
               : 'bg-slate-900/85 text-emerald-300 border-emerald-500/40 hover:bg-emerald-900/90'
           }`}
         >
-          EST-01 · Estación San Javier Metro
+          EST-01 · San Javier
         </div>
       </Html>
     </group>
@@ -1551,8 +1551,8 @@ function ParcelaMesh({
             key={textura ? "textured" : "flat"}
             color={textura ? "#ffffff" : diseno.colorFachada}
             map={textura?.map} bumpMap={textura?.bumpMap} bumpScale={0.04} roughnessMap={textura?.roughnessMap} aoMap={textura?.aoMap} aoMapIntensity={0.6}
-            roughness={diseno.rugosidad}
-            metalness={diseno.metalicidad}
+            roughness={Math.max(0.78, diseno.rugosidad)}
+            metalness={Math.min(0.12, diseno.metalicidad)}
           />
         </mesh>
       )}
@@ -1561,10 +1561,25 @@ function ParcelaMesh({
         <>
       {/* Cubierta según diseño */}
       {diseno.tipoTecho === 'plano' && (
-        <mesh position={[0, alturaTotal / 2 + 0.045, 0]} castShadow>
-          <boxGeometry args={[diseno.ancho + 0.07, 0.09, diseno.profundidad + 0.07]} />
-          <meshStandardMaterial color={diseno.colorTecho} roughness={0.72} />
-        </mesh>
+        <group position={[0, alturaTotal / 2 + 0.04, 0]}>
+          {/* Losa principal */}
+          <mesh castShadow receiveShadow>
+            <boxGeometry args={[diseno.ancho + 0.07, 0.08, diseno.profundidad + 0.07]} />
+            <meshStandardMaterial color={diseno.colorTecho} roughness={0.85} />
+          </mesh>
+          {/* Parapeto perimetral estilo Comuna 13 / 20 de Julio */}
+          {[
+            { pos: [0, 0.075, (diseno.profundidad + 0.02) / 2], args: [diseno.ancho + 0.08, 0.09, 0.05] },
+            { pos: [0, 0.075, -(diseno.profundidad + 0.02) / 2], args: [diseno.ancho + 0.08, 0.09, 0.05] },
+            { pos: [(diseno.ancho + 0.02) / 2, 0.075, 0], args: [0.05, 0.09, diseno.profundidad + 0.02] },
+            { pos: [-(diseno.ancho + 0.02) / 2, 0.075, 0], args: [0.05, 0.09, diseno.profundidad + 0.02] },
+          ].map((m, idx) => (
+            <mesh key={idx} position={m.pos as [number, number, number]} castShadow>
+              <boxGeometry args={m.args as [number, number, number]} />
+              <meshStandardMaterial color="#78716c" roughness={0.9} metalness={0.05} />
+            </mesh>
+          ))}
+        </group>
       )}
 
       {diseno.tipoTecho === 'dos_aguas' && (
@@ -1612,30 +1627,32 @@ function ParcelaMesh({
         </group>
       )}
 
-      {/* Ventanas por piso */}
+      {/* Ventanas por piso con marco profundo y vidrio oscuro reflectivo */}
       {Array.from({ length: Math.min(4, diseno.pisos) }).map((_, pisoIdx) => {
         const yOff =
           -alturaTotal / 2 + ((pisoIdx + 0.6) * alturaTotal) / Math.min(4, diseno.pisos);
         return (
           <group key={pisoIdx} position={[0, yOff, diseno.profundidad / 2 + 0.01]}>
-            <mesh position={[-diseno.ancho * 0.22, 0, 0]}>
-              <boxGeometry args={[diseno.ancho * 0.2, 0.14, 0.02]} />
-              <meshStandardMaterial
-                color={diseno.colorVentanas}
-                emissive={diseno.colorVentanas}
-                emissiveIntensity={windowGlow}
-                roughness={0.25}
-              />
-            </mesh>
-            <mesh position={[diseno.ancho * 0.22, 0, 0]}>
-              <boxGeometry args={[diseno.ancho * 0.2, 0.14, 0.02]} />
-              <meshStandardMaterial
-                color={diseno.colorVentanas}
-                emissive={diseno.colorVentanas}
-                emissiveIntensity={windowGlow}
-                roughness={0.25}
-              />
-            </mesh>
+            {[-diseno.ancho * 0.22, diseno.ancho * 0.22].map((xWin, wIdx) => (
+              <group key={wIdx} position={[xWin, 0, 0]}>
+                {/* Marco exterior con profundidad */}
+                <mesh castShadow>
+                  <boxGeometry args={[diseno.ancho * 0.23, 0.165, 0.032]} />
+                  <meshStandardMaterial color="#1e293b" metalness={0.7} roughness={0.4} />
+                </mesh>
+                {/* Vidrio oscuro reflectivo */}
+                <mesh position={[0, 0, 0.012]}>
+                  <boxGeometry args={[diseno.ancho * 0.185, 0.125, 0.014]} />
+                  <meshStandardMaterial
+                    color="#0f172a"
+                    metalness={0.9}
+                    roughness={0.15}
+                    emissive="#fde68a"
+                    emissiveIntensity={Math.min(0.35, windowGlow * 0.22)}
+                  />
+                </mesh>
+              </group>
+            ))}
           </group>
         );
       })}
