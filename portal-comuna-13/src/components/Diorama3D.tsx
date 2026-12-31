@@ -655,7 +655,7 @@ function EstacionSanJavierGLB({
         position={[0, 0, 0]}
         rotation={[0, 0, 0]}
       />
-      <Html position={[0, 1.55, 0]} center distanceFactor={14}>
+      <Html position={[0, 1.35, 0]} center zIndexRange={[5, 0]}>
         <div
           className={`max-w-[125px] truncate whitespace-nowrap rounded border px-1.5 py-0.5 text-[9px] font-semibold backdrop-blur-sm shadow transition ${
             seleccionada
@@ -1057,8 +1057,8 @@ function EscalerasElectricasPro({
     const velocidad = 0.55;
     bandaRef.current.children.forEach((peldano, i) => {
       const p = (t * velocidad + i / 10) % 1;
-      peldano.position.z = (p - 0.5) * (largo * 0.85);
-      peldano.position.y = p * (alturaTotal * 0.72) + 0.05;
+      peldano.position.z = (p - 0.5) * (largo * 0.72);
+      peldano.position.y = p * (alturaTotal * 0.38) + 0.02;
     });
   });
 
@@ -1068,7 +1068,7 @@ function EscalerasElectricasPro({
       <group ref={bandaRef}>
         {Array.from({ length: 10 }).map((_, i) => (
           <mesh key={i} castShadow>
-            <boxGeometry args={[ancho * 0.58, 0.03, 0.08]} />
+            <boxGeometry args={[ancho * 0.44, 0.022, 0.06]} />
             <meshStandardMaterial
               color="#38bdf8"
               emissive="#0ea5e9"
@@ -2145,7 +2145,7 @@ function LaderaYCasas({
         <mesh position={[0, 0.74, -0.05]} receiveShadow><boxGeometry args={[8.46, 0.16, 7.38]} /><meshStandardMaterial color="#4a321f" roughness={0.88} /></mesh>
         {/* Ladera continua PBR generada en Blender 5.3 + Draco */}
       <Suspense fallback={null}>
-        <LaderaComuna13GLB onClickTerraza={handleTerrazaClick} />
+        <group position={[0, -0.18, 0]}><LaderaComuna13GLB onClickTerraza={handleTerrazaClick} /></group>
       </Suspense>
       {/* Terrazas verdes antiguas ocultas: reemplazadas por LaderaComuna13GLB (Blender 5.3) */}
       {/* Calle inferior frontal con demarcación */}
@@ -2632,96 +2632,23 @@ export function Diorama3D({
                 {unidadAmpliada.estadoPago.toUpperCase()}
               </p>
 
-              {/* Controles rápidos de posición en vivo desde el visor */}
-              <div className="mt-6 grid grid-cols-3 gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-3 text-left sm:grid-cols-6">
-                <label className="text-[10px] text-slate-400">
-                  Eje X
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={unidadAmpliada.posicion3D.x}
-                    onChange={(e) =>
-                      actualizarUnidad3D(unidadAmpliada.id, {
-                        posicion3D: { ...unidadAmpliada.posicion3D, x: Number(e.target.value) },
-                      })
-                    }
-                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
-                </label>
-                <label className="text-[10px] text-slate-400">
-                  Altura Y
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={unidadAmpliada.posicion3D.y}
-                    onChange={(e) =>
-                      actualizarUnidad3D(unidadAmpliada.id, {
-                        posicion3D: { ...unidadAmpliada.posicion3D, y: Number(e.target.value) },
-                      })
-                    }
-                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
-                </label>
-                <label className="text-[10px] text-slate-400">
-                  Prof. Z
-                  <input
-                    type="number"
-                    step="0.05"
-                    value={unidadAmpliada.posicion3D.z}
-                    onChange={(e) =>
-                      actualizarUnidad3D(unidadAmpliada.id, {
-                        posicion3D: { ...unidadAmpliada.posicion3D, z: Number(e.target.value) },
-                      })
-                    }
-                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
-                </label>
-                <label className="text-[10px] text-slate-400">
-                  Giro Y (°)
-                  <input
-                    type="number"
-                    step="15"
-                    value={unidadAmpliada.rotacion.y}
-                    onChange={(e) =>
-                      actualizarUnidad3D(unidadAmpliada.id, {
-                        rotacion: { ...unidadAmpliada.rotacion, y: Number(e.target.value) },
-                      })
-                    }
-                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
-                </label>
-                <label className="text-[10px] text-slate-400">
-                  Ancho
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="0.2"
-                    max="2.5"
-                    value={unidadAmpliada.escala.ancho}
-                    onChange={(e) =>
-                      actualizarUnidad3D(unidadAmpliada.id, {
-                        escala: { ...unidadAmpliada.escala, ancho: Number(e.target.value) },
-                      })
-                    }
-                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
-                </label>
-                <label className="text-[10px] text-slate-400">
-                  Alto
-                  <input
-                    type="number"
-                    step="0.05"
-                    min="0.1"
-                    max="1.5"
-                    value={unidadAmpliada.escala.alto}
-                    onChange={(e) =>
-                      actualizarUnidad3D(unidadAmpliada.id, {
-                        escala: { ...unidadAmpliada.escala, alto: Number(e.target.value) },
-                      })
-                    }
-                    className="mt-0.5 w-full rounded border border-slate-700 bg-slate-950 px-2 py-1 text-xs text-white"
-                  />
-                </label>
+              {/* Selector limpio de publicidad estática, interactiva o audiovisual */}
+              <div className="mt-6 flex flex-wrap items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/80 p-3">
+                <span className="rounded-full border border-cyan-500/40 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold text-cyan-200">
+                  Publicidad estática
+                </span>
+                <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 text-[11px] font-semibold text-amber-200">
+                  Interactiva
+                </span>
+                <span className="rounded-full border border-rose-500/40 bg-rose-500/10 px-3 py-1 text-[11px] font-semibold text-rose-200">
+                  YouTube
+                </span>
+                <span className="rounded-full border border-sky-500/40 bg-sky-500/10 px-3 py-1 text-[11px] font-semibold text-sky-200">
+                  Vimeo / Video
+                </span>
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-[11px] font-semibold text-emerald-200">
+                  Spotify
+                </span>
               </div>
             </div>
           </div>
